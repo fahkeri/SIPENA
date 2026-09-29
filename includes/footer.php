@@ -19,12 +19,26 @@
         <div>
             <h4>Menu Utama</h4>
             <ul class="footer-links">
-                <li><a href="<?= BASE_URL ?>/index.php">Beranda</a></li>
-                <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
-                <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
-                <li><a href="<?= BASE_URL ?>/dashboard.php">Dashboard</a></li>
-                <li><a href="<?= BASE_URL ?>/buat_laporan.php">Buat Laporan</a></li>
-                <li><a href="<?= BASE_URL ?>/login.php">Login</a></li>
+                <?php if (sudah_login() && ($_SESSION['role'] ?? '') === 'admin'): ?>
+                    <li><a href="<?= BASE_URL ?>/admin/index.php">Panel Admin</a></li>
+                    <li><a href="<?= BASE_URL ?>/admin/kategori.php">Kelola Kategori</a></li>
+                    <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
+                    <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
+                    <li><a href="<?= BASE_URL ?>/index.php">Beranda</a></li>
+                <?php elseif (sudah_login()): ?>
+                    <li><a href="<?= BASE_URL ?>/dashboard.php">Dashboard</a></li>
+                    <li><a href="<?= BASE_URL ?>/buat_laporan.php">Buat Laporan</a></li>
+                    <li><a href="<?= BASE_URL ?>/riwayat.php">Riwayat</a></li>
+                    <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
+                    <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
+                    <li><a href="<?= BASE_URL ?>/index.php">Beranda</a></li>
+                <?php else: ?>
+                    <li><a href="<?= BASE_URL ?>/index.php">Beranda</a></li>
+                    <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
+                    <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
+                    <li><a href="<?= BASE_URL ?>/login.php">Login</a></li>
+                    <li><a href="<?= BASE_URL ?>/register.php">Daftar</a></li>
+                <?php endif; ?>
             </ul>
         </div>
         <div>

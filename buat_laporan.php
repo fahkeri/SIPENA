@@ -56,14 +56,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // Proses upload foto bukti (opsional) — hardened
+    // Proses upload foto bukti (opsional) — hardened (limit 5 MB)
     if ($error === '' && !empty($_FILES['foto']['name'])) {
         $file = $_FILES['foto'];
-        $maks = 2 * 1024 * 1024;
+        $maks = 5 * 1024 * 1024; // 5 MB — cukup untuk foto HP, tetap aman untuk server
         if ($file['error'] !== UPLOAD_ERR_OK) {
-            $error = 'Gagal mengunggah foto (kode error ' . (int)$file['error'] . ').';
+            // Pesan ramah untuk error karena php.ini
+            if ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE) {
+                $error = 'Foto terlalu besar (melebihi limit server 5 MB). Kompres dulu atau pilih foto lain.';
+            } else {
+                $error = 'Gagal mengunggah foto (kode error ' . (int)$file['error'] . ').';
+            }
         } elseif ($file['size'] > $maks) {
-            $error = 'Ukuran foto maksimal 2 MB. Kompres dulu sebelum upload.';
+            $error = 'Ukuran foto maksimal 5 MB. Foto kamu ' . round($file['size']/1024/1024,1) . ' MB — kompres dulu sebelum upload.';
         } else {
             // Validasi ekstensi
             $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
@@ -144,66 +149,91 @@ require __DIR__ . '/includes/header.php';
         </div>
         <p class="meta" style="margin-top:16px">Tip: screenshot halaman ini sebagai cadangan.</p>
     </div>
-    <script>function salinTiket(){const t=document.getElementById('ticket-num').innerText;navigator.clipboard.writeText(t).then(()=>alert('Tiket disalin: '+t));}</script>
 <?php else: ?>
     <div class="page-head">
         <div>
-            <h1>Buat Laporan Baru</h1>
-            <p>Sampaikan dengan jelas &amp; sopan. Laporan yang detail akan lebih cepat ditangani.</p>
+            <h1>Buat Laporan</h1>
+            <p>Lengkapi form di kiri — panduan ada di kanan.</p>
         </div>
-        <div class="chip"><?= icon('shield',14) ?> Laporanmu hanya dilihat kamu &amp; admin</div>
     </div>
 
-    <div class="card form-card">
-        <?php if ($error): ?>
-            <div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div>
-        <?php endif; ?>
+    <div class="lapor-layout">
+        <div class="card" style="margin-bottom:0">
+            <?php if ($error): ?>
+                <div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div>
+            <?php endif; ?>
 
-        <form method="POST" enctype="multipart/form-data" class="form" id="form-laporan">
-            <?= csrf_field() ?>
-            <div class="form-group">
-                <label for="kategori_id">Kategori Masalah <span style="color:var(--danger)">*</span></label>
-                <select id="kategori_id" name="kategori_id" required>
-                    <option value="">— Pilih kategori —</option>
-                    <?php
-                    // reset pointer karena sudah di-fetch? query ulang
-                    $kategori_list2 = $koneksi->query("SELECT id, nama FROM kategori ORDER BY nama");
-                    while ($k = $kategori_list2->fetch_assoc()): ?>
-                        <option value="<?= (int)$k['id'] ?>" <?= ((string)$kat_pilih === (string)$k['id']) ? 'selected' : '' ?>>
-                            <?= e($k['nama']) ?>
-                        </option>
-                    <?php endwhile; ?>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label for="judul">Judul Laporan <span style="color:var(--danger)">*</span> <small id="c-judul" class="meta">0 / 150</small></label>
-                <input type="text" id="judul" name="judul" required maxlength="150"
-                       placeholder="Contoh: Keran wastafel kantin bocor dekat kasir"
-                       value="<?= e($_POST['judul'] ?? '') ?>">
-            </div>
-
-            <div class="form-group">
-                <label for="isi">Isi Laporan <span style="color:var(--danger)">*</span> <small id="c-isi" class="meta">0 / 3000</small></label>
-                <textarea id="isi" name="isi" rows="6" required maxlength="3000"
-                          placeholder="Jelaskan secara detail: apa masalahnya, di mana lokasinya, sejak kapan terjadi, dan saran perbaikan..."><?= e($_POST['isi'] ?? '') ?></textarea>
-            </div>
-
-            <div class="form-group">
-                <label>Foto Bukti <small>(opsional, JPG/PNG/WEBP maks. 2 MB — drag & drop di sini)</small></label>
-                <div id="drop-zone" class="drop-zone" onclick="document.getElementById('foto').click()">
-                    <span class="drop-icon"><?= icon('camera',28) ?></span>
-                    <p><strong>Klik atau drag foto ke sini</strong></p>
-                    <small class="meta">Foto membantu admin memverifikasi lebih cepat</small>
-                    <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp" hidden onchange="previewFoto(this)">
+            <form method="POST" enctype="multipart/form-data" class="form" id="form-laporan">
+                <?= csrf_field() ?>
+                <div class="form-group">
+                    <label for="kategori_id">Kategori <span style="color:var(--danger)">*</span></label>
+                    <select id="kategori_id" name="kategori_id" required>
+                        <option value="">— Pilih kategori —</option>
+                        <?php $kategori_list2 = $koneksi->query("SELECT id, nama FROM kategori ORDER BY nama");
+                        while ($k = $kategori_list2->fetch_assoc()): ?>
+                            <option value="<?= (int)$k['id'] ?>" <?= ((string)$kat_pilih === (string)$k['id']) ? 'selected' : '' ?>><?= e($k['nama']) ?></option>
+                        <?php endwhile; ?>
+                    </select>
                 </div>
-                <div id="foto-meta" class="meta" style="margin-top:8px" hidden></div>
-                <img id="preview-foto" class="foto-preview" alt="Preview foto bukti" hidden>
+
+                <div class="form-group">
+                    <label for="judul">Judul <span style="color:var(--danger)">*</span> <small id="c-judul" class="meta">0 / 150</small></label>
+                    <input type="text" id="judul" name="judul" required maxlength="150"
+                           placeholder="Contoh: Keran wastafel kantin bocor"
+                           value="<?= e($_POST['judul'] ?? '') ?>">
+                </div>
+
+                <div class="form-group">
+                    <label for="isi">Isi Laporan <span style="color:var(--danger)">*</span> <small id="c-isi" class="meta">0 / 3000</small></label>
+                    <textarea id="isi" name="isi" rows="5" required maxlength="3000"
+                              placeholder="Apa masalahnya? Di mana? Sejak kapan? Saran perbaikan?"><?= e($_POST['isi'] ?? '') ?></textarea>
+                </div>
+
+                <div class="form-group" style="margin-bottom:18px">
+                    <label>Foto Bukti <small>(opsional, JPG/PNG/WEBP maks. 5 MB)</small></label>
+                    <div id="drop-zone" class="drop-zone" onclick="document.getElementById('foto').click()">
+                        <span class="drop-icon"><?= icon('camera',28) ?></span>
+                        <p><strong>Klik atau drag foto ke sini</strong></p>
+                        <small class="meta">Opsional — tapi sangat membantu</small>
+                        <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp" hidden onchange="previewFoto(this)">
+                    </div>
+                    <div id="foto-meta" class="meta" style="margin-top:8px" hidden></div>
+                    <img id="preview-foto" class="foto-preview" alt="Preview foto bukti" hidden>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block" id="btn-kirim"><?= icon('send') ?> Kirim Laporan</button>
+                <p class="meta" style="margin-top:10px;text-align:center">Dengan mengirim kamu setuju menyampaikan secara sopan &amp; faktual.</p>
+            </form>
+        </div>
+
+        <div class="lapor-side">
+            <div class="guide-card">
+                <h3><?= icon('help-circle',18) ?> Cara menulis laporan yang bagus</h3>
+                <ol class="guide-steps">
+                    <li><span class="guide-num">1</span><span><strong>Pilih kategori yang pas</strong><br>Supaya langsung ke penanggung jawab.</span></li>
+                    <li><span class="guide-num">2</span><span><strong>Judul jelas & spesifik</strong><br>Contoh: “AC XII RPL 1 mati” lebih baik dari “AC rusak”.</span></li>
+                    <li><span class="guide-num">3</span><span><strong>Isi: lokasi + kronologi</strong><br>Di mana, sejak kapan, dampaknya apa.</span></li>
+                    <li><span class="guide-num">4</span><span><strong>Lampirkan foto jika ada</strong><br>Bikin verifikasi 2× lebih cepat.</span></li>
+                </ol>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-lg" id="btn-kirim"><?= icon('send') ?> Kirim Laporan</button>
-            <p class="meta" style="margin-top:10px">Dengan mengirim, kamu menyetujui laporan disampaikan secara sopan &amp; faktual.</p>
-        </form>
+            <div class="guide-card">
+                <h3><?= icon('check-circle',18) ?> Tips biar cepat ditanggapi</h3>
+                <ul class="guide-tips">
+                    <li><?= icon('check-circle',16) ?><span>Gunakan bahasa sopan & faktual, hindari emosi.</span></li>
+                    <li><?= icon('check-circle',16) ?><span>Satu laporan = satu masalah, jangan campur.</span></li>
+                    <li><?= icon('check-circle',16) ?><span>Sertakan saran perbaikan kalau ada ide.</span></li>
+                </ul>
+            </div>
+
+            <div class="privasi-card">
+                <?= icon('shield',20) ?>
+                <div>
+                    <strong>Privasi terjaga</strong>
+                    <p>Hanya kamu & admin yang bisa lihat laporan ini. Butuh tiket untuk melacak — tidak ada daftar publik.</p>
+                </div>
+            </div>
+        </div>
     </div>
 <?php endif; ?>
 

@@ -35,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $kategori_list = $koneksi->query("SELECT k.*, COUNT(l.id) AS jumlah FROM kategori k LEFT JOIN laporan l ON l.kategori_id=k.id GROUP BY k.id ORDER BY k.nama");
 $PAGE_TITLE='Kelola Kategori';
+$ACTIVE_MENU='kategori';
 require __DIR__.'/../includes/header.php';
 ?>
 

@@ -8,8 +8,8 @@ require __DIR__ . '/includes/header.php';
 $faqs = [
     ['Siapa yang boleh menggunakan SIPENA?',
      'Seluruh warga SMK Negeri 7 Batam (siswa, guru, dan staf) dapat menggunakan SIPENA dengan mendaftar menggunakan NIS/NIP.'],
-    ['Apakah identitas saya aman?',
-     'Ya. Laporan hanya dapat dilihat oleh Anda dan admin sekolah. Data publik hanya menampilkan informasi umum laporan.'],
+    ['Apakah laporan saya bersifat privasi?',
+     'Ya, 100% privat. Laporan hanya dapat dilihat oleh Anda dan admin sekolah. Tidak ada daftar laporan publik di website ini — hanya pemilik nomor tiket yang bisa melacak laporannya.'],
     ['Bagaimana cara melacak laporan saya?',
      'Setelah mengirim laporan, Anda mendapatkan nomor tiket. Gunakan menu "Lacak Tiket" dan masukkan nomor tersebut, tanpa perlu login.'],
     ['Berapa lama laporan saya ditanggapi?',

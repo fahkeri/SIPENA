@@ -53,6 +53,7 @@ $stmt->execute(); $laporan=$stmt->get_result();
 function apage($p){ $qs=$_GET; $qs['page']=$p; return '?'.http_build_query($qs); }
 
 $PAGE_TITLE='Panel Admin';
+$ACTIVE_MENU='admin';
 require __DIR__.'/../includes/header.php';
 ?>
 

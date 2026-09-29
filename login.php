@@ -77,7 +77,6 @@ require __DIR__ . '/includes/header.php';
             <span class="auth-icon"><?= icon('lock', 42) ?></span>
             <h1>Masuk ke SIPENA</h1>
             <p>Login dengan NIS dan password untuk melanjutkan.</p>
-            <div class="chip" style="margin-top:10px;font-size:.78rem">Akun demo: <code>2024001</code> / password bebas (cek DB) &nbsp; Admin: <code>admin</code></div>
         </div>
 
         <?php if ($error): ?>

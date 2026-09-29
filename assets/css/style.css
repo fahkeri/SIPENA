@@ -203,7 +203,8 @@ a:hover { text-decoration: underline; }
     color: transparent;
 }
 
-.hero p { color: var(--muted); margin-bottom: 26px; max-width: 520px; }
+.hero p { color: var(--muted); margin-bottom: 18px; max-width: 540px; }
+.hero-badges { margin-bottom: 18px; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 
 .hero-card {
@@ -468,6 +469,28 @@ a:hover { text-decoration: underline; }
 .form textarea { resize: vertical; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .form-card { max-width: 720px; }
+.form-card.full { max-width: 100%; }
+
+/* Layout 2-kolom buat_laporan: form kiri, guide kanan */
+.lapor-layout { display: grid; grid-template-columns: 1.35fr .85fr; gap: 22px; align-items: start; }
+.lapor-side { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 16px; }
+.guide-card { background: linear-gradient(160deg, #fff, var(--primary-soft)); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+.guide-card h3 { font-size: 1rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.guide-steps { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.guide-steps li { display: flex; gap: 12px; align-items: flex-start; font-size: .88rem; color: var(--muted); line-height: 1.5; }
+.guide-steps li strong { color: var(--ink); }
+.guide-num { width: 28px; height: 28px; min-width: 28px; border-radius: 8px; background: #111; color: var(--primary); font-weight: 800; font-size: .82rem; display: flex; align-items: center; justify-content: center; }
+.guide-tips { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.guide-tips li { display: flex; gap: 10px; align-items: flex-start; font-size: .86rem; color: var(--muted); }
+.guide-tips .icon { color: var(--success); margin-top: 2px; }
+.privasi-card { background: #111; color: #fff; border-radius: var(--radius); padding: 18px 20px; display: flex; gap: 14px; align-items: flex-start; }
+.privasi-card .icon { color: var(--primary); margin-top: 2px; }
+.privasi-card strong { color: var(--primary); }
+.privasi-card p { font-size: .86rem; color: #d6d3d1; margin-top: 4px; line-height: 1.5; }
+@media (max-width: 900px) {
+  .lapor-layout { grid-template-columns: 1fr; }
+  .lapor-side { position: static; }
+}
 
 .foto-preview {
     margin-top: 12px;
@@ -834,6 +857,51 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
     .footer-grid { grid-template-columns: 1fr; }
 }
 
+/* ---------------- Drop zone ---------------- */
+.drop-zone {
+    border: 2px dashed var(--line);
+    border-radius: 14px;
+    padding: 28px 18px;
+    text-align: center;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color .2s, background .2s, transform .15s;
+}
+.drop-zone:hover { border-color: var(--primary); background: var(--primary-soft); }
+.drop-zone.dragover { border-color: var(--primary-dark); background: #fef9c7; transform: scale(1.01); }
+.drop-zone .drop-icon { color: var(--muted); display:block; margin-bottom:6px; }
+.drop-zone p { font-size:.92rem; font-weight:700; }
+.drop-zone small { font-size:.82rem; }
+
+/* ---------------- Pagination ---------------- */
+.pagination { display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; margin-top:18px; }
+.page-num { min-width:36px; height:36px; display:inline-flex; align-items:center; justify-content:center; border-radius:9px; border:1.5px solid var(--line); background:#fff; font-weight:700; font-size:.88rem; color:var(--ink); }
+.page-num:hover { border-color:var(--primary); text-decoration:none; background:var(--primary-soft); }
+.page-num.active { background:#111; color:var(--primary); border-color:#111; }
+
+/* ---------------- Password strength ---------------- */
+.pw-bar { height:6px; background: var(--line); border-radius:999px; overflow:hidden; margin: -6px 0 14px; }
+.pw-bar span { display:block; height:100%; width:0; border-radius:999px; transition: width .25s, background .25s; }
+.pw-bar.weak span { width:33%; background:#ef4444; }
+.pw-bar.medium span { width:66%; background:#f59e0b; }
+.pw-bar.strong span { width:100%; background:#16a34a; }
+
+/* ---------------- Skeleton / shimmer (optional) ---------------- */
+.shimmer { background: linear-gradient(90deg, #fff 25%, var(--primary-soft) 50%, #fff 75%); background-size:200% 100%; animation: shimmer 1.4s infinite; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* ---------------- Trust badges hero ---------------- */
+.trust-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+.trust-badge { display:inline-flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 12px; font-size:.82rem; font-weight:600; color:var(--muted); box-shadow:var(--shadow); }
+
+/* ---------------- Kategori mini icon ---------------- */
+.kategori-mini-icon { display:inline-flex; vertical-align:middle; color:var(--primary-dark); }
+
+/* ---------------- Detail polish ---------------- */
+.detail-body { line-height:1.75; }
+.foto-bukti { transition: transform .2s, box-shadow .2s; }
+.foto-bukti:hover { transform: scale(1.01); box-shadow: var(--shadow-lg); }
+
 /* ---------------- Animasi + glow logo ---------------- */
 @keyframes logo-float {
     0%, 100% { transform: translateY(0); }
@@ -848,6 +916,18 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
     background: radial-gradient(circle, rgba(250, 204, 21, .35) 0%, rgba(250, 204, 21, 0) 70%);
     animation: logo-float 3s ease-in-out infinite, logo-glow 3s ease-in-out infinite;
 }
+/* ---------------- Toast notif (pengganti alert) ---------------- */
+.toast-container { position: fixed; top: 18px; right: 18px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; min-width: 260px; max-width: 380px; padding: 14px 16px; border-radius: 14px; font-size: .9rem; font-weight: 600; line-height: 1.4; box-shadow: 0 8px 32px rgba(17,17,17,.18); border: 1px solid var(--line); background: #fff; animation: toast-in .35s cubic-bezier(.16,1,.3,1); }
+.toast-success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.toast-error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.toast-info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+.toast .toast-close { margin-left: auto; background: none; border: none; cursor: pointer; font-size: 1.1rem; line-height: 1; color: inherit; opacity: .6; padding: 2px 6px; border-radius: 6px; }
+.toast .toast-close:hover { opacity: 1; background: rgba(0,0,0,.06); }
+.toast.toast-out { animation: toast-out .3s ease forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(40px) scale(.96); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(40px) scale(.96); } }
+
 @media (prefers-reduced-motion: reduce) {
     .brand-img, .footer-logo { animation: none; }
 }
