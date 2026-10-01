@@ -72,33 +72,43 @@ require __DIR__ . '/includes/header.php';
 ?>
 
 <div class="auth-wrapper">
-    <div class="auth-card">
-        <div class="auth-header">
-            <span class="auth-icon"><?= icon('lock', 42) ?></span>
-            <h1>Masuk ke SIPENA</h1>
-            <p>Login dengan NIS dan password untuk melanjutkan.</p>
-        </div>
+    <div class="auth-split">
 
-        <?php if ($error): ?>
-            <div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div>
-        <?php endif; ?>
+        <!-- Panel branding (kiri) -->
+        <?php require __DIR__ . '/includes/auth_brand.php'; ?>
 
-        <form method="POST" class="form" autocomplete="on">
-            <?= csrf_field() ?>
-            <div class="form-group">
-                <label for="nis">NIS / Username</label>
-                <input type="text" id="nis" name="nis" required autofocus
-                       placeholder="Masukkan NIS Anda" value="<?= e($_POST['nis'] ?? '') ?>" autocomplete="username">
+        <!-- Form (kanan) -->
+        <section class="auth-form-side">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <span class="auth-icon"><?= icon('lock', 24) ?></span>
+                    <h1>Masuk ke SIPENA</h1>
+                    <p>Login dengan NIS dan password untuk melanjutkan.</p>
+                </div>
+
+                <?php if ($error): ?>
+                    <div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div>
+                <?php endif; ?>
+
+                <form method="POST" class="form" autocomplete="on">
+                    <?= csrf_field() ?>
+                    <div class="form-group">
+                        <label for="nis">NIS / Username</label>
+                        <input type="text" id="nis" name="nis" required autofocus
+                               placeholder="Masukkan NIS Anda" value="<?= e($_POST['nis'] ?? '') ?>" autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <?= password_field('password', 'password', 'Masukkan password', 'required autocomplete="current-password"') ?>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block" id="btn-login">Login</button>
+                </form>
+
+                <p class="auth-switch">Belum punya akun? <a href="<?= BASE_URL ?>/register.php">Daftar dulu di sini</a></p>
+                <p class="auth-switch" style="margin-top:8px"><a href="<?= BASE_URL ?>/lupa_password.php">Lupa password?</a></p>
             </div>
-            <div class="form-group">
-                <label for="password">Password</label>
-                <?= password_field('password', 'password', 'Masukkan password', 'required autocomplete="current-password"') ?>
-            </div>
-            <button type="submit" class="btn btn-primary btn-block" id="btn-login">Login</button>
-        </form>
+        </section>
 
-        <p class="auth-switch">Belum punya akun? <a href="<?= BASE_URL ?>/register.php">Daftar dulu di sini</a></p>
-        <p class="auth-switch" style="margin-top:8px"><a href="<?= BASE_URL ?>/lupa_password.php">Lupa password?</a></p>
     </div>
 </div>
 

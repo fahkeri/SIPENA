@@ -68,49 +68,59 @@ require __DIR__ . '/includes/header.php';
 ?>
 
 <div class="auth-wrapper">
-    <div class="auth-card">
-        <div class="auth-header">
-            <span class="auth-icon"><?= icon('user-plus', 42) ?></span>
-            <h1>Buat Akun Baru</h1>
-            <p>Daftar untuk mulai menyampaikan aspirasi — gratis & cepat.</p>
-        </div>
+    <div class="auth-split">
 
-        <?php if ($error): ?>
-            <div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div>
-        <?php endif; ?>
+        <!-- Panel branding (kiri) -->
+        <?php require __DIR__ . '/includes/auth_brand.php'; ?>
 
-        <form method="POST" class="form" id="form-register">
-            <?= csrf_field() ?>
-            <div class="form-group">
-                <label for="nis">NIS (Nomor Induk Siswa)</label>
-                <input type="text" id="nis" name="nis" required maxlength="20" pattern="[A-Za-z0-9]{3,20}"
-                       title="3-20 karakter huruf/angka tanpa spasi" placeholder="Contoh: 2024001" value="<?= e($_POST['nis'] ?? '') ?>">
-            </div>
-            <div class="form-group">
-                <label for="nama">Nama Lengkap</label>
-                <input type="text" id="nama" name="nama" required maxlength="100"
-                       placeholder="Nama sesuai data sekolah" value="<?= e($_POST['nama'] ?? '') ?>">
-            </div>
-            <div class="form-group">
-                <label for="email">Email</label>
-                <input type="email" id="email" name="email" required maxlength="100"
-                       placeholder="nama@email.com" value="<?= e($_POST['email'] ?? '') ?>">
-            </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="password">Password <small id="pw-strength" class="meta"></small></label>
-                    <?= password_field('password', 'password', 'Min. 8 karakter, huruf+angka', 'required minlength="8"') ?>
+        <!-- Form (kanan) -->
+        <section class="auth-form-side">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <span class="auth-icon"><?= icon('user-plus', 24) ?></span>
+                    <h1>Buat Akun Baru</h1>
+                    <p>Daftar untuk mulai menyampaikan aspirasi — gratis &amp; cepat.</p>
                 </div>
-                <div class="form-group">
-                    <label for="konfirmasi">Konfirmasi Password</label>
-                    <?= password_field('konfirmasi', 'konfirmasi', 'Ulangi password', 'required') ?>
-                </div>
-            </div>
-            <div id="pw-bar" class="pw-bar" aria-hidden="true"><span></span></div>
-            <button type="submit" class="btn btn-primary btn-block" id="btn-daftar">Daftar Sekarang</button>
-        </form>
 
-        <p class="auth-switch">Sudah punya akun? <a href="<?= BASE_URL ?>/login.php">Login di sini</a></p>
+                <?php if ($error): ?>
+                    <div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div>
+                <?php endif; ?>
+
+                <form method="POST" class="form" id="form-register">
+                    <?= csrf_field() ?>
+                    <div class="form-group">
+                        <label for="nis">NIS (Nomor Induk Siswa)</label>
+                        <input type="text" id="nis" name="nis" required maxlength="20" pattern="[A-Za-z0-9]{3,20}"
+                               title="3-20 karakter huruf/angka tanpa spasi" placeholder="Contoh: 2024001" value="<?= e($_POST['nis'] ?? '') ?>">
+                    </div>
+                    <div class="form-group">
+                        <label for="nama">Nama Lengkap</label>
+                        <input type="text" id="nama" name="nama" required maxlength="100"
+                               placeholder="Nama sesuai data sekolah" value="<?= e($_POST['nama'] ?? '') ?>">
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email" required maxlength="100"
+                               placeholder="nama@email.com" value="<?= e($_POST['email'] ?? '') ?>">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="password">Password <small id="pw-strength" class="meta"></small></label>
+                            <?= password_field('password', 'password', 'Min. 8 karakter, huruf+angka', 'required minlength="8"') ?>
+                        </div>
+                        <div class="form-group">
+                            <label for="konfirmasi">Konfirmasi Password</label>
+                            <?= password_field('konfirmasi', 'konfirmasi', 'Ulangi password', 'required') ?>
+                        </div>
+                    </div>
+                    <div id="pw-bar" class="pw-bar" aria-hidden="true"><span></span></div>
+                    <button type="submit" class="btn btn-primary btn-block" id="btn-daftar">Daftar Sekarang</button>
+                </form>
+
+                <p class="auth-switch">Sudah punya akun? <a href="<?= BASE_URL ?>/login.php">Login di sini</a></p>
+            </div>
+        </section>
+
     </div>
 </div>
 

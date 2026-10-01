@@ -93,9 +93,12 @@ require __DIR__ . '/includes/header.php';
 ?>
 
 <div class="auth-wrapper">
+    <div class="auth-split">
+        <?php require __DIR__ . '/includes/auth_brand.php'; ?>
+        <section class="auth-form-side">
     <div class="auth-card">
         <div class="auth-header">
-            <span class="auth-icon"><?= icon('key', 42) ?></span>
+            <span class="auth-icon"><?= icon('key', 24) ?></span>
             <h1>Lupa Password</h1>
             <?php if ($step === 1): ?>
                 <p>Masukkan NIS & email terdaftar untuk verifikasi.</p>
@@ -142,6 +145,8 @@ require __DIR__ . '/includes/header.php';
             </form>
             <p class="auth-switch"><a href="<?= BASE_URL ?>/lupa_password.php?batal=1">Batal & verifikasi ulang</a></p>
         <?php endif; ?>
+    </div>
+        </section>
     </div>
 </div>
 
