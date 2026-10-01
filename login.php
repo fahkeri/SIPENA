@@ -98,7 +98,7 @@ require __DIR__ . '/includes/header.php';
         </form>
 
         <p class="auth-switch">Belum punya akun? <a href="<?= BASE_URL ?>/register.php">Daftar dulu di sini</a></p>
-        <p class="meta" style="text-align:center;margin-top:6px;font-size:.82rem">Lupa password? Hubungi admin sekolah — reset via panel admin (segera hadir).</p>
+        <p class="auth-switch" style="margin-top:8px"><a href="<?= BASE_URL ?>/lupa_password.php">Lupa password?</a></p>
     </div>
 </div>
 
