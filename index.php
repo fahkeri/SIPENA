@@ -16,7 +16,7 @@ require __DIR__ . '/includes/header.php';
         <span class="hero-tag"><?= icon('graduation-cap', 15) ?> Suara Siswa, Didengar Sekolah</span>
         <h1>Sampaikan <span class="text-gradient">Kritik, Saran &amp; Pengaduan</span> untuk Sekolah yang Lebih Baik</h1>
         <p>
-            SIPENA adalah sarana resmi SMK Negeri 7 Batam. Setiap laporan mendapat <strong>nomor tiket</strong> untuk dilacak
+            SIPENA adalah sarana resmi SMKN Negeri 7 Batam. Setiap laporan mendapat <strong>nomor tiket</strong> untuk dilacak
             sampai <strong>Selesai</strong> — transparan & aman.
         </p>
         <div class="trust-row hero-badges">
