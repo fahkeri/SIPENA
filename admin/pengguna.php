@@ -1,0 +1,245 @@
+<?php
+require __DIR__ . '/../config/koneksi.php';
+wajib_admin();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check_or_die();
+    $uid = (int)($_POST['user_id'] ?? 0);
+    $aksi = $_POST['aksi'] ?? '';
+    if ($uid === (int)($_SESSION['user_id'])) {
+        set_flash('error', 'Kamu tidak bisa memoderasi akunmu sendiri.');
+        header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+    }
+    $t = $koneksi->prepare('SELECT id, nis, nama, role, status_ban, banned_reason FROM users WHERE id=? LIMIT 1');
+    $t->bind_param('i', $uid);
+    $t->execute();
+    $target = $t->get_result()->fetch_assoc();
+    $t->close();
+
+    if (!$target) {
+        set_flash('error', 'User tidak ditemukan.');
+        header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+    }
+    if ($target['role'] === 'admin' && in_array($aksi, ['ban','unban','kick','hapus'], true)) {
+        set_flash('error', 'Akun admin lain tidak bisa dimoderasi dari halaman ini.');
+        header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+    }
+
+    if ($aksi === 'ban') {
+        $alasan = trim((string)($_POST['alasan'] ?? ''));
+        if (mb_strlen($alasan) > 200) $alasan = mb_substr($alasan, 0, 200);
+        $stmt = $koneksi->prepare("UPDATE users SET status_ban='banned', banned_at=NOW(), banned_reason=? WHERE id=?");
+        $stmt->bind_param('si', $alasan, $uid);
+        $stmt->execute(); $stmt->close();
+        kirim_notifikasi($koneksi, $uid, 'Akun kamu diban oleh admin', $alasan !== '' ? $alasan : 'Hubungi admin untuk banding.', BASE_URL . '/login.php');
+        set_flash('success', 'Akun ' . $target['nama'] . ' (' . $target['nis'] . ') dibanned.');
+        header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+
+    } elseif ($aksi === 'unban') {
+        $stmt = $koneksi->prepare("UPDATE users SET status_ban='aktif', banned_at=NULL, banned_reason=NULL WHERE id=?");
+        $stmt->bind_param('i', $uid);
+        $stmt->execute(); $stmt->close();
+        kirim_notifikasi($koneksi, $uid, 'Ban dicabut — akun aktif lagi', 'Kamu sudah bisa login kembali.', BASE_URL . '/login.php');
+        set_flash('success', 'Ban dicabut. ' . $target['nama'] . ' sudah bisa login lagi.');
+        header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+
+    } elseif ($aksi === 'kick') {
+        kirim_notifikasi($koneksi, $uid, 'Kamu di-kick oleh admin', 'Sesi kamu dipaksa logout. Silakan login ulang.', BASE_URL . '/login.php');
+        set_flash('success', 'Kick terkirim ke ' . $target['nama'] . '. User akan dipaksa re-login di request berikutnya.');
+        header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+
+    } elseif ($aksi === 'hapus') {
+        $konf = trim((string)($_POST['konfirmasi'] ?? ''));
+        if ($konf !== $target['nis']) {
+            set_flash('error', 'Konfirmasi gagal: ketik NIS "' . $target['nis'] . '" dengan benar untuk menghapus.');
+            header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+        }
+        $fotos = $koneksi->prepare('SELECT foto FROM laporan WHERE user_id=? AND foto IS NOT NULL');
+        $fotos->bind_param('i', $uid); $fotos->execute();
+        $resF = $fotos->get_result();
+        $toDel = [];
+        while ($r = $resF->fetch_assoc()) if (!empty($r['foto'])) $toDel[] = basename($r['foto']);
+        $fotos->close();
+        $koneksi->query('DELETE FROM notifikasi WHERE user_id=' . (int)$uid);
+        $del = $koneksi->prepare('DELETE FROM users WHERE id=?');
+        $del->bind_param('i', $uid); $del->execute(); $del->close();
+        foreach ($toDel as $fn) { $p = __DIR__ . '/../uploads/' . $fn; if (is_file($p)) @unlink($p); }
+        set_flash('success', 'Akun ' . $target['nama'] . ' (' . $target['nis'] . ') dihapus permanen.');
+        header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+    }
+
+    set_flash('error', 'Aksi tidak dikenali.');
+    header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+}
+
+$q = trim((string)($_GET['q'] ?? ''));
+$filter_ban = $_GET['ban'] ?? '';
+$sql = "SELECT u.*, (SELECT COUNT(*) FROM laporan l WHERE l.user_id=u.id) AS jml_laporan,
+               (SELECT MAX(l.created_at) FROM laporan l WHERE l.user_id=u.id) AS lapor_terakhir
+        FROM users u WHERE role='siswa'";
+$params = []; $types = '';
+if ($q !== '') {
+    $sql .= " AND (u.nis LIKE ? OR u.nama LIKE ? OR u.email LIKE ?)";
+    $like = "%$q%";
+    $params[] = $like; $params[] = $like; $params[] = $like; $types .= 'sss';
+}
+if ($filter_ban === 'banned') $sql .= " AND u.status_ban='banned'";
+elseif ($filter_ban === 'aktif') $sql .= " AND u.status_ban='aktif'";
+$sql .= " ORDER BY u.status_ban DESC, u.banned_at DESC, u.created_at DESC";
+$stmt = $koneksi->prepare($sql);
+if ($params) $stmt->bind_param($types, ...$params);
+$stmt->execute();
+$users = $stmt->get_result();
+
+$PAGE_TITLE = 'Kelola Pengguna';
+$ACTIVE_MENU = 'pengguna';
+require __DIR__ . '/../includes/header.php';
+?>
+
+<div class="page-head">
+    <div>
+        <h1><?= icon('users',26) ?> Kelola Pengguna</h1>
+        <p>Hanya siswa yang tampil di sini · admin tidak bisa dimoderasi dari halaman ini</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a href="<?= BASE_URL ?>/admin/index.php" class="btn btn-outline"><?= icon('arrow-left',16) ?> Panel Laporan</a>
+        <a href="<?= BASE_URL ?>/admin/kategori.php" class="btn btn-outline"><?= icon('sliders',16) ?> Kelola Kategori</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head wrap">
+        <div class="filter-tabs">
+            <a href="?<?= http_build_query(array_merge($_GET,['ban'=>''])) ?>" class="tab <?= $filter_ban===''?'active':'' ?>">Semua</a>
+            <a href="?<?= http_build_query(array_merge($_GET,['ban'=>'aktif'])) ?>" class="tab <?= $filter_ban==='aktif'?'active':'' ?>">Aktif</a>
+            <a href="?<?= http_build_query(array_merge($_GET,['ban'=>'banned'])) ?>" class="tab <?= $filter_ban==='banned'?'active':'' ?>">Banned</a>
+        </div>
+        <form method="GET" class="search-form">
+            <?php if ($filter_ban !== ''): ?><input type="hidden" name="ban" value="<?= e($filter_ban) ?>"><?php endif; ?>
+            <input type="text" name="q" placeholder="Cari NIS / nama / email..." value="<?= e($q) ?>">
+            <button class="btn btn-sm btn-primary"><?= icon('search',15) ?> Cari</button>
+            <?php if ($q !== ''): ?><a href="?<?= $filter_ban ? 'ban='.urlencode($filter_ban) : '' ?>" class="btn btn-sm btn-outline">Reset</a><?php endif; ?>
+        </form>
+    </div>
+
+    <?php if ($users->num_rows === 0): ?>
+        <div class="empty-state"><span><?= icon('users',44) ?></span><p>Tidak ada pengguna yang cocok.</p></div>
+    <?php else: ?>
+        <!-- GRID KARTU PENGGUNA — konsisten dengan desain card yang sudah ada -->
+        <div class="user-grid">
+        <?php while ($u = $users->fetch_assoc()): $isBanned = ($u['status_ban'] ?? 'aktif') === 'banned'; ?>
+            <div class="user-card<?= $isBanned ? ' banned' : '' ?>">
+                <div class="user-card-head">
+                    <span class="user-card-avatar"><?= e(avatar_huruf($u['nama'])) ?></span>
+                    <div class="user-card-name">
+                        <strong><?= e($u['nama']) ?></strong>
+                        <small class="meta">NIS <code><?= e($u['nis']) ?></code> · <?= e($u['email']) ?></small>
+                        <small class="meta"><?= date('d M Y', strtotime($u['created_at'])) ?> · <span class="badge badge-secondary"><?= (int)$u['jml_laporan'] ?> laporan</span>
+                        <?php if ($u['lapor_terakhir']): ?> · <?= e(waktu_lalu($u['lapor_terakhir'])) ?><?php endif; ?></small>
+                    </div>
+                    <span class="badge user-card-badge <?= $isBanned ? 'badge-danger' : 'badge-success' ?>"><?= $isBanned ? 'BANNED' : 'Aktif' ?></span>
+                </div>
+
+                <?php if ($isBanned): ?>
+                    <div class="alert <?= $isBanned ? 'alert-error' : 'alert-success' ?>" style="margin:12px 0 0;padding:10px 14px;font-size:.85rem">
+                        <?php if (!empty($u['banned_reason'])): ?><strong>Alasan:</strong> <?= e($u['banned_reason']) ?><br><?php endif; ?>
+                        <span class="meta">Di-ban <?= $u['banned_at'] ? e(waktu_lalu($u['banned_at'])) : '' ?></span>
+                    </div>
+                <?php endif; ?>
+
+                <div class="user-actions">
+                    <?php if (!$isBanned): ?>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="openBanModal(<?= (int)$u['id'] ?>, '<?= e(addslashes($u['nama'])) ?>', '<?= e(addslashes($u['nis'])) ?>')"><?= icon('shield',14) ?> Ban</button>
+                        <form method="POST" class="inline-form" onsubmit="return confirm('Kick <?= e(addslashes($u['nama'])) ?>? Sesi aktif akan diminta re-login.')">
+                            <?= csrf_field() ?><input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>"><input type="hidden" name="aksi" value="kick">
+                            <button class="btn btn-sm btn-outline"><?= icon('log-out',14) ?> Kick</button>
+                        </form>
+                    <?php else: ?>
+                        <form method="POST" class="inline-form" onsubmit="return confirm('Cabut ban <?= e(addslashes($u['nama'])) ?>?')">
+                            <?= csrf_field() ?><input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>"><input type="hidden" name="aksi" value="unban">
+                            <button class="btn btn-sm btn-primary"><?= icon('check-circle',14) ?> Unban</button>
+                        </form>
+                    <?php endif; ?>
+
+                    <button type="button" class="btn btn-sm btn-outline" style="color:var(--danger);border-color:#fecaca" onclick="openDeleteModal(<?= (int)$u['id'] ?>, '<?= e(addslashes($u['nama'])) ?>', '<?= e(addslashes($u['nis'])) ?>')"><?= icon('trash',14) ?> Hapus Akun</button>
+                </div>
+            </div>
+        <?php endwhile; ?>
+        </div>
+        <p class="meta" style="margin-top:14px">Kick = paksa re-login. Hapus Akun butuh ketik NIS & tidak bisa dibatalkan (file foto ikut kehapus).</p>
+    <?php endif; ?>
+</div>
+
+<!-- Modal Ban: isi alasan sebelum kirim -->
+<div id="banModal" class="modal" hidden>
+    <div class="modal-backdrop" onclick="closeBanModal()"></div>
+    <div class="modal-box">
+        <h2><?= icon('shield',20) ?> Ban Akun</h2>
+        <p class="meta" id="banModalInfo">—</p>
+        <form method="POST" id="banForm" class="form" style="margin-top:14px">
+            <?= csrf_field() ?>
+            <input type="hidden" name="user_id" id="banUid" value="">
+            <input type="hidden" name="aksi" value="ban">
+            <div class="form-group">
+                <label for="banAlasan">Alasan ban <small>(opsional, maks 200 huruf — tampil saat user coba login)</small></label>
+                <textarea id="banAlasan" name="alasan" rows="3" maxlength="200" placeholder="Contoh: spam laporan / bahasa kasar..."></textarea>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end">
+                <button type="button" class="btn btn-outline" onclick="closeBanModal()">Batal</button>
+                <button type="submit" class="btn btn-danger"><?= icon('shield',16) ?> Ya, Ban</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Hapus Akun: konfirmasi NIS -->
+<div id="delModal" class="modal" hidden>
+    <div class="modal-backdrop" onclick="closeDelModal()"></div>
+    <div class="modal-box modal-danger">
+        <h2><?= icon('alert-triangle',20) ?> Hapus Akun Permanen</h2>
+        <p class="meta" id="delModalInfo">—</p>
+        <p class="alert alert-error" style="margin-top:12px">Akun + semua laporan & file fotonya ikut terhapus. Tidak bisa dibatalkan!</p>
+        <form method="POST" id="delForm" class="form" style="margin-top:12px">
+            <?= csrf_field() ?>
+            <input type="hidden" name="user_id" id="delUid" value="">
+            <input type="hidden" name="aksi" value="hapus">
+            <div class="form-group">
+                <label for="delKonfirmasi">Ketik NIS untuk konfirmasi</label>
+                <input type="text" id="delKonfirmasi" name="konfirmasi" required autocomplete="off" placeholder="Ketik NIS di sini">
+                <small class="meta" id="delHint"></small>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end">
+                <button type="button" class="btn btn-outline" onclick="closeDelModal()">Batal</button>
+                <button type="submit" class="btn btn-danger"><?= icon('trash',16) ?> Ya, Hapus Permanen</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openBanModal(uid, nama, nis) {
+    document.getElementById('banUid').value = uid;
+    document.getElementById('banModalInfo').textContent = nama + ' (' + nis + ') — tidak bisa login sampai di-unban.';
+    document.getElementById('banModal').hidden = false;
+    setTimeout(function(){ document.getElementById('banAlasan').focus(); }, 50);
+}
+function closeBanModal() { document.getElementById('banModal').hidden = true; }
+function openDeleteModal(uid, nama, nis) {
+    document.getElementById('delUid').value = uid;
+    document.getElementById('delModalInfo').textContent = nama + ' (' + nis + ')';
+    document.getElementById('delHint').textContent = 'Ketik persis: ' + nis;
+    document.getElementById('delKonfirmasi').value = '';
+    document.getElementById('delKonfirmasi').placeholder = 'Ketik NIS: ' + nis;
+    document.getElementById('delModal').hidden = false;
+    setTimeout(function(){ document.getElementById('delKonfirmasi').focus(); }, 50);
+}
+function closeDelModal() { document.getElementById('delModal').hidden = true; }
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { closeBanModal(); closeDelModal(); }});
+document.getElementById('delForm').addEventListener('submit', function(e){
+    var nis = document.getElementById('delHint').textContent.replace('Ketik persis: ','').trim();
+    var val = document.getElementById('delKonfirmasi').value.trim();
+    if (val !== nis) { e.preventDefault(); showToast('NIS tidak cocok. Ketik persis: ' + nis, 'error'); }
+});
+</script>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -9,6 +9,18 @@ $stmt = $koneksi->prepare("SELECT l.*, k.nama AS kategori, u.nama AS pelapor, u.
 $stmt->bind_param('i',$id); $stmt->execute(); $laporan=$stmt->get_result()->fetch_assoc(); $stmt->close();
 if(!$laporan){ set_flash('error','Laporan tidak ditemukan.'); header('Location: '.BASE_URL.'/admin/index.php'); exit; }
 
+// Hapus laporan dari halaman detail
+if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['_hapus_laporan_detail'])){
+    csrf_check_or_die();
+    $foto = $laporan['foto'] ?? null;
+    if (!empty($foto)) { $f = __DIR__ . '/../uploads/' . basename($foto); if (is_file($f)) @unlink($f); }
+    $del = $koneksi->prepare('DELETE FROM laporan WHERE id=?');
+    $del->bind_param('i',$id); $del->execute(); $del->close();
+    $koneksi->query("DELETE FROM notifikasi WHERE link LIKE '%id=" . $id . "%' OR link LIKE '%" . $id . "'");
+    set_flash('success','Laporan ' . $laporan['no_tiket'] . ' berhasil dihapus.');
+    header('Location: '.BASE_URL.'/admin/index.php'); exit;
+}
+
 if($_SERVER['REQUEST_METHOD']==='POST'){
     csrf_check_or_die();
     $isi = trim($_POST['isi'] ?? '');
@@ -24,6 +36,11 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
             $stmt=$koneksi->prepare('UPDATE laporan SET status=? WHERE id=?');
             $stmt->bind_param('si',$status,$id); $stmt->execute(); $stmt->close();
         }
+        // Beri tahu pelapor lewat bell notifikasi
+        kirim_notifikasi($koneksi, (int)$laporan['user_id'],
+            'Tanggapan baru: ' . $laporan['no_tiket'],
+            'Status: ' . $status . ' — ' . mb_strimwidth($isi, 0, 80, '…'),
+            BASE_URL . '/detail_laporan.php?id=' . $id);
         set_flash('success','Tanggapan berhasil dikirim & status diperbarui.');
         header('Location: '.BASE_URL.'/admin/detail.php?id='.$id); exit;
     }
@@ -32,6 +49,7 @@ $stmt=$koneksi->prepare("SELECT t.*, u.nama AS nama_admin FROM tanggapan t JOIN 
 $stmt->bind_param('i',$id); $stmt->execute(); $tanggapan=$stmt->get_result();
 
 $PAGE_TITLE='Tanggapi Laporan';
+$ACTIVE_MENU='admin';
 require __DIR__.'/../includes/header.php';
 ?>
 
@@ -40,7 +58,13 @@ require __DIR__.'/../includes/header.php';
         <h1>Tanggapi Laporan</h1>
         <p>Tiket: <code class="ticket-inline"><?= e($laporan['no_tiket']) ?></code> · <?= e(waktu_lalu($laporan['created_at'])) ?></p>
     </div>
-    <a href="<?= BASE_URL ?>/admin/index.php" class="btn btn-outline"><?= icon('arrow-left',16) ?> Kembali ke Panel</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a href="<?= BASE_URL ?>/admin/index.php" class="btn btn-outline"><?= icon('arrow-left',16) ?> Kembali ke Panel</a>
+        <form method="POST" onsubmit="return confirm('Hapus laporan <?= e(addslashes($laporan['no_tiket'])) ?> beserta foto & tanggapan? Tidak bisa dikembalikan.')">
+            <?= csrf_field() ?><input type="hidden" name="_hapus_laporan_detail" value="1">
+            <button type="submit" class="btn btn-danger"><?= icon('trash',16) ?> Hapus Laporan</button>
+        </form>
+    </div>
 </div>
 
 <?php if($error): ?><div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div><?php endif; ?>

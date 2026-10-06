@@ -2,6 +2,75 @@
 require __DIR__ . '/../config/koneksi.php';
 wajib_admin();
 
+// Helper hapus fisik + baris laporan (dipakai hapus satuan & bulk)
+function hapus_laporan_ids($koneksi, array $ids) {
+    $cnt = 0;
+    foreach (array_unique(array_map('intval', $ids)) as $lap_id) {
+        if ($lap_id <= 0) continue;
+        $s = $koneksi->prepare('SELECT foto FROM laporan WHERE id=? LIMIT 1');
+        $s->bind_param('i', $lap_id); $s->execute();
+        $lap = $s->get_result()->fetch_assoc(); $s->close();
+        if (!$lap) continue;
+        if (!empty($lap['foto'])) { $f = __DIR__ . '/../uploads/' . basename($lap['foto']); if (is_file($f)) @unlink($f); }
+        $del = $koneksi->prepare('DELETE FROM laporan WHERE id=?');
+        $del->bind_param('i', $lap_id); $del->execute(); $n = $del->affected_rows; $del->close();
+        if ($n > 0) {
+            $koneksi->query("DELETE FROM notifikasi WHERE link LIKE '%id=" . $lap_id . "%' OR link LIKE '%" . $lap_id . "'");
+            $cnt++;
+        }
+    }
+    return $cnt;
+}
+
+// Aksi: aksi massal (bulk) — ubah status / hapus beberapa laporan sekaligus
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['_bulk'])) {
+    csrf_check_or_die();
+    $ids = array_map('intval', $_POST['bulk_ids'] ?? []);
+    $ids = array_values(array_filter($ids, fn($v) => $v > 0));
+    $aksi_bulk = $_POST['bulk_aksi'] ?? '';
+    if (!$ids) {
+        set_flash('error', 'Pilih minimal 1 laporan dulu.');
+        header('Location: ' . BASE_URL . '/admin/index.php?' . http_build_query($_GET)); exit;
+    }
+    if ($aksi_bulk === 'hapus') {
+        $n = hapus_laporan_ids($koneksi, $ids);
+        set_flash('success', $n . ' laporan dihapus.');
+        $qs = $_GET; unset($qs['page']);
+        header('Location: ' . BASE_URL . '/admin/index.php' . ($qs ? '?' . http_build_query($qs) : '')); exit;
+    }
+    if (in_array($aksi_bulk, ['Menunggu','Diproses','Selesai'], true)) {
+        $n = 0;
+        foreach ($ids as $lap_id) {
+            $stmt = $koneksi->prepare('UPDATE laporan SET status=? WHERE id=?');
+            $stmt->bind_param('si', $aksi_bulk, $lap_id);
+            $stmt->execute(); if ($stmt->affected_rows > 0) $n++; $stmt->close();
+            // notif bulk (ringan): satu untuk tiap laporan biar pelapor tahu status massal
+            $rk = $koneksi->prepare('SELECT user_id, no_tiket FROM laporan WHERE id=? LIMIT 1');
+            $rk->bind_param('i', $lap_id); $rk->execute();
+            if ($r = $rk->get_result()->fetch_assoc()) {
+                kirim_notifikasi($koneksi, (int)$r['user_id'], 'Status laporan ' . $r['no_tiket'] . ' → ' . $aksi_bulk, 'Diubah admin via aksi massal.', BASE_URL . '/detail_laporan.php?id=' . $lap_id);
+            }
+            $rk->close();
+        }
+        set_flash('success', $n . ' laporan diubah ke "' . $aksi_bulk . '".');
+        header('Location: ' . BASE_URL . '/admin/index.php?' . http_build_query($_GET)); exit;
+    }
+    set_flash('error', 'Aksi bulk tidak dikenali.');
+    header('Location: ' . BASE_URL . '/admin/index.php?' . http_build_query($_GET)); exit;
+}
+
+// Aksi: hapus laporan satuan
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['_hapus_laporan'], $_POST['laporan_id'])) {
+    csrf_check_or_die();
+    $lap_id = (int)$_POST['laporan_id'];
+    $n = hapus_laporan_ids($koneksi, [$lap_id]);
+    if ($n > 0) set_flash('success', 'Laporan #' . $lap_id . ' berhasil dihapus.');
+    else set_flash('error', 'Laporan tidak ditemukan.');
+    $qs = $_GET; unset($qs['page']);
+    header('Location: ' . BASE_URL . '/admin/index.php' . ($qs ? '?' . http_build_query($qs) : ''));
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['laporan_id'], $_POST['status'])) {
     csrf_check_or_die();
     $status_baru = $_POST['status'];
@@ -63,6 +132,7 @@ require __DIR__.'/../includes/header.php';
         <p><?= (int)$total_rows ?> laporan · Kelola & tanggapi aspirasi warga sekolah.</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a href="<?= BASE_URL ?>/admin/pengguna.php" class="btn btn-outline"><?= icon('users',16) ?> Kelola Pengguna</a>
         <a href="<?= BASE_URL ?>/admin/kategori.php" class="btn btn-outline"><?= icon('sliders',16) ?> Kelola Kategori</a>
         <button class="btn btn-primary" onclick="window.print()"><?= icon('file-text',16) ?> Cetak</button>
     </div>
@@ -91,30 +161,64 @@ require __DIR__.'/../includes/header.php';
         </form>
     </div>
 
+    <!-- Toolbar aksi massal (di luar form tabel — diisi JS) -->
+    <form method="POST" id="bulkForm" hidden>
+        <?= csrf_field() ?>
+        <input type="hidden" name="_bulk" value="1">
+        <input type="hidden" name="bulk_aksi" id="bulkAksiHidden" value="">
+        <div id="bulkIds"></div>
+    </form>
+    <div id="bulkBar" class="bulk-bar" hidden>
+        <span id="bulkCount" class="bulk-count">0 dipilih</span>
+        <div class="bulk-actions">
+            <select id="bulkAksi" required>
+                <option value="">— Aksi massal —</option>
+                <option value="Menunggu">Ubah → Menunggu</option>
+                <option value="Diproses">Ubah → Diproses</option>
+                <option value="Selesai">Ubah → Selesai</option>
+                <option value="hapus">🗑 Hapus terpilih</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-primary" id="bulkApply">Terapkan</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="clearBulk()">Batal</button>
+        </div>
+    </div>
+
     <?php if($laporan->num_rows===0): ?>
         <div class="empty-state"><span><?= icon('inbox',44) ?></span><p>Belum ada laporan yang cocok.</p></div>
     <?php else: ?>
         <div class="table-wrap">
-            <table class="table">
-                <thead><tr><th>No. Tiket</th><th>Judul</th><th>Pelapor</th><th>Kategori</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
+            <table class="table" id="laporanTable">
+                <thead><tr><th style="width:38px"><input type="checkbox" id="bulkAll" title="Pilih semua di halaman ini"></th><th>No. Tiket</th><th>Judul</th><th>Pelapor</th><th>Kategori</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                     <?php while($row=$laporan->fetch_assoc()): ?>
                     <tr>
+                        <td class="bulk-cell"><input type="checkbox" class="bulk-check" value="<?= (int)$row['id'] ?>" aria-label="Pilih <?= e($row['no_tiket']) ?>"></td>
                         <td><code><?= e($row['no_tiket']) ?></code><br><small class="meta"><?= e(waktu_lalu($row['created_at'])) ?></small></td>
                         <td><strong><?= e(mb_strimwidth($row['judul'],0,38,'…')) ?></strong></td>
                         <td><?= e($row['pelapor']) ?><br><small class="meta"><?= e($row['nis']) ?></small></td>
                         <td><span class="chip" style="font-size:.78rem"><?= e($row['kategori']) ?></span></td>
                         <td><?= date('d M Y',strtotime($row['created_at'])) ?></td>
                         <td><?= badge_status($row['status']) ?></td>
-                        <td class="aksi-cell">
-                            <form method="POST" class="inline-form">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="laporan_id" value="<?= (int)$row['id'] ?>">
-                                <select name="status" onchange="this.form.submit()" title="Ubah status cepat">
-                                    <?php foreach($daftar_status as $s): ?><option value="<?= $s ?>" <?= $row['status']===$s?'selected':'' ?>><?= $s ?></option><?php endforeach; ?>
-                                </select>
-                            </form>
-                            <a class="btn btn-sm btn-outline" href="<?= BASE_URL ?>/admin/detail.php?id=<?= (int)$row['id'] ?>">Tanggapi</a>
+                        <td>
+                            <div class="aksi-stack">
+                                <form method="POST" class="inline-form">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="laporan_id" value="<?= (int)$row['id'] ?>">
+                                    <select name="status" onchange="this.form.submit()" title="Ubah status cepat">
+                                        <?php foreach($daftar_status as $s): ?><option value="<?= $s ?>" <?= $row['status']===$s?'selected':'' ?>><?= $s ?></option><?php endforeach; ?>
+                                    </select>
+                                </form>
+                                <div class="aksi-row">
+                                    <a class="btn btn-sm btn-outline" href="<?= BASE_URL ?>/admin/detail.php?id=<?= (int)$row['id'] ?>"><?= icon('message-circle',14) ?> Tanggapi</a>
+                                    <form method="POST" class="inline-form"
+                                          onsubmit="return confirm('Hapus laporan <?= e(addslashes($row['no_tiket'])) ?> beserta foto & tanggapan? Tidak bisa dikembalikan.')">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="_hapus_laporan" value="1">
+                                        <input type="hidden" name="laporan_id" value="<?= (int)$row['id'] ?>">
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Hapus laporan beserta tanggapan & foto"><?= icon('trash',14) ?> Hapus</button>
+                                    </form>
+                                </div>
+                            </div>
                         </td>
                     </tr>
                     <?php endwhile; ?>
@@ -130,5 +234,74 @@ require __DIR__.'/../includes/header.php';
         <?php endif; ?>
     <?php endif; ?>
 </div>
+
+<script>
+(function () {
+    var all = document.getElementById('bulkAll');
+    var checks = function () { return document.querySelectorAll('.bulk-check'); };
+    var bar = document.getElementById('bulkBar');
+    var countEl = document.getElementById('bulkCount');
+    var bulkForm = document.getElementById('bulkForm');
+    var bulkIdsWrap = document.getElementById('bulkIds');
+    var bulkAksiHidden = document.getElementById('bulkAksiHidden');
+    var bulkAksi = document.getElementById('bulkAksi');
+    function selected() {
+        var ids = [];
+        checks().forEach(function (c) { if (c.checked) ids.push(c.value); });
+        return ids;
+    }
+    function refresh() {
+        var ids = selected();
+        var n = ids.length;
+        bar.hidden = n === 0;
+        if (countEl) countEl.textContent = n + ' dipilih';
+        if (all) {
+            var total = checks().length;
+            all.checked = total > 0 && n === total;
+            all.indeterminate = n > 0 && n < total;
+        }
+        document.querySelectorAll('#laporanTable tbody tr').forEach(function (tr) {
+            var cb = tr.querySelector('.bulk-check');
+            tr.classList.toggle('row-selected', cb && cb.checked);
+        });
+    }
+    window.clearBulk = function () {
+        checks().forEach(function (c) { c.checked = false; });
+        if (all) { all.checked = false; all.indeterminate = false; }
+        refresh();
+    };
+    if (all) all.addEventListener('change', function () {
+        var on = all.checked;
+        checks().forEach(function (c) { c.checked = on; });
+        refresh();
+    });
+    document.addEventListener('change', function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains('bulk-check')) refresh();
+    });
+    var apply = document.getElementById('bulkApply');
+    if (apply) apply.addEventListener('click', function () {
+        var ids = selected();
+        if (!ids.length) { showToast('Pilih minimal 1 laporan dulu.', 'error'); return; }
+        var aksi = bulkAksi ? bulkAksi.value : '';
+        if (!aksi) { showToast('Pilih aksi massal dulu.', 'error'); return; }
+        var label = bulkAksi.options[bulkAksi.selectedIndex].textContent.trim();
+        var msg = (aksi === 'hapus')
+            ? 'Hapus ' + ids.length + ' laporan terpilih beserta foto & tanggapan? Tidak bisa dikembalikan.'
+            : label + ' untuk ' + ids.length + ' laporan?';
+        showConfirm(msg, { okLabel: (aksi === 'hapus' ? 'Ya, hapus' : 'Ya, terapkan'), cancelLabel: 'Batal', type: (aksi === 'hapus' ? 'error' : 'info') }).then(function (ok) {
+            if (!ok) return;
+            bulkIdsWrap.innerHTML = '';
+            ids.forEach(function (id) {
+                var inp = document.createElement('input');
+                inp.type = 'hidden'; inp.name = 'bulk_ids[]'; inp.value = id;
+                bulkIdsWrap.appendChild(inp);
+            });
+            bulkAksiHidden.value = aksi;
+            bulkForm.submit();
+        });
+    });
+    refresh();
+})();
+</script>
 
 <?php require __DIR__.'/../includes/footer.php'; ?>

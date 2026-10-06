@@ -103,7 +103,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $koneksi->prepare('INSERT INTO laporan (no_tiket, user_id, kategori_id, judul, isi, foto) VALUES (?, ?, ?, ?, ?, ?)');
         $stmt->bind_param('siisss', $no_tiket, $uid, $kategori_id, $judul, $isi, $nama_foto);
         if ($stmt->execute()) {
+            $lap_id = $koneksi->insert_id;
             $stmt->close();
+            // Beri tahu semua admin lewat bell notifikasi
+            $adm = $koneksi->query("SELECT id FROM users WHERE role = 'admin'");
+            if ($adm) {
+                while ($a = $adm->fetch_assoc()) {
+                    kirim_notifikasi($koneksi, (int)$a['id'],
+                        'Laporan baru: ' . $no_tiket,
+                        mb_strimwidth($judul, 0, 90, '…'),
+                        BASE_URL . '/admin/detail.php?id=' . $lap_id);
+                }
+            }
             set_flash('success', 'Laporan berhasil terkirim! Tiket: ' . $no_tiket);
             header('Location: ' . BASE_URL . '/buat_laporan.php?tiket=' . urlencode($no_tiket));
             exit;
@@ -197,8 +208,14 @@ require __DIR__ . '/includes/header.php';
                         <small class="meta">Opsional — tapi sangat membantu</small>
                         <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp" hidden onchange="previewFoto(this)">
                     </div>
-                    <div id="foto-meta" class="meta" style="margin-top:8px" hidden></div>
-                    <img id="preview-foto" class="foto-preview" alt="Preview foto bukti" hidden>
+                    <div id="preview-wrap" class="preview-box" hidden>
+                        <img id="preview-foto" class="preview-thumb" alt="Preview foto bukti">
+                        <div class="preview-info">
+                            <strong id="foto-nama">foto.jpg</strong>
+                            <span id="foto-meta" class="meta"></span>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="hapusFoto()"><?= icon('trash', 14) ?> Hapus foto</button>
+                        </div>
+                    </div>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-lg btn-block" id="btn-kirim"><?= icon('send') ?> Kirim Laporan</button>

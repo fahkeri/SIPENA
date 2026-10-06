@@ -76,6 +76,19 @@ function waktu_lalu($datetime) {
 function sudah_login() {
     return isset($_SESSION['user_id']);
 }
+// Tutup sesi banned yang masih nempel di cookie (dipanggil di login page sebelum tampil form)
+function tendang_jika_dibanned() {
+    if (!sudah_login()) return;
+    global $koneksi;
+    $info = detail_ban($koneksi, (int)$_SESSION['user_id']);
+    if ($info && akun_dibanned($info)) {
+        $reason = $info['banned_reason'] ? ' — alasan: ' . $info['banned_reason'] : '';
+        session_unset();
+        session_destroy();
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        $_SESSION['flash_error'] = 'Akun kamu dibanned oleh admin' . $reason . '.';
+    }
+}
 
 function wajib_login() {
     if (!sudah_login()) {
@@ -85,8 +98,38 @@ function wajib_login() {
     }
 }
 
+// Cek ban status dari DB (dipanggil tiap ganti session atau halaman sensitif)
+function akun_dibanned($row) {
+    return ($row['status_ban'] ?? 'aktif') === 'banned';
+}
+function detail_ban($koneksi, $user_id) {
+    $s = $koneksi->prepare('SELECT status_ban, banned_at, banned_reason FROM users WHERE id=? LIMIT 1');
+    $s->bind_param('i', $user_id);
+    $s->execute();
+    $r = $s->get_result()->fetch_assoc();
+    $s->close();
+    return $r;
+}
+// Jika user lagi login tapi barusan di-ban: paksa logout + pesan jelas
+function wajib_tidak_dibanned() {
+    if (!sudah_login()) return;
+    global $koneksi;
+    $info = detail_ban($koneksi, (int)$_SESSION['user_id']);
+    if ($info && akun_dibanned($info)) {
+        session_unset();
+        session_destroy();
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        $_SESSION['flash_error'] = 'Akun kamu di-ban oleh admin'
+            . ($info['banned_reason'] ? ' — alasan: ' . $info['banned_reason'] : '')
+            . '. Hubungi admin untuk bantuan.';
+        header('Location: ' . BASE_URL . '/login.php');
+        exit;
+    }
+}
+
 function wajib_admin() {
     wajib_login();
+    wajib_tidak_dibanned();
     if (($_SESSION['role'] ?? '') !== 'admin') {
         header('Location: ' . BASE_URL . '/dashboard.php');
         exit;
@@ -184,6 +227,12 @@ function icon($nama, $size = 18) {
         'book-open'      => '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
         'shield'         => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
         'coffee'         => '<path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>',
+        'bell'           => '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+        'sun'            => '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+        'moon'           => '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+        'settings'       => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+        'x'              => '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+        'chevron-down'   => '<polyline points="6 9 12 15 18 9"/>',
     ];
     $path = $icons[$nama] ?? $icons['help-circle'];
     return '<svg class="icon" width="' . (int)$size . '" height="' . (int)$size .
@@ -218,6 +267,78 @@ function logo_smkn7($icon_fallback = 'school', $size = 30, $class = 'brand-img')
         return '<img src="' . BASE_URL . '/assets/img/logo-smkn7.png" alt="Logo SMK Negeri 7 Batam" class="' . e($class) . '" width="' . (int)$size . '" height="' . (int)$size . '">';
     }
     return icon($icon_fallback, $size);
+}
+
+// ------------------------------------------------------------
+// Notifikasi dalam aplikasi (ikon bell di navbar)
+// Tabel dibuat otomatis saat pertama dipakai, jadi tidak perlu
+// import ulang database.
+// ------------------------------------------------------------
+function pastikan_tabel_notifikasi($koneksi) {
+    $koneksi->query("CREATE TABLE IF NOT EXISTS notifikasi (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        judul VARCHAR(150) NOT NULL,
+        isi VARCHAR(255) DEFAULT NULL,
+        link VARCHAR(255) DEFAULT NULL,
+        dibaca TINYINT(1) NOT NULL DEFAULT 0,
+        dibuat TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY user_id (user_id),
+        KEY dibaca (dibaca)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+
+// Simpan notifikasi untuk 1 user. $link = path internal, mis: /laporan... (diawali BASE_URL)
+function kirim_notifikasi($koneksi, $user_id, $judul, $isi = '', $link = '') {
+    pastikan_tabel_notifikasi($koneksi);
+    $stmt = $koneksi->prepare('INSERT INTO notifikasi (user_id, judul, isi, link) VALUES (?, ?, ?, ?)');
+    $stmt->bind_param('isss', $user_id, $judul, $isi, $link);
+    $ok = $stmt->execute();
+    $stmt->close();
+    return $ok;
+}
+
+function jumlah_notif_belum_dibaca($koneksi, $user_id) {
+    pastikan_tabel_notifikasi($koneksi);
+    $stmt = $koneksi->prepare('SELECT COUNT(*) AS n FROM notifikasi WHERE user_id = ? AND dibaca = 0');
+    $stmt->bind_param('i', $user_id);
+    $stmt->execute();
+    $n = (int)$stmt->get_result()->fetch_assoc()['n'];
+    $stmt->close();
+    return $n;
+}
+
+function ambil_notifikasi($koneksi, $user_id, $limit = 8, $offset = 0) {
+    pastikan_tabel_notifikasi($koneksi);
+    $limit = max(1, (int)$limit); $offset = max(0, (int)$offset);
+    $stmt = $koneksi->prepare('SELECT id, judul, isi, link, dibaca, dibuat FROM notifikasi WHERE user_id = ? ORDER BY dibuat DESC LIMIT ? OFFSET ?');
+    $stmt->bind_param('iii', $user_id, $limit, $offset);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    $rows = [];
+    while ($r = $res->fetch_assoc()) $rows[] = $r;
+    $stmt->close();
+    return $rows;
+}
+
+// Tandai dibaca: $id = null berarti semuanya milik user
+function tandai_notif_dibaca($koneksi, $user_id, $id = null) {
+    pastikan_tabel_notifikasi($koneksi);
+    if ($id === null) {
+        $stmt = $koneksi->prepare('UPDATE notifikasi SET dibaca = 1 WHERE user_id = ?');
+        $stmt->bind_param('i', $user_id);
+    } else {
+        $stmt = $koneksi->prepare('UPDATE notifikasi SET dibaca = 1 WHERE id = ? AND user_id = ?');
+        $stmt->bind_param('ii', $id, $user_id);
+    }
+    $stmt->execute();
+    $stmt->close();
+}
+
+// Huruf awal nama untuk avatar bulat
+function avatar_huruf($nama) {
+    $nama = trim((string)$nama);
+    return $nama === '' ? '?' : strtoupper(mb_substr($nama, 0, 1));
 }
 
 // ------------------------------------------------------------

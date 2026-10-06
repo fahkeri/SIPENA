@@ -129,6 +129,9 @@ CREATE TABLE `users` (
   `email` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
   `role` enum('siswa','admin') NOT NULL DEFAULT 'siswa',
+  `status_ban` enum('aktif','banned') NOT NULL DEFAULT 'aktif',
+  `banned_at` timestamp NULL DEFAULT NULL,
+  `banned_reason` varchar(255) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `nis` (`nis`)
@@ -144,6 +147,27 @@ LOCK TABLES `users` WRITE;
 INSERT INTO `users` VALUES (1,'admin','Administrator Sekolah','admin@smkn7batam.sch.id','$2y$10$xk8yaLlKCmOkh0KaZE1ZqudYucKamVNEa310VUYKYuUeJ6Cz.5U9G','admin','2026-09-24 09:58:37'),(3,'2024001','Siswa Demo','siswa.demo@smkn7batam.sch.id','$2y$10$OnN/iFm.RydiZitGquuTpu8koZhO0o65bCuEzMi6rLxcqPunnmYI6','siswa','2026-09-24 10:11:22');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Table structure for table `notifikasi`
+--
+
+DROP TABLE IF EXISTS `notifikasi`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `notifikasi` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `judul` varchar(150) NOT NULL,
+  `isi` varchar(255) DEFAULT NULL,
+  `link` varchar(255) DEFAULT NULL,
+  `dibaca` tinyint(1) NOT NULL DEFAULT 0,
+  `dibuat` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `user_id` (`user_id`),
+  KEY `dibaca` (`dibaca`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;

@@ -14,38 +14,55 @@ function showToast(msg, type = 'info', duration = 3500) {
 }
 
 // Preview foto sebelum diunggah (halaman Buat Laporan)
+// Tampil sebagai kartu thumbnail rapi + tombol hapus. Kotak disembunyikan
+// total saat belum ada file (tidak ada lagi img kosong yang rusak).
+let fotoObjectURL = null;
+function sembunyikanPreview() {
+    const wrap = document.getElementById('preview-wrap');
+    const zone = document.getElementById('drop-zone');
+    if (wrap) wrap.hidden = true;
+    if (zone) zone.style.borderColor = '';
+    if (fotoObjectURL) { URL.revokeObjectURL(fotoObjectURL); fotoObjectURL = null; }
+}
 function previewFoto(input) {
+    const wrap = document.getElementById('preview-wrap');
     const img = document.getElementById('preview-foto');
+    const nama = document.getElementById('foto-nama');
     const meta = document.getElementById('foto-meta');
     const zone = document.getElementById('drop-zone');
-    if (!img) return;
+    if (!wrap || !img) return;
     if (input.files && input.files[0]) {
         const file = input.files[0];
         if (file.size > 5 * 1024 * 1024) {
             showToast('Foto kebesaran (' + (file.size/1024/1024).toFixed(1) + ' MB). Maksimal 5 MB — kompres dulu ya.', 'error', 4000);
             input.value = '';
-            img.hidden = true;
-            if (meta) meta.hidden = true;
+            sembunyikanPreview();
             return;
         }
         const allow = ['image/jpeg','image/png','image/webp'];
         if (file.type && !allow.includes(file.type)) {
             showToast('Format foto harus JPG, PNG, atau WEBP.', 'error');
             input.value = '';
-            img.hidden = true;
+            sembunyikanPreview();
             return;
         }
-        img.src = URL.createObjectURL(file);
-        img.hidden = false;
-        if (meta) {
-            meta.textContent = file.name + ' • ' + (file.size/1024).toFixed(0) + ' KB';
-            meta.hidden = false;
-        }
+        if (fotoObjectURL) URL.revokeObjectURL(fotoObjectURL);
+        fotoObjectURL = URL.createObjectURL(file);
+        img.src = fotoObjectURL;
+        if (nama) nama.textContent = file.name;
+        if (meta) meta.textContent = (file.size/1024).toFixed(0) + ' KB • siap diunggah';
+        wrap.hidden = false;
         if (zone) zone.style.borderColor = 'var(--success)';
+        showToast('Foto terpasang. Klik Kirim Laporan kalau sudah yakin.', 'success');
     } else {
-        img.hidden = true;
-        if (meta) meta.hidden = true;
+        sembunyikanPreview();
     }
+}
+function hapusFoto() {
+    const input = document.getElementById('foto');
+    if (input) input.value = '';
+    sembunyikanPreview();
+    showToast('Foto dihapus.', 'info');
 }
 
 // Drag & drop
@@ -152,3 +169,173 @@ function salinTiket(id = 'ticket-num') {
 function salinTeks(teks) {
     navigator.clipboard.writeText(teks).then(() => showToast('Disalin: ' + teks, 'success')).catch(() => showToast('Gagal menyalin.', 'error'));
 }
+
+// Popup konfirmasi modern (pengganti confirm() / alert() browser)
+// Muncul di kanan atas sebagai toast dengan 2 tombol — tidak memblok halaman.
+function showConfirm(msg, opts) {
+    opts = opts || {};
+    const okLabel = opts.okLabel || 'Ya, lanjutkan';
+    const cancelLabel = opts.cancelLabel || 'Batal';
+    const type = opts.type || 'info'; // 'info' | 'error'
+    let wrap = document.querySelector('.toast-container');
+    if (!wrap) { wrap = document.createElement('div'); wrap.className = 'toast-container'; document.body.appendChild(wrap); }
+    return new Promise(function (resolve) {
+        const el = document.createElement('div');
+        el.className = 'toast toast-' + type + ' toast-confirm';
+        el.innerHTML = '<span>' + msg + '</span><span class="toast-confirm-actions">'
+            + '<button type="button" class="btn btn-sm btn-outline toast-confirm-cancel">' + cancelLabel + '</button>'
+            + '<button type="button" class="btn btn-sm btn-danger toast-confirm-ok">' + okLabel + '</button>'
+            + '</span>';
+        const okBtn = el.querySelector('.toast-confirm-ok');
+        const cancelBtn = el.querySelector('.toast-confirm-cancel');
+        function cleanup() {
+            okBtn.removeEventListener('click', onOk);
+            cancelBtn.removeEventListener('click', onCancel);
+            el.classList.add('toast-out');
+            setTimeout(function () { el.remove(); }, 300);
+        }
+        function onOk() { cleanup(); resolve(true); }
+        function onCancel() { cleanup(); resolve(false); }
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+        // klik area toast = batal (jangan kirim)
+        el.addEventListener('click', function (e) {
+            if (!e.target.closest('button')) onCancel();
+        });
+        // Esc = batal
+        function onEsc(e) { if (e.key === 'Escape') { onCancel(); document.removeEventListener('keydown', onEsc); } }
+        document.addEventListener('keydown', onEsc);
+        wrap.appendChild(el);
+        okBtn.focus();
+    });
+}
+
+// Ubah semua form pakai onsubmit="return confirm(...)" jadi toast-confirm tanpa reload kode HTML:
+// Form ditandai otomatis: tidak perlu ubah PHP, cukup tangkap submit event.
+document.addEventListener('submit', function (e) {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const attr = form.getAttribute('onsubmit');
+    if (!attr || attr.indexOf('confirm(') === -1) return;
+    // ambil pesan dari onsubmit="return confirm('...')"
+    const m = attr.match(/confirm\s*\(\s*(['"])(.*?)\1\s*\)/);
+    const msg = m ? m[2].replace(/\\'/g, "'").replace(/\\"/g, '"') : 'Yakin lanjutkan?';
+    // cegah submit asli + matikan confirm() browser
+    e.preventDefault();
+    form.removeAttribute('onsubmit');
+    form.setAttribute('data-confirm-bound', '1');
+    showConfirm(msg, { okLabel: 'Ya', cancelLabel: 'Batal', type: 'error' }).then(function (ok) {
+        if (ok) {
+            // kirim ulang tanpa handler confirm (hindari loop)
+            if (typeof form.requestSubmit === 'function') form.requestSubmit();
+            else form.submit();
+        } else {
+            // kembalikan handler kalau dibatalkan (supaya klik kedua tetap konfirmasi)
+            form.setAttribute('onsubmit', attr);
+        }
+    });
+}, true);
+
+// Link pakai onclick="return confirm(...)" / href notifikasi?hapus_dibaca dll — ubah jadi toast juga
+document.addEventListener('click', function (e) {
+    const a = e.target.closest ? e.target.closest('a[onclick*="confirm("]') : null;
+    if (!a) return;
+    const attr = a.getAttribute('onclick');
+    if (!attr || attr.indexOf('confirm(') === -1) return;
+    e.preventDefault();
+    const m = attr.match(/confirm\s*\(\s*(['"])(.*?)\1\s*\)/);
+    const msg = m ? m[2].replace(/\\'/g, "'").replace(/\\"/g, '"') : 'Yakin lanjutkan?';
+    const href = a.getAttribute('href');
+    a.removeAttribute('onclick');
+    showConfirm(msg, { okLabel: 'Ya', cancelLabel: 'Batal', type: 'error' }).then(function (ok) {
+        if (ok) {
+            if (href && href !== '#') window.location.href = href;
+        } else {
+            a.setAttribute('onclick', attr);
+        }
+    });
+}, true);
+
+// Dropdown navbar (bell & avatar): buka/tutup, klik di luar menutup, Esc menutup
+function tutupSemuaDropdown(kecuali) {
+    document.querySelectorAll('.dropdown-menu.open').forEach(function (m) {
+        if (m !== kecuali) m.classList.remove('open');
+    });
+}
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest ? e.target.closest('[data-dropdown-btn]') : null;
+    if (btn) {
+        const menu = document.querySelector('[data-dropdown-menu="' + btn.getAttribute('data-dropdown-btn') + '"]');
+        if (!menu) return;
+        const sedangBuka = menu.classList.contains('open');
+        tutupSemuaDropdown();
+        if (!sedangBuka) menu.classList.add('open');
+        return;
+    }
+    if (!e.target.closest || !e.target.closest('.dropdown-menu')) tutupSemuaDropdown();
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') tutupSemuaDropdown();
+});
+
+// Tema terang / gelap. Disimpan di browser (localStorage 'sipena-theme'):
+// 'light' | 'dark' | 'auto' (auto = ikut pengaturan sistem/HP).
+function temaAktif() {
+    try { return localStorage.getItem('sipena-theme') || 'auto'; }
+    catch (e) { return 'auto'; }
+}
+function temaEfektif() {
+    const t = temaAktif();
+    if (t === 'dark') return 'dark';
+    if (t === 'light') return 'light';
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+}
+function terapkanTema() {
+    document.documentElement.setAttribute('data-theme', temaEfektif());
+}
+function setTheme(mode) {
+    if (['light', 'dark', 'auto'].indexOf(mode) === -1) mode = 'auto';
+    try { localStorage.setItem('sipena-theme', mode); } catch (e) {}
+    terapkanTema();
+    sinkronPilihanTema();
+    sinkronBadge();
+}
+function toggleTheme() {
+    setTheme(temaEfektif() === 'dark' ? 'light' : 'dark');
+}
+// Tandai opsi tema yang aktif di halaman Pengaturan
+function sinkronPilihanTema() {
+    const aktif = temaAktif();
+    document.querySelectorAll('[data-theme-opt]').forEach(function (el) {
+        el.classList.toggle('active', el.getAttribute('data-theme-opt') === aktif);
+    });
+}
+// Preferensi: tampilkan/sembunyikan angka badge di ikon bell
+function sinkronBadge() {
+    let tampil = true;
+    try { tampil = localStorage.getItem('sipena-show-badge') !== '0'; } catch (e) {}
+    const badge = document.getElementById('nav-notif-badge');
+    if (badge) badge.style.display = tampil ? '' : 'none';
+    const sw = document.getElementById('pref-badge');
+    if (sw) sw.checked = tampil;
+}
+function toggleBadgePref(checkbox) {
+    try { localStorage.setItem('sipena-show-badge', checkbox.checked ? '1' : '0'); } catch (e) {}
+    sinkronBadge();
+}
+document.addEventListener('DOMContentLoaded', function () {
+    terapkanTema();
+    sinkronPilihanTema();
+    sinkronBadge();
+    // Kalau tema = auto, ikuti perubahan sistem secara live
+    if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onChange = function () { if (temaAktif() === 'auto') terapkanTema(); };
+        if (mq.addEventListener) mq.addEventListener('change', onChange);
+        else if (mq.addListener) mq.addListener(onChange);
+    }
+    // Klik opsi tema di halaman Pengaturan
+    document.querySelectorAll('[data-theme-opt]').forEach(function (el) {
+        el.addEventListener('click', function () { setTheme(el.getAttribute('data-theme-opt')); });
+    });
+});

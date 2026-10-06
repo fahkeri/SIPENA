@@ -2,6 +2,14 @@
 // Header bersama. Set $PAGE_TITLE dan $ACTIVE_MENU sebelum include file ini.
 $PAGE_TITLE  = $PAGE_TITLE  ?? 'Sarana Pengaduan SMKN 7 Batam';
 $ACTIVE_MENU = $ACTIVE_MENU ?? '';
+
+// Data navbar untuk user yang login (bell + avatar)
+$nav_unread = 0;
+$nav_notif  = [];
+if (sudah_login()) {
+    $nav_unread = jumlah_notif_belum_dibaca($koneksi, (int)$_SESSION['user_id']);
+    $nav_notif  = ambil_notifikasi($koneksi, (int)$_SESSION['user_id'], 8);
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -10,6 +18,15 @@ $ACTIVE_MENU = $ACTIVE_MENU ?? '';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($PAGE_TITLE) ?> | SIPENA SMKN 7 Batam</title>
     <meta name="description" content="SIPENA - Sistem Pengaduan & Aspirasi SMKN 7 Batam. Sampaikan kritik, saran & pengaduan dengan tiket yang bisa dilacak.">
+    <script>
+    // Terapkan tema SEBELUM CSS dimuat (cegah kedip terang-gelap).
+    // Nilai: 'light' | 'dark' | 'auto' (default: auto = ikut sistem).
+    try {
+        var _t = localStorage.getItem('sipena-theme') || 'auto';
+        var _dark = (_t === 'dark') || (_t === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (_dark) document.documentElement.setAttribute('data-theme', 'dark');
+    } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
@@ -29,6 +46,7 @@ $ACTIVE_MENU = $ACTIVE_MENU ?? '';
             <?php if (sudah_login() && ($_SESSION['role'] ?? '') === 'admin'): ?>
                 <!-- Admin: kerja utama dulu, info umum belakangan -->
                 <li><a class="<?= $ACTIVE_MENU === 'admin' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/index.php">Panel Admin</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'pengguna' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/pengguna.php">Kelola Pengguna</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'kategori' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/kategori.php">Kelola Kategori</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
@@ -45,11 +63,82 @@ $ACTIVE_MENU = $ACTIVE_MENU ?? '';
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
             <?php endif; ?>
+
+            <!-- Tombol ganti tema (semua pengunjung) -->
+            <li>
+                <button type="button" class="nav-icon-btn" onclick="toggleTheme()" title="Ganti terang / gelap" aria-label="Ganti tema terang atau gelap">
+                    <span class="ic-light"><?= icon('moon', 19) ?></span>
+                    <span class="ic-dark"><?= icon('sun', 19) ?></span>
+                </button>
+            </li>
+
             <?php if (sudah_login()): ?>
-                <li class="nav-user">
-                    <a href="<?= BASE_URL ?>/profil.php"><?= icon('user', 15) ?> <?= e($_SESSION['nama'] ?? 'User') ?></a>
+                <!-- Bell notifikasi -->
+                <li class="dropdown">
+                    <button type="button" class="nav-icon-btn" data-dropdown-btn="notif" aria-label="Notifikasi" aria-haspopup="true" title="Notifikasi">
+                        <?= icon('bell', 19) ?>
+                        <?php if ($nav_unread > 0): ?>
+                            <span class="notif-badge" id="nav-notif-badge"><?= $nav_unread > 9 ? '9+' : (int)$nav_unread ?></span>
+                        <?php endif; ?>
+                    </button>
+                    <div class="dropdown-menu notif-menu" data-dropdown-menu="notif">
+                        <div class="dropdown-head">
+                            <strong>Notifikasi</strong>
+                            <?php if ($nav_unread > 0): ?>
+                                <a href="<?= BASE_URL ?>/notifikasi.php?baca_semua=1" class="link">Tandai dibaca</a>
+                            <?php endif; ?>
+                        </div>
+                        <?php if (!$nav_notif): ?>
+                            <p class="meta dropdown-empty">Belum ada notifikasi. Kabar terbaru soal laporanmu muncul di sini.</p>
+                        <?php else: ?>
+                            <?php foreach ($nav_notif as $n): ?>
+                                <a href="<?= BASE_URL ?>/notifikasi.php?baca=<?= (int)$n['id'] ?>" class="notif-item<?= $n['dibaca'] ? '' : ' unread' ?>">
+                                    <span class="notif-dot" aria-hidden="true"></span>
+                                    <span class="notif-text">
+                                        <strong><?= e($n['judul']) ?></strong>
+                                        <?php if ($n['isi'] !== '' && $n['isi'] !== null): ?>
+                                            <small><?= e(mb_strimwidth($n['isi'], 0, 80, '…')) ?></small>
+                                        <?php endif; ?>
+                                        <small class="meta"><?= e(waktu_lalu($n['dibuat'])) ?></small>
+                                    </span>
+                                </a>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                        <div class="dropdown-foot">
+                            <a href="<?= BASE_URL ?>/notifikasi.php" class="btn btn-outline btn-sm btn-block">Lihat Semua</a>
+                        </div>
+                    </div>
                 </li>
-                <li><a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/logout.php">Logout</a></li>
+                <!-- Avatar profil + dropdown akun -->
+                <li class="dropdown">
+                    <button type="button" class="nav-avatar-btn" data-dropdown-btn="akun" aria-label="Menu akun" aria-haspopup="true" title="<?= e($_SESSION['nama'] ?? 'Akun saya') ?>">
+                        <span class="nav-avatar"><?= e(avatar_huruf($_SESSION['nama'] ?? '')) ?></span>
+                        <span class="nav-nama"><?= e($_SESSION['nama'] ?? 'User') ?></span>
+                        <?= icon('chevron-down', 15) ?>
+                    </button>
+                    <div class="dropdown-menu user-menu" data-dropdown-menu="akun">
+                        <div class="dropdown-head user-head">
+                            <span class="nav-avatar big"><?= e(avatar_huruf($_SESSION['nama'] ?? '')) ?></span>
+                            <div class="user-head-text">
+                                <strong><?= e($_SESSION['nama'] ?? 'User') ?></strong>
+                                <small class="meta">NIS <?= e($_SESSION['nis'] ?? '-') ?> · <?= e(ucfirst($_SESSION['role'] ?? 'siswa')) ?></small>
+                            </div>
+                        </div>
+                        <a href="<?= BASE_URL ?>/profil.php" class="dropdown-item"><?= icon('user', 17) ?> Profil Saya</a>
+                        <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
+                            <a href="<?= BASE_URL ?>/admin/index.php" class="dropdown-item"><?= icon('grid', 17) ?> Panel Admin</a>
+                        <?php else: ?>
+                            <a href="<?= BASE_URL ?>/dashboard.php" class="dropdown-item"><?= icon('grid', 17) ?> Dashboard</a>
+                        <?php endif; ?>
+                        <a href="<?= BASE_URL ?>/notifikasi.php" class="dropdown-item">
+                            <?= icon('bell', 17) ?> Notifikasi Saya
+                            <?php if ($nav_unread > 0): ?><span class="mini-badge"><?= $nav_unread > 9 ? '9+' : (int)$nav_unread ?></span><?php endif; ?>
+                        </a>
+                        <a href="<?= BASE_URL ?>/pengaturan.php" class="dropdown-item"><?= icon('settings', 17) ?> Pengaturan</a>
+                        <div class="dropdown-sep"></div>
+                        <a href="<?= BASE_URL ?>/logout.php" class="dropdown-item danger"><?= icon('log-out', 17) ?> Keluar</a>
+                    </div>
+                </li>
             <?php else: ?>
                 <li><a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/login.php">Login</a></li>
                 <li><a class="btn btn-primary btn-sm" href="<?= BASE_URL ?>/register.php">Daftar</a></li>

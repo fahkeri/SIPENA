@@ -1,6 +1,8 @@
 <?php
 require __DIR__ . '/config/koneksi.php';
 
+// Akun yang masih ada cookie banned: tendang dulu biar tidak masuk dashboard
+tendang_jika_dibanned();
 if (sudah_login()) {
     $tujuan = ($_SESSION['role'] === 'admin') ? '/admin/index.php' : '/dashboard.php';
     header('Location: ' . BASE_URL . $tujuan);
@@ -25,13 +27,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($nis === '' || $password === '') {
             $error = 'NIS dan password wajib diisi.';
         } else {
-            $stmt = $koneksi->prepare('SELECT id, nis, nama, email, password, role FROM users WHERE nis = ?');
+            $stmt = $koneksi->prepare('SELECT id, nis, nama, email, password, role, status_ban, banned_reason FROM users WHERE nis = ?');
             $stmt->bind_param('s', $nis);
             $stmt->execute();
             $user = $stmt->get_result()->fetch_assoc();
             $stmt->close();
 
-            if ($user && password_verify($password, $user['password'])) {
+            // Tolak langsung jika banned (jangan bocorkan "akun ada tapi banned" di error sisa percobaan)
+            if ($user && akun_dibanned($user)) {
+                $error = 'Akun ini dibanned'
+                    . ($user['banned_reason'] ? ' — alasan: ' . e($user['banned_reason']) : '')
+                    . '. Hubungi admin sekolah.';
+            } elseif ($user && password_verify($password, $user['password'])) {
                 $_SESSION['login_attempts'] = 0;
                 $_SESSION['login_block_until'] = 0;
                 session_regenerate_id(true);
