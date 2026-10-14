@@ -28,6 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $kategori_id = (int)($_POST['kategori_id'] ?? 0);
     $judul       = trim($_POST['judul'] ?? '');
     $isi         = trim($_POST['isi'] ?? '');
+    $visibilitas = $_POST['visibilitas'] ?? 'privat';
+    if (!in_array($visibilitas, ['privat', 'publik'], true)) $visibilitas = 'privat';
     $nama_foto   = null;
 
     // Validasi lebih ketat
@@ -100,8 +102,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($error === '') {
         $no_tiket = generate_no_tiket($koneksi);
         $uid      = (int)$_SESSION['user_id'];
-        $stmt = $koneksi->prepare('INSERT INTO laporan (no_tiket, user_id, kategori_id, judul, isi, foto) VALUES (?, ?, ?, ?, ?, ?)');
-        $stmt->bind_param('siisss', $no_tiket, $uid, $kategori_id, $judul, $isi, $nama_foto);
+        $stmt = $koneksi->prepare('INSERT INTO laporan (no_tiket, user_id, kategori_id, judul, isi, foto, visibilitas) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        $stmt->bind_param('siissss', $no_tiket, $uid, $kategori_id, $judul, $isi, $nama_foto, $visibilitas);
         if ($stmt->execute()) {
             $lap_id = $koneksi->insert_id;
             $stmt->close();
@@ -200,6 +202,22 @@ require __DIR__ . '/includes/header.php';
                               placeholder="Apa masalahnya? Di mana? Sejak kapan? Saran perbaikan?"><?= e($_POST['isi'] ?? '') ?></textarea>
                 </div>
 
+                <div class="form-group">
+                    <label>Siapa yang boleh lihat laporan ini? <span style="color:var(--danger)">*</span></label>
+                    <div class="visibilitas-opts">
+                        <label class="vis-opt">
+                            <input type="radio" name="visibilitas" value="privat" <?= ($visibilitas ?? 'privat') === 'privat' ? 'checked' : '' ?>>
+                            <span class="vis-ic"><?= icon('lock', 20) ?></span>
+                            <span><strong>Privat</strong><small>Hanya kamu &amp; admin. Tidak tampil di daftar publik.</small></span>
+                        </label>
+                        <label class="vis-opt">
+                            <input type="radio" name="visibilitas" value="publik" <?= ($visibilitas ?? '') === 'publik' ? 'checked' : '' ?>>
+                            <span class="vis-ic"><?= icon('eye', 20) ?></span>
+                            <span><strong>Publik</strong><small>Tampil di Riwayat Publik (nama disamarkan).</small></span>
+                        </label>
+                    </div>
+                </div>
+
                 <div class="form-group" style="margin-bottom:18px">
                     <label>Foto Bukti <small>(opsional, JPG/PNG/WEBP maks. 5 MB)</small></label>
                     <div id="drop-zone" class="drop-zone" onclick="document.getElementById('foto').click()">
@@ -247,7 +265,7 @@ require __DIR__ . '/includes/header.php';
                 <?= icon('shield',20) ?>
                 <div>
                     <strong>Privasi terjaga</strong>
-                    <p>Hanya kamu & admin yang bisa lihat laporan ini. Butuh tiket untuk melacak — tidak ada daftar publik.</p>
+                    <p>Laporan <strong>privat</strong> hanya terlihat oleh kamu &amp; admin. Pilih <strong>publik</strong> jika ingin tampil di Riwayat Publik — nama pelapor selalu disamarkan.</p>
                 </div>
             </div>
         </div>

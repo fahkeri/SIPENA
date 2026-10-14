@@ -36,7 +36,7 @@ require __DIR__ . '/includes/header.php';
             <button type="button" class="theme-opt" data-theme-opt="auto">
                 <span class="theme-ic"><?= icon('refresh-cw', 20) ?></span>
                 Otomatis
-                <small>Ikut HP</small>
+                <small>Ikut perangkat</small>
             </button>
             <button type="button" class="theme-opt" data-theme-opt="dark">
                 <span class="theme-ic"><?= icon('moon', 20) ?></span>

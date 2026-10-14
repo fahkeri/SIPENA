@@ -108,7 +108,7 @@ require __DIR__ . '/includes/header.php';
                         <td><strong><?= e(mb_strimwidth($row['judul'],0,42,'…')) ?></strong></td>
                         <td><span class="chip" style="font-size:.78rem"><?= e($row['kategori']) ?></span></td>
                         <td><?= date('d M Y', strtotime($row['created_at'])) ?></td>
-                        <td><?= badge_status($row['status']) ?></td>
+                        <td><?= badge_status($row['status']) ?><br><?= badge_visibilitas($row['visibilitas'] ?? 'privat') ?></td>
                         <td><a class="btn btn-sm btn-outline" href="<?= BASE_URL ?>/detail_laporan.php?id=<?= (int)$row['id'] ?>">Detail</a></td>
                     </tr>
                     <?php endwhile; ?>

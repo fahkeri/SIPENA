@@ -53,7 +53,7 @@ require __DIR__ . '/includes/header.php';
                 <span class="stat-label">Kategori</span>
             </div>
         </div>
-        <p class="meta" style="margin-top:14px;text-align:center">Data real-time dari database — bukan dummy.</p>
+        <p class="meta" style="margin-top:14px;text-align:center"></p>
     </div>
 </section>
 

@@ -63,6 +63,7 @@ CREATE TABLE `laporan` (
   `judul` varchar(150) NOT NULL,
   `isi` text NOT NULL,
   `foto` varchar(255) DEFAULT NULL,
+  `visibilitas` enum('privat','publik') NOT NULL DEFAULT 'privat',
   `status` enum('Menunggu','Diproses','Selesai') NOT NULL DEFAULT 'Menunggu',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
@@ -80,7 +81,7 @@ CREATE TABLE `laporan` (
 
 LOCK TABLES `laporan` WRITE;
 /*!40000 ALTER TABLE `laporan` DISABLE KEYS */;
-INSERT INTO `laporan` VALUES (2,'TKT-260924-6262',3,4,'Gua pintar','gw pinter banget anjir asli','bukti_1790245084_9664.jpg','Selesai','2026-09-24 10:18:04');
+INSERT INTO `laporan` VALUES (2,'TKT-260924-6262',3,4,'Gua pintar','gw pinter banget anjir asli','bukti_1790245084_9664.jpg','privat','Selesai','2026-09-24 10:18:04');
 /*!40000 ALTER TABLE `laporan` ENABLE KEYS */;
 UNLOCK TABLES;
 

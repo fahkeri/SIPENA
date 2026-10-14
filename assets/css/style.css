@@ -22,6 +22,7 @@
     --radius: 14px;
     --shadow: 0 4px 20px rgba(17, 17, 17, .07);
     --shadow-lg: 0 12px 40px rgba(234, 179, 8, .22);
+    color-scheme: light;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1387,6 +1388,7 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
 
 /* Isi dropdown notifikasi */
 .notif-menu { width: 340px; }
+.notif-list-scroll { max-height: 320px; overflow-y: auto; }
 .notif-item { display: flex; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--ink); align-items: flex-start; }
 .notif-item:last-of-type { border-bottom: none; }
 .notif-item:hover { background: var(--primary-soft); text-decoration: none; }
@@ -1394,8 +1396,8 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
 .notif-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--primary-dark); margin-top: 6px; flex-shrink: 0; opacity: 0; }
 .notif-item.unread .notif-dot { opacity: 1; }
 .notif-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.notif-text strong { font-size: .88rem; line-height: 1.4; }
-.notif-text small { font-size: .8rem; color: var(--muted); line-height: 1.4; }
+.notif-text strong { font-size: .88rem; line-height: 1.4; overflow-wrap: anywhere; }
+.notif-text small { font-size: .8rem; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
 
 /* ============================================================
    Halaman notifikasi (daftar penuh)
@@ -1416,6 +1418,18 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
 .theme-opt.active { border-color: var(--primary-dark); background: var(--primary-soft); color: var(--primary-dark); }
 .theme-opt .theme-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
 .theme-opt.active .theme-ic { background: var(--primary); color: #111111; border-color: var(--primary); }
+
+/* Pilihan visibilitas laporan (privat / publik) */
+.visibilitas-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.vis-opt { border: 2px solid var(--line); background: var(--card); border-radius: 14px; padding: 14px; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; color: var(--ink); transition: border-color .15s, background .15s; }
+.vis-opt:hover { border-color: var(--primary); }
+.vis-opt:has(input:checked), .vis-opt.active { border-color: var(--primary-dark); background: var(--primary-soft); }
+.vis-opt input { accent-color: #111111; width: 18px; height: 18px; margin-top: 3px; flex-shrink: 0; cursor: pointer; }
+.vis-opt .vis-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.vis-opt:has(input:checked) .vis-ic, .vis-opt.active .vis-ic { background: var(--primary); color: #111111; border-color: var(--primary); }
+.vis-opt strong { display: block; font-size: .92rem; }
+.vis-opt small { color: var(--muted); font-size: .78rem; line-height: 1.4; display: block; margin-top: 2px; }
+@media (max-width: 600px) { .visibilitas-opts { grid-template-columns: 1fr; } }
 
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .set-row:last-child { border-bottom: none; }
@@ -1453,6 +1467,7 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
     --danger: #f87171;
     --shadow: 0 4px 20px rgba(0, 0, 0, .45);
     --shadow-lg: 0 12px 40px rgba(0, 0, 0, .55);
+    color-scheme: dark;
 }
 
 [data-theme="dark"] .navbar { background: rgba(29, 28, 25, .96); }

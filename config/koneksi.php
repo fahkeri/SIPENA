@@ -166,6 +166,16 @@ function badge_status($status) {
 }
 
 // ------------------------------------------------------------
+// Helper badge visibilitas laporan (privat / publik)
+// ------------------------------------------------------------
+function badge_visibilitas($v) {
+    $v = ($v === 'publik') ? 'publik' : 'privat';
+    $cls = ($v === 'publik') ? 'badge-success' : 'badge-secondary';
+    $label = ($v === 'publik') ? 'Publik' : 'Privat';
+    return '<span class="badge ' . $cls . '">' . $label . '</span>';
+}
+
+// ------------------------------------------------------------
 // Generate nomor tiket unik, contoh: TKT-260924-5832
 // ------------------------------------------------------------
 function generate_no_tiket($koneksi) {

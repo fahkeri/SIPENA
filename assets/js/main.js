@@ -279,7 +279,7 @@ document.addEventListener('keydown', function (e) {
 });
 
 // Tema terang / gelap. Disimpan di browser (localStorage 'sipena-theme'):
-// 'light' | 'dark' | 'auto' (auto = ikut pengaturan sistem/HP).
+// 'light' | 'dark' | 'auto' (auto = ikut pengaturan sistem perangkat).
 function temaAktif() {
     try { return localStorage.getItem('sipena-theme') || 'auto'; }
     catch (e) { return 'auto'; }
@@ -338,4 +338,17 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-theme-opt]').forEach(function (el) {
         el.addEventListener('click', function () { setTheme(el.getAttribute('data-theme-opt')); });
     });
+    // Sinkron kartu visibilitas (fallback jika browser belum dukung :has)
+    function sinkronVisibilitas() {
+        document.querySelectorAll('.visibilitas-opts').forEach(function (wrap) {
+            wrap.querySelectorAll('.vis-opt').forEach(function (label) {
+                const radio = label.querySelector('input[type="radio"]');
+                label.classList.toggle('active', !!(radio && radio.checked));
+            });
+        });
+    }
+    document.querySelectorAll('.visibilitas-opts input[type="radio"]').forEach(function (r) {
+        r.addEventListener('change', sinkronVisibilitas);
+    });
+    sinkronVisibilitas();
 });

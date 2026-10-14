@@ -29,7 +29,7 @@ if (sudah_login()) {
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= @filemtime(__DIR__ . '/../assets/css/style.css') ?: 1 ?>">
 </head>
 <body>
 <nav class="navbar">
@@ -48,6 +48,7 @@ if (sudah_login()) {
                 <li><a class="<?= $ACTIVE_MENU === 'admin' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/index.php">Panel Admin</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'pengguna' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/pengguna.php">Kelola Pengguna</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'kategori' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/kategori.php">Kelola Kategori</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
             <?php elseif (sudah_login()): ?>
@@ -55,11 +56,13 @@ if (sudah_login()) {
                 <li><a class="<?= $ACTIVE_MENU === 'dashboard' ? 'active' : '' ?>" href="<?= BASE_URL ?>/dashboard.php">Dashboard</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lapor' ? 'active' : '' ?>" href="<?= BASE_URL ?>/buat_laporan.php">Buat Laporan</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'riwayat' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat.php">Riwayat</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
             <?php else: ?>
                 <!-- Tamu: kenal → lacak → tanya → masuk -->
                 <li><a class="<?= $ACTIVE_MENU === 'home' ? 'active' : '' ?>" href="<?= BASE_URL ?>/index.php">Beranda</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
             <?php endif; ?>
@@ -91,18 +94,20 @@ if (sudah_login()) {
                         <?php if (!$nav_notif): ?>
                             <p class="meta dropdown-empty">Belum ada notifikasi. Kabar terbaru soal laporanmu muncul di sini.</p>
                         <?php else: ?>
+                            <div class="notif-list-scroll">
                             <?php foreach ($nav_notif as $n): ?>
                                 <a href="<?= BASE_URL ?>/notifikasi.php?baca=<?= (int)$n['id'] ?>" class="notif-item<?= $n['dibaca'] ? '' : ' unread' ?>">
                                     <span class="notif-dot" aria-hidden="true"></span>
                                     <span class="notif-text">
                                         <strong><?= e($n['judul']) ?></strong>
                                         <?php if ($n['isi'] !== '' && $n['isi'] !== null): ?>
-                                            <small><?= e(mb_strimwidth($n['isi'], 0, 80, '…')) ?></small>
+                                            <small><?= e($n['isi']) ?></small>
                                         <?php endif; ?>
                                         <small class="meta"><?= e(waktu_lalu($n['dibuat'])) ?></small>
                                     </span>
                                 </a>
                             <?php endforeach; ?>
+                            </div>
                         <?php endif; ?>
                         <div class="dropdown-foot">
                             <a href="<?= BASE_URL ?>/notifikasi.php" class="btn btn-outline btn-sm btn-block">Lihat Semua</a>

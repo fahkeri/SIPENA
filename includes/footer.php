@@ -22,6 +22,7 @@
                 <?php if (sudah_login() && ($_SESSION['role'] ?? '') === 'admin'): ?>
                     <li><a href="<?= BASE_URL ?>/admin/index.php">Panel Admin</a></li>
                     <li><a href="<?= BASE_URL ?>/admin/kategori.php">Kelola Kategori</a></li>
+                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
                     <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                     <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
                     <li><a href="<?= BASE_URL ?>/notifikasi.php">Notifikasi</a></li>
@@ -31,6 +32,7 @@
                     <li><a href="<?= BASE_URL ?>/dashboard.php">Dashboard</a></li>
                     <li><a href="<?= BASE_URL ?>/buat_laporan.php">Buat Laporan</a></li>
                     <li><a href="<?= BASE_URL ?>/riwayat.php">Riwayat</a></li>
+                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
                     <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                     <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
                     <li><a href="<?= BASE_URL ?>/notifikasi.php">Notifikasi</a></li>
@@ -38,6 +40,7 @@
                     <li><a href="<?= BASE_URL ?>/index.php">Beranda</a></li>
                 <?php else: ?>
                     <li><a href="<?= BASE_URL ?>/index.php">Beranda</a></li>
+                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
                     <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                     <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
                     <li><a href="<?= BASE_URL ?>/login.php">Login</a></li>
@@ -55,9 +58,9 @@
         </div>
     </div>
     <div class="container footer-bottom">
-        <p class="footer-copy">&copy; <?= date('Y') ?> SMKN 7 Batam. Dibuat untuk pembelajaran.</p>
+        <p class="footer-copy">&copy; <?= date('Y') ?> SMKN 7 Batam. Guru pembimbing : Debby Fransurya</p>
     </div>
 </footer>
-<script src="<?= BASE_URL ?>/assets/js/main.js"></script>
+<script src="<?= BASE_URL ?>/assets/js/main.js?v=<?= @filemtime(__DIR__ . '/../assets/js/main.js') ?: 1 ?>"></script>
 </body>
 </html>

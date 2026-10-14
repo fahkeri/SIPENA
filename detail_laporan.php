@@ -8,6 +8,25 @@ $uid = (int)$_SESSION['user_id'];
 $stmt = $koneksi->prepare("SELECT l.*, k.nama AS kategori, u.nama AS pelapor FROM laporan l JOIN kategori k ON k.id=l.kategori_id JOIN users u ON u.id=l.user_id WHERE l.id=?");
 $stmt->bind_param('i',$id); $stmt->execute(); $laporan=$stmt->get_result()->fetch_assoc(); $stmt->close();
 if(!$laporan || ($laporan['user_id']!=$uid && $_SESSION['role']!=='admin')){ set_flash('error','Laporan tidak ditemukan.'); header('Location: '.BASE_URL.'/riwayat.php'); exit; }
+
+// Pemilik boleh ubah visibilitas kapan saja (privat ↔ publik)
+$is_owner = ((int)$laporan['user_id'] === $uid);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $is_owner && isset($_POST['visibilitas'])) {
+    csrf_check_or_die();
+    $vis_baru = $_POST['visibilitas'];
+    if (!in_array($vis_baru, ['privat', 'publik'], true)) {
+        set_flash('error', 'Pilihan visibilitas tidak valid.');
+    } else {
+        $u = $koneksi->prepare('UPDATE laporan SET visibilitas = ? WHERE id = ? AND user_id = ?');
+        $u->bind_param('sii', $vis_baru, $id, $uid);
+        $u->execute(); $u->close();
+        set_flash('success', $vis_baru === 'publik'
+            ? 'Laporan kini bersifat publik dan tampil di Riwayat Publik (nama disamarkan).'
+            : 'Laporan kini bersifat privat — hanya kamu & admin yang bisa melihat.');
+    }
+    header('Location: ' . BASE_URL . '/detail_laporan.php?id=' . $id);
+    exit;
+}
 $stmt=$koneksi->prepare("SELECT t.*, u.nama AS nama_admin FROM tanggapan t JOIN users u ON u.id=t.admin_id WHERE t.laporan_id=? ORDER BY t.created_at ASC");
 $stmt->bind_param('i',$id); $stmt->execute(); $tanggapan=$stmt->get_result();
 
@@ -25,7 +44,15 @@ require __DIR__.'/includes/header.php';
 
 <div class="detail-grid">
     <div class="card">
-        <div class="detail-header"><span class="chip"><?= e($laporan['kategori']) ?></span><?= badge_status($laporan['status']) ?></div>
+        <div class="detail-header"><span class="chip"><?= e($laporan['kategori']) ?></span><?= badge_status($laporan['status']) ?> <?= badge_visibilitas($laporan['visibilitas'] ?? 'privat') ?></div>
+        <?php if ($is_owner): ?>
+            <form method="POST" class="inline-form" style="margin-bottom:12px" onsubmit="return confirm('Ubah visibilitas laporan ini?')">
+                <?= csrf_field() ?>
+                <span class="meta">Visibilitas:</span>
+                <button type="submit" name="visibilitas" value="privat" class="btn btn-sm <?= ($laporan['visibilitas'] ?? 'privat') === 'privat' ? 'btn-primary' : 'btn-outline' ?>" <?= ($laporan['visibilitas'] ?? 'privat') === 'privat' ? 'disabled style="opacity:.55;cursor:default"' : '' ?>>Privat</button>
+                <button type="submit" name="visibilitas" value="publik" class="btn btn-sm <?= ($laporan['visibilitas'] ?? '') === 'publik' ? 'btn-primary' : 'btn-outline' ?>" <?= ($laporan['visibilitas'] ?? '') === 'publik' ? 'disabled style="opacity:.55;cursor:default"' : '' ?>>Publik</button>
+            </form>
+        <?php endif; ?>
         <h2><?= e($laporan['judul']) ?></h2>
         <p class="meta">Oleh <?= e($laporan['pelapor']) ?> · <?= date('d M Y, H:i',strtotime($laporan['created_at'])) ?></p>
         <div class="detail-body"><?= nl2br(e($laporan['isi'])) ?></div>
