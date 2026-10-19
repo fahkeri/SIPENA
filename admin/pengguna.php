@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         set_flash('error', 'Kamu tidak bisa memoderasi akunmu sendiri.');
         header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
     }
-    $t = $koneksi->prepare('SELECT id, nis, nama, role, status_ban, banned_reason FROM users WHERE id=? LIMIT 1');
+    $t = $koneksi->prepare('SELECT id, nis, nama, role, status_ban, banned_reason, status_akun FROM users WHERE id=? LIMIT 1');
     $t->bind_param('i', $uid);
     $t->execute();
     $target = $t->get_result()->fetch_assoc();
@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         set_flash('error', 'User tidak ditemukan.');
         header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
     }
-    if ($target['role'] === 'admin' && in_array($aksi, ['ban','unban','kick','hapus'], true)) {
+    if ($target['role'] === 'admin' && in_array($aksi, ['ban','unban','kick','hapus','approve','reject'], true)) {
         set_flash('error', 'Akun admin lain tidak bisa dimoderasi dari halaman ini.');
         header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
     }
@@ -43,6 +43,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         set_flash('success', 'Ban dicabut. ' . $target['nama'] . ' sudah bisa login lagi.');
         header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
 
+    } elseif ($aksi === 'approve') {
+        if (($target['status_akun'] ?? 'approved') !== 'pending') {
+            set_flash('error', 'Akun sudah berstatus approved.');
+            header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+        }
+        $stmt = $koneksi->prepare("UPDATE users SET status_akun='approved' WHERE id=?");
+        $stmt->bind_param('i', $uid); $stmt->execute(); $stmt->close();
+        kirim_notifikasi($koneksi, $uid, 'Akun kamu di-approve!', 'Sekarang kamu bisa login dan membuat laporan.', BASE_URL . '/login.php');
+        set_flash('success', 'Akun ' . $target['nama'] . ' (' . $target['nis'] . ') di-approve. User sudah bisa login.');
+        header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+    } elseif ($aksi === 'reject') {
+        if (($target['status_akun'] ?? 'approved') !== 'pending') {
+            set_flash('error', 'Hanya akun pending yang bisa di-reject.');
+            header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
+        }
+        $fotos = $koneksi->prepare('SELECT foto FROM laporan WHERE user_id=? AND foto IS NOT NULL');
+        $fotos->bind_param('i', $uid); $fotos->execute();
+        $resF = $fotos->get_result();
+        $toDel = [];
+        while ($r = $resF->fetch_assoc()) if (!empty($r['foto'])) $toDel[] = basename($r['foto']);
+        $fotos->close();
+        $koneksi->query('DELETE FROM notifikasi WHERE user_id=' . (int)$uid);
+        $del = $koneksi->prepare('DELETE FROM users WHERE id=?');
+        $del->bind_param('i', $uid); $del->execute(); $del->close();
+        foreach ($toDel as $fn) { $p = __DIR__ . '/../uploads/' . $fn; if (is_file($p)) @unlink($p); }
+        set_flash('success', 'Pendaftar ' . $target['nama'] . ' (' . $target['nis'] . ') di-reject & akun dihapus.');
+        header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
     } elseif ($aksi === 'kick') {
         kirim_notifikasi($koneksi, $uid, 'Kamu di-kick oleh admin', 'Sesi kamu dipaksa logout. Silakan login ulang.', BASE_URL . '/login.php');
         set_flash('success', 'Kick terkirim ke ' . $target['nama'] . '. User akan dipaksa re-login di request berikutnya.');
@@ -85,7 +112,8 @@ if ($q !== '') {
 }
 if ($filter_ban === 'banned') $sql .= " AND u.status_ban='banned'";
 elseif ($filter_ban === 'aktif') $sql .= " AND u.status_ban='aktif'";
-$sql .= " ORDER BY u.status_ban DESC, u.banned_at DESC, u.created_at DESC";
+elseif ($filter_ban === 'pending') $sql .= " AND u.status_akun='pending'";
+$sql .= " ORDER BY (u.status_akun='pending') DESC, u.status_ban DESC, u.banned_at DESC, u.created_at DESC";
 $stmt = $koneksi->prepare($sql);
 if ($params) $stmt->bind_param($types, ...$params);
 $stmt->execute();
@@ -111,6 +139,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="card-head wrap">
         <div class="filter-tabs">
             <a href="?<?= http_build_query(array_merge($_GET,['ban'=>''])) ?>" class="tab <?= $filter_ban===''?'active':'' ?>">Semua</a>
+            <a href="?<?= http_build_query(array_merge($_GET,['ban'=>'pending'])) ?>" class="tab <?= $filter_ban==='pending'?'active':'' ?>">Menunggu Approval</a>
             <a href="?<?= http_build_query(array_merge($_GET,['ban'=>'aktif'])) ?>" class="tab <?= $filter_ban==='aktif'?'active':'' ?>">Aktif</a>
             <a href="?<?= http_build_query(array_merge($_GET,['ban'=>'banned'])) ?>" class="tab <?= $filter_ban==='banned'?'active':'' ?>">Banned</a>
         </div>
@@ -127,8 +156,8 @@ require __DIR__ . '/../includes/header.php';
     <?php else: ?>
         <!-- GRID KARTU PENGGUNA — konsisten dengan desain card yang sudah ada -->
         <div class="user-grid">
-        <?php while ($u = $users->fetch_assoc()): $isBanned = ($u['status_ban'] ?? 'aktif') === 'banned'; ?>
-            <div class="user-card<?= $isBanned ? ' banned' : '' ?>">
+        <?php while ($u = $users->fetch_assoc()): $isBanned = ($u['status_ban'] ?? 'aktif') === 'banned'; $isPending = ($u['status_akun'] ?? 'approved') === 'pending'; ?>
+            <div class="user-card<?= $isBanned ? ' banned' : '' ?><?= $isPending ? ' pending' : '' ?>">
                 <div class="user-card-head">
                     <span class="user-card-avatar"><?= e(avatar_huruf($u['nama'])) ?></span>
                     <div class="user-card-name">
@@ -137,9 +166,16 @@ require __DIR__ . '/../includes/header.php';
                         <small class="meta"><?= date('d M Y', strtotime($u['created_at'])) ?> · <span class="badge badge-secondary"><?= (int)$u['jml_laporan'] ?> laporan</span>
                         <?php if ($u['lapor_terakhir']): ?> · <?= e(waktu_lalu($u['lapor_terakhir'])) ?><?php endif; ?></small>
                     </div>
-                    <span class="badge user-card-badge <?= $isBanned ? 'badge-danger' : 'badge-success' ?>"><?= $isBanned ? 'BANNED' : 'Aktif' ?></span>
+                    <?php if ($isPending): ?>
+                        <span class="badge badge-warning">Menunggu Approval</span>
+                    <?php else: ?>
+                        <span class="badge user-card-badge <?= $isBanned ? 'badge-danger' : 'badge-success' ?>"><?= $isBanned ? 'BANNED' : 'Aktif' ?></span>
+                    <?php endif; ?>
                 </div>
 
+                <?php if ($isPending): ?>
+                    <div class="alert alert-warning" style="margin:12px 0 0;padding:10px 14px;font-size:.85rem">Pendaftar baru — butuh approval sebelum bisa login &amp; buat laporan.</div>
+                <?php endif; ?>
                 <?php if ($isBanned): ?>
                     <div class="alert <?= $isBanned ? 'alert-error' : 'alert-success' ?>" style="margin:12px 0 0;padding:10px 14px;font-size:.85rem">
                         <?php if (!empty($u['banned_reason'])): ?><strong>Alasan:</strong> <?= e($u['banned_reason']) ?><br><?php endif; ?>
@@ -148,6 +184,17 @@ require __DIR__ . '/../includes/header.php';
                 <?php endif; ?>
 
                 <div class="user-actions">
+                    <?php if ($isPending): ?>
+                        <form method="POST" class="inline-form" onsubmit="return confirm('Approve <?= e(addslashes($u['nama'])) ?>?')">
+                            <?= csrf_field() ?><input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>"><input type="hidden" name="aksi" value="approve">
+                            <button class="btn btn-sm btn-primary"><?= icon('check-circle',14) ?> Approve</button>
+                        </form>
+                        <form method="POST" class="inline-form" onsubmit="return confirm('Reject & hapus pendaftar <?= e(addslashes($u['nama'])) ?>?')">
+                            <?= csrf_field() ?><input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>"><input type="hidden" name="aksi" value="reject">
+                            <button class="btn btn-sm btn-danger"><?= icon('x',14) ?> Reject</button>
+                        </form>
+                    <?php endif; ?>
+                    <?php if (!$isPending): ?>
                     <?php if (!$isBanned): ?>
                         <button type="button" class="btn btn-sm btn-danger" onclick="openBanModal(<?= (int)$u['id'] ?>, '<?= e(addslashes($u['nama'])) ?>', '<?= e(addslashes($u['nis'])) ?>')"><?= icon('shield',14) ?> Ban</button>
                         <form method="POST" class="inline-form" onsubmit="return confirm('Kick <?= e(addslashes($u['nama'])) ?>? Sesi aktif akan diminta re-login.')">
@@ -159,6 +206,7 @@ require __DIR__ . '/../includes/header.php';
                             <?= csrf_field() ?><input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>"><input type="hidden" name="aksi" value="unban">
                             <button class="btn btn-sm btn-primary"><?= icon('check-circle',14) ?> Unban</button>
                         </form>
+                    <?php endif; ?>
                     <?php endif; ?>
 
                     <button type="button" class="btn btn-sm btn-outline" style="color:var(--danger);border-color:#fecaca" onclick="openDeleteModal(<?= (int)$u['id'] ?>, '<?= e(addslashes($u['nama'])) ?>', '<?= e(addslashes($u['nis'])) ?>')"><?= icon('trash',14) ?> Hapus Akun</button>

@@ -44,11 +44,17 @@ if (sudah_login()) {
         <button class="nav-toggle" onclick="document.querySelector('.nav-menu').classList.toggle('open')"><?= icon('menu', 22) ?></button>
         <ul class="nav-menu">
             <?php if (sudah_login() && ($_SESSION['role'] ?? '') === 'admin'): ?>
-                <!-- Admin: kerja utama dulu, info umum belakangan -->
-                <li><a class="<?= $ACTIVE_MENU === 'admin' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/index.php">Panel Admin</a></li>
-                <li><a class="<?= $ACTIVE_MENU === 'pengguna' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/pengguna.php">Kelola Pengguna</a></li>
-                <li><a class="<?= $ACTIVE_MENU === 'kategori' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/kategori.php">Kelola Kategori</a></li>
-                <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
+                <!-- Admin: diringkas jadi dropdown biar nggak numpuk (Panel/Kelola User/Kategori publik jadi satu) -->
+                <li><a class="<?= in_array($ACTIVE_MENU, ['admin','pengguna','kategori'], true) ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/index.php">Panel Admin</a></li>
+                <li class="dropdown">
+                    <button type="button" class="nav-link-btn <?= in_array($ACTIVE_MENU, ['pengguna','kategori'], true) ? 'active' : '' ?>" data-dropdown-btn="admin-nav" aria-haspopup="true">Admin <?= icon('chevron-down', 13) ?></button>
+                    <div class="dropdown-menu" data-dropdown-menu="admin-nav">
+                        <a href="<?= BASE_URL ?>/admin/pengguna.php" class="dropdown-item <?= $ACTIVE_MENU==='pengguna'?'is-active':'' ?>"><?= icon('users', 16) ?> Kelola Pengguna</a>
+                        <a href="<?= BASE_URL ?>/admin/kategori.php" class="dropdown-item <?= $ACTIVE_MENU==='kategori'?'is-active':'' ?>"><?= icon('sliders', 16) ?> Kelola Kategori</a>
+                        <div class="dropdown-sep"></div>
+                        <a href="<?= BASE_URL ?>/riwayat_publik.php" class="dropdown-item <?= $ACTIVE_MENU==='publik'?'is-active':'' ?>"><?= icon('eye', 16) ?> Laporan Publik</a>
+                    </div>
+                </li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
             <?php elseif (sudah_login()): ?>

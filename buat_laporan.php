@@ -1,6 +1,8 @@
 <?php
 require __DIR__ . '/config/koneksi.php';
 wajib_login();
+wajib_approved();
+wajib_tidak_dibanned();
 
 if ($_SESSION['role'] === 'admin') {
     header('Location: ' . BASE_URL . '/admin/index.php');

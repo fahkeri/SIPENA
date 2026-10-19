@@ -1,6 +1,8 @@
 <?php
 require __DIR__ . '/config/koneksi.php';
 wajib_login();
+wajib_approved();
+wajib_tidak_dibanned();
 
 $uid = (int)$_SESSION['user_id'];
 $filter = $_GET['status'] ?? '';

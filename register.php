@@ -47,11 +47,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->close();
             $hash = password_hash($password, PASSWORD_DEFAULT);
             $role = 'siswa';
-            $stmt = $koneksi->prepare('INSERT INTO users (nis, nama, email, password, role) VALUES (?, ?, ?, ?, ?)');
+            // Akun baru masuk sebagai pending — harus di-approve admin dulu
+            $stmt = $koneksi->prepare('INSERT INTO users (nis, nama, email, password, role, status_akun) VALUES (?, ?, ?, ?, ?, "pending")');
             $stmt->bind_param('sssss', $nis, $nama, $email, $hash, $role);
             if ($stmt->execute()) {
+                $uidBaru = $koneksi->insert_id;
                 $stmt->close();
-                set_flash('success', 'Pendaftaran berhasil! Silakan login dengan NIS dan password Anda.');
+                // Beri notif ke semua admin
+                $adm = $koneksi->query("SELECT id FROM users WHERE role='admin'");
+                if ($adm) while ($a = $adm->fetch_assoc()) {
+                    kirim_notifikasi($koneksi, (int)$a['id'], 'Pendaftar baru menunggu approval: ' . $nama, 'NIS ' . $nis . ' — cek di Kelola Pengguna.', BASE_URL . '/admin/pengguna.php');
+                }
+                set_flash('success', 'Pendaftaran terkirim! Akun kamu menunggu persetujuan admin sebelum bisa login. Hubungi admin jika lama.');
                 header('Location: ' . BASE_URL . '/login.php');
                 exit;
             }

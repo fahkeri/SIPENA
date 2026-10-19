@@ -127,8 +127,29 @@ function wajib_tidak_dibanned() {
     }
 }
 
+function akun_pending($row) {
+    return ($row['status_akun'] ?? 'approved') === 'pending';
+}
+function detail_status_akun($koneksi, $user_id) {
+    $s = $koneksi->prepare('SELECT status_akun FROM users WHERE id=? LIMIT 1');
+    $s->bind_param('i', $user_id); $s->execute();
+    $r = $s->get_result()->fetch_assoc(); $s->close();
+    return $r['status_akun'] ?? 'approved';
+}
+function wajib_approved() {
+    if (!sudah_login()) return;
+    global $koneksi;
+    if (detail_status_akun($koneksi, (int)$_SESSION['user_id']) === 'pending') {
+        session_unset(); session_destroy();
+        if (session_status() === PHP_SESSION_NONE) session_start();
+        $_SESSION['flash_error'] = 'Akun kamu masih menunggu persetujuan admin. Belum bisa akses fitur ini.';
+        header('Location: ' . BASE_URL . '/login.php'); exit;
+    }
+}
+
 function wajib_admin() {
     wajib_login();
+    wajib_approved();
     wajib_tidak_dibanned();
     if (($_SESSION['role'] ?? '') !== 'admin') {
         header('Location: ' . BASE_URL . '/dashboard.php');

@@ -10,14 +10,38 @@ if (sudah_login()) {
 }
 
 $error = '';
+
+// === Bot check (tanpa lib luar): math captcha + honeypot + min time ===
+function siapkan_botcheck_login() {
+    $a = random_int(1, 9);
+    $b = random_int(2, 9);
+    $_SESSION['botcheck_login_jawab'] = (string)($a + $b);
+    $_SESSION['botcheck_login_tanya'] = "$a + $b = ?";
+    $_SESSION['botcheck_login_time'] = time();
+}
+if (empty($_SESSION['botcheck_login_tanya']) || empty($_SESSION['botcheck_login_jawab'])) {
+    siapkan_botcheck_login();
+}
+$honeypot_login = 'website_url'; // field jebakan: manusia biarkan kosong, bot biasanya isi
+
 // Simple brute-force delay: simpan attempt di session
 if (!isset($_SESSION['login_attempts'])) $_SESSION['login_attempts'] = 0;
 if (!isset($_SESSION['login_block_until'])) $_SESSION['login_block_until'] = 0;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check_or_die();
+    // Honeypot (field tersembunyi harus kosong)
+    if (trim($_POST[$honeypot_login] ?? '') !== '') {
+        $error = 'Deteksi bot. Coba lagi.';
+        siapkan_botcheck_login();
+    } elseif (!isset($_POST['botcheck_jawab']) || trim((string)$_POST['botcheck_jawab']) !== (string)($_SESSION['botcheck_login_jawab'] ?? '___') ) {
+        $error = 'Jawaban verifikasi manusia salah. Coba lagi.';
+        siapkan_botcheck_login();
+    } elseif (isset($_SESSION['botcheck_login_time']) && time() - (int)$_SESSION['botcheck_login_time'] < 2) {
+        $error = 'Terlalu cepat. Coba lagi pelan-pelan.';
+        siapkan_botcheck_login();
     // Block jika terlalu banyak percobaan
-    if (time() < $_SESSION['login_block_until']) {
+    } elseif (time() < $_SESSION['login_block_until']) {
         $sisa = $_SESSION['login_block_until'] - time();
         $error = "Terlalu banyak percobaan gagal. Coba lagi dalam {$sisa} detik.";
     } else {
@@ -27,14 +51,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($nis === '' || $password === '') {
             $error = 'NIS dan password wajib diisi.';
         } else {
-            $stmt = $koneksi->prepare('SELECT id, nis, nama, email, password, role, status_ban, banned_reason FROM users WHERE nis = ?');
+            $stmt = $koneksi->prepare('SELECT id, nis, nama, email, password, role, status_ban, banned_reason, status_akun FROM users WHERE nis = ?');
             $stmt->bind_param('s', $nis);
             $stmt->execute();
             $user = $stmt->get_result()->fetch_assoc();
             $stmt->close();
 
-            // Tolak langsung jika banned (jangan bocorkan "akun ada tapi banned" di error sisa percobaan)
-            if ($user && akun_dibanned($user)) {
+            // Bot check lolos — reset soal biar tidak dipakai ulang
+            siapkan_botcheck_login();
+
+            // Tolak jika akun belum di-approve admin (pending)
+            if ($user && ($user['status_akun'] ?? 'approved') === 'pending') {
+                $error = 'Akun kamu masih menunggu persetujuan admin. Hubungi admin sekolah untuk di-approve.';
+            } elseif ($user && akun_dibanned($user)) {
                 $error = 'Akun ini dibanned'
                     . ($user['banned_reason'] ? ' — alasan: ' . e($user['banned_reason']) : '')
                     . '. Hubungi admin sekolah.';
@@ -70,6 +99,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $sisa = 5 - $_SESSION['login_attempts'];
                 $error = "NIS atau password salah. Sisa percobaan: {$sisa} kali.";
             }
+            // Soal bot check ganti tiap gagal supaya tidak di-bruteforce
+            siapkan_botcheck_login();
         }
     }
 }
@@ -108,6 +139,22 @@ require __DIR__ . '/includes/header.php';
                         <label for="password">Password</label>
                         <?= password_field('password', 'password', 'Masukkan password', 'required autocomplete="current-password"') ?>
                     </div>
+
+                    <!-- Bot check: honeypot + soal matematika -->
+                    <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+                        <label for="website_url">Jangan diisi</label>
+                        <input type="text" id="website_url" name="website_url" autocomplete="off" tabindex="-1" value="<?= e($_POST['website_url'] ?? '') ?>">
+                    </div>
+                    <div class="form-group">
+                        <label for="botcheck_jawab">Verifikasi manusia <span style="color:var(--danger)">*</span></label>
+                        <div style="display:flex;gap:10px;align-items:center">
+                            <span class="chip" style="font-family:monospace;font-size:1rem;white-space:nowrap"><?= e($_SESSION['botcheck_login_tanya'] ?? '') ?></span>
+                            <input type="text" id="botcheck_jawab" name="botcheck_jawab" required inputmode="numeric" autocomplete="off"
+                                   placeholder="Jawab angka" value="<?= e($_POST['botcheck_jawab'] ?? '') ?>" style="max-width:160px">
+                        </div>
+                        <small class="meta">Isi hasil penjumlahan untuk membuktikan kamu bukan bot.</small>
+                    </div>
+
                     <button type="submit" class="btn btn-primary btn-block" id="btn-login">Login</button>
                 </form>
 

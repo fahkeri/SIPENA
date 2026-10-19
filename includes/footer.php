@@ -58,7 +58,7 @@
         </div>
     </div>
     <div class="container footer-bottom">
-        <p class="footer-copy">&copy; <?= date('Y') ?> SMKN 7 Batam. Guru pembimbing : Debby Fransurya</p>
+        <p class="footer-copy">&copy; <?= date('Y') ?> SMKN 7 Batam. Guru Pembimbing: Debby Fransurya, S.Kom.</p>
     </div>
 </footer>
 <script src="<?= BASE_URL ?>/assets/js/main.js?v=<?= @filemtime(__DIR__ . '/../assets/js/main.js') ?: 1 ?>"></script>

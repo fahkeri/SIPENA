@@ -130,6 +130,7 @@ CREATE TABLE `users` (
   `email` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
   `role` enum('siswa','admin') NOT NULL DEFAULT 'siswa',
+  `status_akun` enum('pending','approved') NOT NULL DEFAULT 'approved',
   `status_ban` enum('aktif','banned') NOT NULL DEFAULT 'aktif',
   `banned_at` timestamp NULL DEFAULT NULL,
   `banned_reason` varchar(255) DEFAULT NULL,

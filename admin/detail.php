@@ -21,10 +21,27 @@ if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['_hapus_laporan_detail'])
     header('Location: '.BASE_URL.'/admin/index.php'); exit;
 }
 
+// Ubah kategori saja (tanpa tanggapan)
+if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['_ubah_kategori'])){
+    csrf_check_or_die();
+    $kat_baru = (int)($_POST['kategori_id'] ?? 0);
+    $cek = $koneksi->prepare('SELECT id FROM kategori WHERE id=?');
+    $cek->bind_param('i',$kat_baru); $cek->execute();
+    if($cek->get_result()->num_rows===0){ set_flash('error','Kategori tidak valid.'); }
+    else {
+        $u=$koneksi->prepare('UPDATE laporan SET kategori_id=? WHERE id=?');
+        $u->bind_param('ii',$kat_baru,$id); $u->execute(); $u->close();
+        set_flash('success','Kategori laporan diperbarui.');
+    }
+    $cek->close();
+    header('Location: '.BASE_URL.'/admin/detail.php?id='.$id); exit;
+}
+
 if($_SERVER['REQUEST_METHOD']==='POST'){
     csrf_check_or_die();
     $isi = trim($_POST['isi'] ?? '');
     $status = $_POST['status'] ?? $laporan['status'];
+    $kategori_id_post = isset($_POST['kategori_id']) ? (int)$_POST['kategori_id'] : (int)$laporan['kategori_id'];
     if($isi==='') $error='Isi tanggapan wajib diisi (minimal 10 karakter).';
     elseif(mb_strlen($isi)<10) $error='Tanggapan terlalu pendek, minimal 10 karakter.';
     elseif(mb_strlen($isi)>2000) $error='Tanggapan maksimal 2000 karakter.';
@@ -35,6 +52,16 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         if(in_array($status,['Menunggu','Diproses','Selesai'],true)){
             $stmt=$koneksi->prepare('UPDATE laporan SET status=? WHERE id=?');
             $stmt->bind_param('si',$status,$id); $stmt->execute(); $stmt->close();
+        }
+        // Jika kategori ikut diubah dari form tanggapan
+        if($kategori_id_post !== (int)$laporan['kategori_id']){
+            $cek2=$koneksi->prepare('SELECT id FROM kategori WHERE id=?');
+            $cek2->bind_param('i',$kategori_id_post); $cek2->execute();
+            if($cek2->get_result()->num_rows>0){
+                $uk=$koneksi->prepare('UPDATE laporan SET kategori_id=? WHERE id=?');
+                $uk->bind_param('ii',$kategori_id_post,$id); $uk->execute(); $uk->close();
+            }
+            $cek2->close();
         }
         // Beri tahu pelapor lewat bell notifikasi
         kirim_notifikasi($koneksi, (int)$laporan['user_id'],
@@ -72,6 +99,16 @@ require __DIR__.'/../includes/header.php';
 <div class="detail-grid">
     <div class="card">
         <div class="detail-header"><span class="chip"><?= e($laporan['kategori']) ?></span><?= badge_status($laporan['status']) ?></div>
+        <form method="POST" class="inline-form" style="margin:10px 0 14px;gap:8px;flex-wrap:wrap;align-items:center">
+            <?= csrf_field() ?><input type="hidden" name="_ubah_kategori" value="1">
+            <span class="meta" style="font-weight:700">Kategori:</span>
+            <select name="kategori_id" style="padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);font:inherit;font-size:.88rem;max-width:220px">
+                <?php $cats=$koneksi->query("SELECT id,nama FROM kategori ORDER BY nama"); while($c=$cats->fetch_assoc()): ?>
+                    <option value="<?= (int)$c['id'] ?>" <?= (int)$c['id']===(int)$laporan['kategori_id']?'selected':'' ?>><?= e($c['nama']) ?></option>
+                <?php endwhile; ?>
+            </select>
+            <button class="btn btn-sm btn-outline"><?= icon('sliders',14) ?> Simpan Kategori</button>
+        </form>
         <h2><?= e($laporan['judul']) ?></h2>
         <p class="meta">Pelapor: <strong><?= e($laporan['pelapor']) ?></strong> (<?= e($laporan['nis']) ?>) · <?= e($laporan['email']) ?><br>Dikirim <?= date('d M Y, H:i',strtotime($laporan['created_at'])) ?> · <?= e(waktu_lalu($laporan['created_at'])) ?></p>
         <div class="detail-body"><?= nl2br(e($laporan['isi'])) ?></div>
@@ -100,6 +137,15 @@ require __DIR__.'/../includes/header.php';
                 <div class="form-group">
                     <label for="isi">Isi Tanggapan <small id="c-tanggapan" class="meta">0 / 2000</small></label>
                     <textarea id="isi" name="isi" rows="5" required maxlength="2000" placeholder="Tulis tindak lanjut atau penjelasan untuk pelapor..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="kategori_id_tanggapan">Koreksi Kategori (opsional)</label>
+                    <select id="kategori_id_tanggapan" name="kategori_id">
+                        <?php $cats2=$koneksi->query("SELECT id,nama FROM kategori ORDER BY nama"); while($c2=$cats2->fetch_assoc()): ?>
+                            <option value="<?= (int)$c2['id'] ?>" <?= (int)$c2['id']===(int)$laporan['kategori_id']?'selected':'' ?>><?= e($c2['nama']) ?></option>
+                        <?php endwhile; ?>
+                    </select>
+                    <small class="meta">Ubah jika kategori awal salah — ikut tersimpan saat kirim tanggapan.</small>
                 </div>
                 <div class="form-group">
                     <label for="status">Ubah Status Laporan</label>
