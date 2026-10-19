@@ -27,6 +27,14 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+/* Matikan kursor kelap-kelip di teks biasa (bukan input/textarea) — cegah kesan "bisa diketik" di mana-mana */
+html, body, p, h1, h2, h3, h4, h5, h6, span, small, strong, a, li, div, footer, header, nav, main, section {
+    caret-color: transparent;
+}
+input, textarea, [contenteditable="true"] {
+    caret-color: auto;
+}
+
 body {
     font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
     background: var(--bg);

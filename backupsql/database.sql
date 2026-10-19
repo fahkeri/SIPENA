@@ -146,7 +146,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'admin','Administrator Sekolah','admin@smkn7batam.sch.id','$2y$10$xk8yaLlKCmOkh0KaZE1ZqudYucKamVNEa310VUYKYuUeJ6Cz.5U9G','admin','2026-09-24 09:58:37'),(3,'2024001','Siswa Demo','siswa.demo@smkn7batam.sch.id','$2y$10$OnN/iFm.RydiZitGquuTpu8koZhO0o65bCuEzMi6rLxcqPunnmYI6','siswa','2026-09-24 10:11:22');
+INSERT INTO `users` VALUES (1,'admin','Administrator Sekolah','admin@smkn7batam.sch.id','$2y$10$xk8yaLlKCmOkh0KaZE1ZqudYucKamVNEa310VUYKYuUeJ6Cz.5U9G','admin','approved','aktif',NULL,NULL,'2026-09-24 09:58:37'),(3,'2024001','Siswa Demo','siswa.demo@smkn7batam.sch.id','$2y$10$OnN/iFm.RydiZitGquuTpu8koZhO0o65bCuEzMi6rLxcqPunnmYI6','siswa','approved','aktif',NULL,NULL,'2026-09-24 10:11:22');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 
