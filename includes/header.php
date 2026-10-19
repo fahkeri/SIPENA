@@ -159,8 +159,8 @@ if (sudah_login()) {
 </nav>
 <main class="container main-content">
     <?php if ($msg = get_flash('success')): ?>
-        <div class="alert alert-success"><?= icon('check-circle') ?> <?= e($msg) ?></div>
+        <script>document.addEventListener('DOMContentLoaded',function(){showToast(<?= json_encode($msg) ?>,'success');});</script>
     <?php endif; ?>
     <?php if ($msg = get_flash('error')): ?>
-        <div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($msg) ?></div>
+        <script>document.addEventListener('DOMContentLoaded',function(){showToast(<?= json_encode($msg) ?>,'error');});</script>
     <?php endif; ?>

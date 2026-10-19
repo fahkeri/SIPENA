@@ -1,7 +1,14 @@
 // Toast notif modern (pengganti alert kuno)
-function showToast(msg, type = 'info', duration = 3500) {
+// duration bisa diisi manual; kalau tidak, otomatis nyesuaikan panjang teks
+function showToast(msg, type = 'info', duration = null) {
+    if (duration === null) {
+        // dasar 3.2s + ~18ms per karakter, dibatasi 3s–10s
+        duration = Math.min(10000, Math.max(3000, 3200 + msg.length * 18));
+    }
     let wrap = document.querySelector('.toast-container');
     if (!wrap) { wrap = document.createElement('div'); wrap.className = 'toast-container'; document.body.appendChild(wrap); }
+    // Batasi maksimal 3 toast tampil barengan biar nggak numpuk
+    while (wrap.children.length >= 3) { wrap.firstElementChild.remove(); }
     const el = document.createElement('div');
     el.className = 'toast toast-' + type;
     const icons = { success: '✓', error: '✕', info: 'ℹ' };
@@ -183,8 +190,8 @@ function showConfirm(msg, opts) {
         const el = document.createElement('div');
         el.className = 'toast toast-' + type + ' toast-confirm';
         el.innerHTML = '<span>' + msg + '</span><span class="toast-confirm-actions">'
-            + '<button type="button" class="btn btn-sm btn-outline toast-confirm-cancel">' + cancelLabel + '</button>'
-            + '<button type="button" class="btn btn-sm btn-danger toast-confirm-ok">' + okLabel + '</button>'
+            + '<button type="button" class="btn btn-sm btn-danger toast-confirm-cancel">' + cancelLabel + '</button>'
+            + '<button type="button" class="btn btn-sm btn-primary toast-confirm-ok">' + okLabel + '</button>'
             + '</span>';
         const okBtn = el.querySelector('.toast-confirm-ok');
         const cancelBtn = el.querySelector('.toast-confirm-cancel');
