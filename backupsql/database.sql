@@ -194,7 +194,7 @@ CREATE TABLE `users` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `nis` (`nis`)
-) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -203,7 +203,7 @@ CREATE TABLE `users` (
 
 LOCK TABLES `users` WRITE;
 /*!40000 ALTER TABLE `users` DISABLE KEYS */;
-INSERT INTO `users` VALUES (1,'admin','Administrator Sekolah','admin@smkn7batam.sch.id','$2y$10$xk8yaLlKCmOkh0KaZE1ZqudYucKamVNEa310VUYKYuUeJ6Cz.5U9G','superadmin','approved','aktif',NULL,NULL,'2026-09-24 09:58:37'),(3,'2024001','Siswa Demo','siswa.demo@smkn7batam.sch.id','$2y$10$OnN/iFm.RydiZitGquuTpu8koZhO0o65bCuEzMi6rLxcqPunnmYI6','siswa','approved','aktif',NULL,NULL,'2026-09-24 10:11:22'),(4,'202619','Fatu Rizki','fatu@gmail.com','$2y$10$bhRcdq97tMLXFk8xf6Vpv.pNT2tOPGEZYIN8vYSQX9WaSfW88SeTG','siswa','approved','aktif',NULL,NULL,'2026-10-19 04:29:35'),(6,'202421','Fadil','fadil@gmail.com','$2y$10$CDc57QENDY3V6EvEK15x1.1.kO.GH.OcAdBQl1VsWFr5w4ttfbSRa','siswa','approved','aktif',NULL,NULL,'2026-10-29 04:48:18'),(7,'202625','Fahri','fahri@gmail.com','$2y$10$Ygh7LmlJcvJfC.VfujZRqeO5IfadSSFxb.0qWsdb.6NS.E1z99I0O','siswa','approved','aktif',NULL,NULL,'2026-11-02 06:07:07');
+INSERT INTO `users` VALUES (1,'admin','Administrator Sekolah','admin@smkn7batam.sch.id','$2y$10$xk8yaLlKCmOkh0KaZE1ZqudYucKamVNEa310VUYKYuUeJ6Cz.5U9G','superadmin','approved','aktif',NULL,NULL,'2026-09-24 09:58:37'),(3,'2024001','Siswa Demo','siswa.demo@smkn7batam.sch.id','$2y$10$OnN/iFm.RydiZitGquuTpu8koZhO0o65bCuEzMi6rLxcqPunnmYI6','siswa','approved','aktif',NULL,NULL,'2026-09-24 10:11:22'),(4,'202619','Fatu Rizki','fatu@gmail.com','$2y$10$bhRcdq97tMLXFk8xf6Vpv.pNT2tOPGEZYIN8vYSQX9WaSfW88SeTG','siswa','approved','aktif',NULL,NULL,'2026-10-19 04:29:35'),(6,'202421','Fadil','fadil@gmail.com','$2y$10$CDc57QENDY3V6EvEK15x1.1.kO.GH.OcAdBQl1VsWFr5w4ttfbSRa','siswa','approved','aktif',NULL,NULL,'2026-10-29 04:48:18'),(7,'202625','Fahri','fahri@gmail.com','$2y$10$Ygh7LmlJcvJfC.VfujZRqeO5IfadSSFxb.0qWsdb.6NS.E1z99I0O','siswa','approved','aktif',NULL,NULL,'2026-11-02 06:07:07'),(15,'siswa','Contoh Siswa','siswa@sapa.local','$2y$10$7SsNDyHdHu5en7JuYK9.UeCPzlwJM4yFiWcLViPE8a8tJJNJJYgCW','siswa','approved','aktif',NULL,NULL,'2026-11-08 03:33:42'),(16,'validasi','Contoh Petugas Validasi','validasi@sapa.local','$2y$10$uZMvvxiyOI2dpbsF9llte.Oo3Qp5.8IBaOl4I13I9Eii.qTlnRpy6','petugas_validasi','approved','aktif',NULL,NULL,'2026-11-08 03:33:42'),(17,'proses','Contoh Petugas Proses','proses@sapa.local','$2y$10$Vvj5/r5j.6GDJ6Z7eGOlJuq0aS0vjF5z/PHdfId4sILhB6828Dsu.','petugas_proses','approved','aktif',NULL,NULL,'2026-11-08 03:33:42'),(18,'adminsekolah','Contoh Admin Sekolah','adminsekolah@sapa.local','$2y$10$SzvKoPyLJ3V8DzDutAwf0.nVfx4wX2CmWYnsCrJ2PXLKoXMCk2YYG','admin','approved','aktif',NULL,NULL,'2026-11-08 03:33:42'),(19,'superadmin','Contoh Superadmin','superadmin@sapa.local','$2y$10$dcmXI0JS.Yioels5U8zyMeZQ5PGRqQMh2EQ0SbxIUSELSoKtORRM6','superadmin','approved','aktif',NULL,NULL,'2026-11-08 03:33:42');
 /*!40000 ALTER TABLE `users` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -216,4 +216,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-08 10:13:53
+-- Dump completed on 2026-11-08 10:35:10
