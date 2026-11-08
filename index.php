@@ -59,7 +59,7 @@ require __DIR__ . '/includes/header.php';
 
 <section class="section">
     <h2 class="section-title">Kirim Langsung dari Beranda</h2>
-    <p class="section-sub">Isi dulu di sini — kalau belum login, kamu akan diminta masuk dan isian tetap tersimpan.</p>
+    <p class="section-sub">Sampaikan laporanmu langsung dari sini. Pilih jenis, kategori, lalu tulis kejadiannya.</p>
     <div class="card quick-report-card">
         <form id="quickReportForm" class="form" data-logged-in="<?= sudah_login() ? '1' : '0' ?>">
             <div class="form-group">
@@ -104,7 +104,7 @@ require __DIR__ . '/includes/header.php';
             </div>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
                 <button type="submit" class="btn btn-primary"><?= icon('arrow-right') ?> Lanjut Kirim Laporan</button>
-                <span class="meta"><?= sudah_login() ? 'Kamu sudah login — isian akan dibawa ke form lengkap.' : 'Belum login? Modal masuk akan muncul, isian tidak hilang.' ?></span>
+                <span class="meta">Laporan akan ditinjau oleh petugas sekolah.</span>
             </div>
         </form>
     </div>
@@ -112,7 +112,7 @@ require __DIR__ . '/includes/header.php';
 
 <section class="section">
     <h2 class="section-title">Cara Kerja SAPA</h2>
-    <p class="section-sub">Alur jelas: laporan tidak langsung "selesai" tanpa diproses</p>
+    <p class="section-sub">Setiap laporan melewati validasi dan proses sebelum dinyatakan selesai.</p>
     <div class="steps">
         <div class="step-card">
             <div class="step-num">1</div>

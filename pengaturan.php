@@ -26,7 +26,7 @@ require __DIR__ . '/includes/header.php';
     <!-- Tampilan -->
     <div class="card">
         <h2><?= icon('sun', 20) ?> Tampilan</h2>
-        <p class="meta">Pilih mode terang atau gelap. Tersimpan otomatis di browser ini.</p>
+        <p class="meta">Pilih tampilan yang paling nyaman untukmu.</p>
         <div class="theme-opts">
             <button type="button" class="theme-opt" data-theme-opt="light">
                 <span class="theme-ic"><?= icon('sun', 20) ?></span>
