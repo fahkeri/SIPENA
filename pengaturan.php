@@ -90,7 +90,7 @@ require __DIR__ . '/includes/header.php';
             <div class="avatar"><?= e(avatar_huruf($user['nama'])) ?></div>
             <div>
                 <h2 style="margin:0"><?= e($user['nama']) ?></h2>
-                <p class="meta">NIS: <code><?= e($user['nis']) ?></code> · <?= e($user['email']) ?> · <span class="badge badge-info"><?= e(ucfirst($user['role'])) ?></span></p>
+                <p class="meta">NIS: <code><?= e($user['nis']) ?></code> · <?= e($user['email']) ?> · <span class="badge badge-info"><?= e(label_role($user['role'])) ?></span></p>
             </div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">

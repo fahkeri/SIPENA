@@ -16,13 +16,13 @@ if (sudah_login()) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= e($PAGE_TITLE) ?> | SIPENA SMKN 7 Batam</title>
-    <meta name="description" content="SIPENA - Sistem Pengaduan & Aspirasi SMKN 7 Batam. Sampaikan kritik, saran & pengaduan dengan tiket yang bisa dilacak.">
+    <title><?= e($PAGE_TITLE) ?> | SAPA SMKN 7 Batam</title>
+    <meta name="description" content="SAPA - Sistem Aspirasi & Pengaduan Sekolah SMKN 7 Batam. Sampaikan pengaduan, kritik & saran dengan tiket yang bisa dilacak.">
     <script>
     // Terapkan tema SEBELUM CSS dimuat (cegah kedip terang-gelap).
     // Nilai: 'light' | 'dark' | 'auto' (default: auto = ikut sistem).
     try {
-        var _t = localStorage.getItem('sipena-theme') || 'auto';
+        var _t = localStorage.getItem('sapa-theme') || 'auto';
         var _dark = (_t === 'dark') || (_t === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (_dark) document.documentElement.setAttribute('data-theme', 'dark');
     } catch (e) {}
@@ -37,38 +37,51 @@ if (sudah_login()) {
         <a href="<?= BASE_URL ?>/index.php" class="brand">
             <span class="brand-logo"><?= logo_smkn7('school', 34, 'brand-img') ?></span>
             <span class="brand-text">
-                <strong>SIPENA</strong>
+                <strong>SAPA</strong>
                 <small>SMKN 7 Batam</small>
             </span>
         </a>
         <button class="nav-toggle" onclick="document.querySelector('.nav-menu').classList.toggle('open')"><?= icon('menu', 22) ?></button>
         <ul class="nav-menu">
-            <?php if (sudah_login() && ($_SESSION['role'] ?? '') === 'admin'): ?>
-                <!-- Admin: diringkas jadi dropdown biar nggak numpuk (Panel/Kelola User/Kategori publik jadi satu) -->
+            <?php if (sudah_login() && is_admin()): ?>
+                <!-- Admin/Superadmin: menu diringkas, fitur staf masuk dropdown -->
                 <li><a class="<?= in_array($ACTIVE_MENU, ['admin','pengguna','kategori'], true) ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/index.php">Panel Admin</a></li>
                 <li class="dropdown">
-                    <button type="button" class="nav-link-btn <?= in_array($ACTIVE_MENU, ['pengguna','kategori'], true) ? 'active' : '' ?>" data-dropdown-btn="admin-nav" aria-haspopup="true">Admin <?= icon('chevron-down', 13) ?></button>
+                    <button type="button" class="nav-link-btn <?= in_array($ACTIVE_MENU, ['pengguna','kategori','publik'], true) ? 'active' : '' ?>" data-dropdown-btn="admin-nav" aria-haspopup="true">Admin <?= icon('chevron-down', 13) ?></button>
                     <div class="dropdown-menu" data-dropdown-menu="admin-nav">
                         <a href="<?= BASE_URL ?>/admin/pengguna.php" class="dropdown-item <?= $ACTIVE_MENU==='pengguna'?'is-active':'' ?>"><?= icon('users', 16) ?> Kelola Pengguna</a>
                         <a href="<?= BASE_URL ?>/admin/kategori.php" class="dropdown-item <?= $ACTIVE_MENU==='kategori'?'is-active':'' ?>"><?= icon('sliders', 16) ?> Kelola Kategori</a>
-                        <div class="dropdown-sep"></div>
-                        <a href="<?= BASE_URL ?>/riwayat_publik.php" class="dropdown-item <?= $ACTIVE_MENU==='publik'?'is-active':'' ?>"><?= icon('eye', 16) ?> Laporan Publik</a>
+                        <a href="<?= BASE_URL ?>/riwayat_publik.php" class="dropdown-item <?= $ACTIVE_MENU==='publik'?'is-active':'' ?>"><?= icon('eye', 16) ?> Riwayat Laporan</a>
+                        <?php if (is_superadmin()): ?>
+                            <div class="dropdown-sep"></div>
+                            <a href="<?= BASE_URL ?>/superadmin/index.php" class="dropdown-item <?= $ACTIVE_MENU==='superadmin'?'is-active':'' ?>"><?= icon('shield', 16) ?> Panel Superadmin</a>
+                        <?php endif; ?>
                     </div>
                 </li>
+                <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
+            <?php elseif (sudah_login() && is_validator()): ?>
+                <li><a class="<?= $ACTIVE_MENU === 'validasi' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/validasi.php">Validasi Laporan</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
+            <?php elseif (sudah_login() && is_processor()): ?>
+                <li><a class="<?= $ACTIVE_MENU === 'proses' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/proses.php">Proses Laporan</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
             <?php elseif (sudah_login()): ?>
                 <!-- Siswa: ringkasan → aksi utama → arsip → bantuan -->
                 <li><a class="<?= $ACTIVE_MENU === 'dashboard' ? 'active' : '' ?>" href="<?= BASE_URL ?>/dashboard.php">Dashboard</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lapor' ? 'active' : '' ?>" href="<?= BASE_URL ?>/buat_laporan.php">Buat Laporan</a></li>
-                <li><a class="<?= $ACTIVE_MENU === 'riwayat' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat.php">Riwayat</a></li>
-                <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'riwayat' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat.php">Riwayat Saya</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
             <?php else: ?>
                 <!-- Tamu: kenal → lacak → tanya → masuk -->
                 <li><a class="<?= $ACTIVE_MENU === 'home' ? 'active' : '' ?>" href="<?= BASE_URL ?>/index.php">Beranda</a></li>
-                <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
             <?php endif; ?>
@@ -132,12 +145,19 @@ if (sudah_login()) {
                             <span class="nav-avatar big"><?= e(avatar_huruf($_SESSION['nama'] ?? '')) ?></span>
                             <div class="user-head-text">
                                 <strong><?= e($_SESSION['nama'] ?? 'User') ?></strong>
-                                <small class="meta">NIS <?= e($_SESSION['nis'] ?? '-') ?> · <?= e(ucfirst($_SESSION['role'] ?? 'siswa')) ?></small>
+                                <small class="meta">NIS <?= e($_SESSION['nis'] ?? '-') ?> · <?= e(label_role(role_saat_ini())) ?></small>
                             </div>
                         </div>
                         <a href="<?= BASE_URL ?>/profil.php" class="dropdown-item"><?= icon('user', 17) ?> Profil Saya</a>
-                        <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
+                        <?php if (is_admin()): ?>
                             <a href="<?= BASE_URL ?>/admin/index.php" class="dropdown-item"><?= icon('grid', 17) ?> Panel Admin</a>
+                            <?php if (is_superadmin()): ?>
+                                <a href="<?= BASE_URL ?>/superadmin/index.php" class="dropdown-item"><?= icon('shield', 17) ?> Panel Superadmin</a>
+                            <?php endif; ?>
+                        <?php elseif (is_validator()): ?>
+                            <a href="<?= BASE_URL ?>/admin/validasi.php" class="dropdown-item"><?= icon('check-circle', 17) ?> Validasi Laporan</a>
+                        <?php elseif (is_processor()): ?>
+                            <a href="<?= BASE_URL ?>/admin/proses.php" class="dropdown-item"><?= icon('tool', 17) ?> Proses Laporan</a>
                         <?php else: ?>
                             <a href="<?= BASE_URL ?>/dashboard.php" class="dropdown-item"><?= icon('grid', 17) ?> Dashboard</a>
                         <?php endif; ?>

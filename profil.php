@@ -51,7 +51,11 @@ require __DIR__.'/includes/header.php';
 
 <div class="page-head">
     <div><h1>Profil Saya</h1><p>Kelola informasi akun & lihat ringkasan aktivitasmu.</p></div>
-    <a href="<?= BASE_URL ?>/riwayat.php" class="btn btn-outline"><?= icon('file-text',16) ?> Lihat Riwayat</a>
+    <?php if (is_staff()): ?>
+        <a href="<?= BASE_URL . halaman_utama_role() ?>" class="btn btn-outline"><?= icon('grid',16) ?> Buka Panel</a>
+    <?php else: ?>
+        <a href="<?= BASE_URL ?>/riwayat.php" class="btn btn-outline"><?= icon('file-text',16) ?> Lihat Riwayat</a>
+    <?php endif; ?>
 </div>
 
 <?php if($error): ?><div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div><?php endif; ?>
@@ -62,8 +66,10 @@ require __DIR__.'/includes/header.php';
             <div class="avatar"><?= e(strtoupper(substr($user['nama'],0,1))) ?></div>
             <div>
                 <h2><?= e($user['nama']) ?></h2>
-                <p class="meta">NIS: <code><?= e($user['nis']) ?></code> · <span class="badge badge-info"><?= e(ucfirst($user['role'])) ?></span><br>Terdaftar <?= date('d M Y',strtotime($user['created_at'])) ?> · <?= e(waktu_lalu($user['created_at'])) ?></p>
-                <p class="meta" style="margin-top:6px"><span class="badge badge-secondary"><?= (int)$ustat['total'] ?> laporan</span> <span class="badge badge-success"><?= (int)$ustat['selesai'] ?> selesai</span></p>
+                <p class="meta">NIS: <code><?= e($user['nis']) ?></code> · <span class="badge badge-info"><?= e(label_role($user['role'])) ?></span><br>Terdaftar <?= date('d M Y',strtotime($user['created_at'])) ?> · <?= e(waktu_lalu($user['created_at'])) ?></p>
+                <?php if (!is_staff()): ?>
+                    <p class="meta" style="margin-top:6px"><span class="badge badge-secondary"><?= (int)$ustat['total'] ?> laporan</span> <span class="badge badge-success"><?= (int)$ustat['selesai'] ?> selesai</span></p>
+                <?php endif; ?>
             </div>
         </div>
         <form method="POST" class="form">

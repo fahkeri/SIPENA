@@ -6,27 +6,31 @@ $ACTIVE_MENU = 'faq';
 require __DIR__ . '/includes/header.php';
 
 $faqs = [
-    ['Siapa yang boleh menggunakan SIPENA?',
-     'Seluruh warga SMK Negeri 7 Batam (siswa, guru, dan staf) dapat menggunakan SIPENA dengan mendaftar menggunakan NIS/NIP.'],
-    ['Apakah laporan saya bersifat privasi?',
-     'Secara default laporan bersifat privat — hanya Anda dan admin sekolah yang bisa melihatnya. Namun Anda bisa memilih "Publik" saat membuat laporan agar tampil di halaman Riwayat Laporan Publik (nama pelapor selalu disamarkan). Tiket tetap bisa dilacak siapa pun yang memegang nomornya.'],
-    ['Apa itu Riwayat Laporan Publik?',
-     'Halaman khusus berisi laporan-laporan yang ditandai publik oleh pelapornya. Identitas pelapor disembunyikan (tampil sebagai Anonim), sehingga aman untuk transparansi tanpa membuka privasi siapa pun.'],
+    ['Apa itu SAPA?',
+     'SAPA (Sistem Aspirasi & Pengaduan Sekolah) adalah sarana resmi SMK Negeri 7 Batam untuk menyampaikan pengaduan, kritik, dan saran. Setiap laporan mendapat nomor tiket yang bisa dilacak sampai selesai.'],
+    ['Siapa yang boleh menggunakan SAPA?',
+     'Seluruh warga SMK Negeri 7 Batam (siswa, guru, dan staf) dapat menggunakan SAPA dengan mendaftar menggunakan NIS/NIP.'],
+    ['Apa perbedaan Pengaduan, Kritik, dan Saran?',
+     'Pengaduan untuk masalah/fasilitas yang perlu ditindak (mis. AC rusak, wastafel bocor). Kritik untuk masukan terhadap kebijakan atau pelayanan. Saran untuk ide perbaikan agar sekolah lebih baik.'],
+    ['Apakah laporan saya bisa anonim?',
+     'Bisa. Centang "Kirim sebagai anonim" saat membuat laporan — namamu tidak ditampilkan di Riwayat Laporan. Admin dan Petugas Validasi tetap bisa melihat identitas asli untuk verifikasi.'],
+    ['Apakah semua laporan tampil di Riwayat Laporan?',
+     'Ya. Semua laporan tampil di halaman Riwayat Laporan agar transparan. Nama pelapor hanya ditampilkan jika kamu tidak memilih anonim.'],
+    ['Bagaimana alur laporan saya?',
+     'Laporan masuk ke Petugas Validasi. Jika valid → Diproses oleh Petugas Proses → diajukan selesai → dikonfirmasi Admin → Selesai. Jika tidak valid, laporan Ditolak disertai alasan yang bisa kamu baca.'],
     ['Bagaimana cara melacak laporan saya?',
-     'Setelah mengirim laporan, Anda mendapatkan nomor tiket. Gunakan menu "Lacak Tiket" dan masukkan nomor tersebut, tanpa perlu login.'],
+     'Setelah mengirim laporan, kamu mendapatkan nomor tiket. Gunakan menu "Lacak Tiket" dan masukkan nomor tersebut, tanpa perlu login.'],
     ['Berapa lama laporan saya ditanggapi?',
-     'Admin sekolah berusaha menanggapi setiap laporan maksimal 3 hari kerja. Status laporan: Menunggu → Diproses → Selesai.'],
-    ['Apa saja yang boleh dilaporkan?',
-     'Pengaduan fasilitas rusak, masalah kebersihan, keamanan, saran pembelajaran, dan aspirasi lainnya. Gunakan bahasa yang sopan dan faktual.'],
+     'Petugas berusaha memvalidasi dan menindaklanjuti setiap laporan maksimal 3 hari kerja. Status dan tanggapan bisa kamu pantau lewat tiket atau notifikasi.'],
     ['Apakah harus melampirkan foto bukti?',
-     'Tidak wajib, namun foto bukti sangat membantu pihak sekolah untuk menindaklanjuti laporan Anda dengan lebih cepat.'],
+     'Tidak wajib, namun foto bukti sangat membantu petugas memverifikasi dan menindaklanjuti laporan dengan lebih cepat.'],
 ];
 ?>
 
 <div class="page-head center">
     <div>
         <h1><?= icon('help-circle', 26) ?> Pertanyaan yang Sering Diajukan</h1>
-        <p>Temukan jawaban seputar penggunaan SIPENA.</p>
+        <p>Temukan jawaban seputar penggunaan SAPA.</p>
     </div>
 </div>
 
@@ -42,7 +46,11 @@ $faqs = [
 <div class="card cta-card">
     <h2>Masih ada pertanyaan?</h2>
     <p>Kirimkan langsung melalui laporan — kami siap membantu.</p>
-    <a href="<?= BASE_URL ?>/register.php" class="btn btn-primary">Mulai Melapor</a>
+    <?php if (sudah_login()): ?>
+        <a href="<?= BASE_URL ?>/buat_laporan.php" class="btn btn-primary">Buat Laporan</a>
+    <?php else: ?>
+        <button type="button" class="btn btn-primary" data-auth-open="register">Daftar &amp; Mulai Melapor</button>
+    <?php endif; ?>
 </div>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

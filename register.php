@@ -7,6 +7,7 @@ if (sudah_login()) {
 }
 
 $error = '';
+$is_modal = !empty($_POST['_modal']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check_or_die();
@@ -53,13 +54,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($stmt->execute()) {
                 $uidBaru = $koneksi->insert_id;
                 $stmt->close();
-                // Beri notif ke semua admin
-                $adm = $koneksi->query("SELECT id FROM users WHERE role='admin'");
-                if ($adm) while ($a = $adm->fetch_assoc()) {
-                    kirim_notifikasi($koneksi, (int)$a['id'], 'Pendaftar baru menunggu approval: ' . $nama, 'NIS ' . $nis . ' — cek di Kelola Pengguna.', BASE_URL . '/admin/pengguna.php');
-                }
+                // Beri notif ke admin & superadmin
+                kirim_notifikasi_role($koneksi, ['admin', 'superadmin'],
+                    'Pendaftar baru menunggu approval: ' . $nama,
+                    'NIS ' . $nis . ' — cek di Kelola Pengguna.',
+                    BASE_URL . '/admin/pengguna.php');
                 set_flash('success', 'Pendaftaran terkirim! Akun kamu menunggu persetujuan admin sebelum bisa login. Hubungi admin jika lama.');
-                header('Location: ' . BASE_URL . '/login.php');
+                header('Location: ' . BASE_URL . ($is_modal ? '/index.php?auth=login' : '/login.php'));
                 exit;
             }
             // tangkap duplicate dari DB race condition
@@ -68,6 +69,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->close();
         }
     }
+}
+
+// Error di modal: kembali ke landing + buka modal daftar otomatis
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error !== '' && $is_modal) {
+    set_flash('error', $error);
+    header('Location: ' . BASE_URL . '/index.php?auth=register');
+    exit;
 }
 
 $PAGE_TITLE = 'Daftar Akun';

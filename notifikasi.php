@@ -67,7 +67,7 @@ require __DIR__ . '/includes/header.php';
 <div class="page-head">
     <div>
         <h1>Notifikasi Saya <?= $unread > 0 ? '<span class="badge badge-warning">' . $unread . ' baru</span>' : '' ?></h1>
-        <p>Kabar terbaru soal laporanmu — tanggapan admin & perubahan status.</p>
+        <p>Kabar terbaru soal laporanmu — tanggapan petugas &amp; perubahan status.</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
         <?php if ($unread > 0): ?>
@@ -81,7 +81,7 @@ require __DIR__ . '/includes/header.php';
     <div class="card empty-state">
         <span><?= icon('bell', 40) ?></span>
         <p><strong>Belum ada notifikasi.</strong><br>Kalau laporanmu ditanggapi admin, kabarnya muncul di sini.</p>
-        <?php if (($_SESSION['role'] ?? '') !== 'admin'): ?>
+        <?php if (!is_staff()): ?>
             <a href="<?= BASE_URL ?>/buat_laporan.php" class="btn btn-primary btn-sm">Buat Laporan</a>
         <?php endif; ?>
     </div>

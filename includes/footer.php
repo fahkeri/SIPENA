@@ -10,6 +10,7 @@
                 </div>
             </div>
             <p>SMKN 7 Batam &mdash; Sekolah Kejuruan yang mencetak generasi siap kerja, terampil, dan berdaya saing global.</p>
+            <p class="meta" style="margin-top:6px"><strong>SAPA</strong> &mdash; Sistem Aspirasi &amp; Pengaduan Sekolah.</p>
             <div class="footer-sosmed">
                 <a href="https://www.facebook.com/share/g/19FMNAqW2N/" aria-label="Facebook SMKN 7 Batam"><?= icon('facebook', 18) ?></a>
                 <a href="https://www.instagram.com/smkn7batam_official?stkn=OXJvczMwbXQ2YTU3" aria-label="Instagram SMKN 7 Batam"><?= icon('instagram', 18) ?></a>
@@ -19,28 +20,42 @@
         <div>
             <h4>Menu Utama</h4>
             <ul class="footer-links">
-                <?php if (sudah_login() && ($_SESSION['role'] ?? '') === 'admin'): ?>
+                <?php if (sudah_login() && is_admin()): ?>
                     <li><a href="<?= BASE_URL ?>/admin/index.php">Panel Admin</a></li>
+                    <li><a href="<?= BASE_URL ?>/admin/pengguna.php">Kelola Pengguna</a></li>
                     <li><a href="<?= BASE_URL ?>/admin/kategori.php">Kelola Kategori</a></li>
-                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
+                    <?php if (is_superadmin()): ?><li><a href="<?= BASE_URL ?>/superadmin/index.php">Panel Superadmin</a></li><?php endif; ?>
+                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
                     <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                     <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
                     <li><a href="<?= BASE_URL ?>/notifikasi.php">Notifikasi</a></li>
                     <li><a href="<?= BASE_URL ?>/pengaturan.php">Pengaturan</a></li>
-                    <li><a href="<?= BASE_URL ?>/index.php">Beranda</a></li>
+                <?php elseif (sudah_login() && is_validator()): ?>
+                    <li><a href="<?= BASE_URL ?>/admin/validasi.php">Validasi Laporan</a></li>
+                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
+                    <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
+                    <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
+                    <li><a href="<?= BASE_URL ?>/notifikasi.php">Notifikasi</a></li>
+                    <li><a href="<?= BASE_URL ?>/pengaturan.php">Pengaturan</a></li>
+                <?php elseif (sudah_login() && is_processor()): ?>
+                    <li><a href="<?= BASE_URL ?>/admin/proses.php">Proses Laporan</a></li>
+                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
+                    <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
+                    <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
+                    <li><a href="<?= BASE_URL ?>/notifikasi.php">Notifikasi</a></li>
+                    <li><a href="<?= BASE_URL ?>/pengaturan.php">Pengaturan</a></li>
                 <?php elseif (sudah_login()): ?>
                     <li><a href="<?= BASE_URL ?>/dashboard.php">Dashboard</a></li>
                     <li><a href="<?= BASE_URL ?>/buat_laporan.php">Buat Laporan</a></li>
-                    <li><a href="<?= BASE_URL ?>/riwayat.php">Riwayat</a></li>
-                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
+                    <li><a href="<?= BASE_URL ?>/riwayat.php">Riwayat Saya</a></li>
+                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
                     <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                     <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
                     <li><a href="<?= BASE_URL ?>/notifikasi.php">Notifikasi</a></li>
                     <li><a href="<?= BASE_URL ?>/pengaturan.php">Pengaturan</a></li>
-                    <li><a href="<?= BASE_URL ?>/index.php">Beranda</a></li>
                 <?php else: ?>
                     <li><a href="<?= BASE_URL ?>/index.php">Beranda</a></li>
-                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Laporan Publik</a></li>
+                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
                     <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                     <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
                     <li><a href="<?= BASE_URL ?>/login.php">Login</a></li>
@@ -61,6 +76,11 @@
         <p class="footer-copy">&copy; <?= date('Y') ?> SMKN 7 Batam.<br>Guru Pembimbing: Debby Fransurya, S.Kom.</p>
     </div>
 </footer>
+<?php require __DIR__ . '/auth_modal.php'; ?>
+<script>
+window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
+window.SAPA_LOGGED_IN = <?= sudah_login() ? 'true' : 'false' ?>;
+</script>
 <script src="<?= BASE_URL ?>/assets/js/main.js?v=<?= @filemtime(__DIR__ . '/../assets/js/main.js') ?: 1 ?>"></script>
 </body>
 </html>

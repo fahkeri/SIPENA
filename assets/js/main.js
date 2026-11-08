@@ -1,8 +1,8 @@
-// Toast notif modern (pengganti alert kuno)
+﻿// Toast notif modern (pengganti alert kuno)
 // duration bisa diisi manual; kalau tidak, otomatis nyesuaikan panjang teks
 function showToast(msg, type = 'info', duration = null) {
     if (duration === null) {
-        // dasar 3.2s + ~18ms per karakter, dibatasi 3s–10s
+        // dasar 3.2s + ~18ms per karakter, dibatasi 3sâ€“10s
         duration = Math.min(10000, Math.max(3000, 3200 + msg.length * 18));
     }
     let wrap = document.querySelector('.toast-container');
@@ -11,8 +11,8 @@ function showToast(msg, type = 'info', duration = null) {
     while (wrap.children.length >= 3) { wrap.firstElementChild.remove(); }
     const el = document.createElement('div');
     el.className = 'toast toast-' + type;
-    const icons = { success: '✓', error: '✕', info: 'ℹ' };
-    el.innerHTML = '<span style="font-size:1.2rem">' + (icons[type]||'ℹ') + '</span><span>' + msg + '</span><button class="toast-close" aria-label="Tutup">×</button>';
+    const icons = { success: 'âœ“', error: 'âœ•', info: 'â„¹' };
+    el.innerHTML = '<span style="font-size:1.2rem">' + (icons[type]||'â„¹') + '</span><span>' + msg + '</span><button class="toast-close" aria-label="Tutup">Ã—</button>';
     el.querySelector('.toast-close').onclick = () => dismiss();
     wrap.appendChild(el);
     function dismiss(){ el.classList.add('toast-out'); setTimeout(()=>el.remove(), 300); }
@@ -41,7 +41,7 @@ function previewFoto(input) {
     if (input.files && input.files[0]) {
         const file = input.files[0];
         if (file.size > 5 * 1024 * 1024) {
-            showToast('Foto kebesaran (' + (file.size/1024/1024).toFixed(1) + ' MB). Maksimal 5 MB — kompres dulu ya.', 'error', 4000);
+            showToast('Foto kebesaran (' + (file.size/1024/1024).toFixed(1) + ' MB). Maksimal 5 MB â€” kompres dulu ya.', 'error', 4000);
             input.value = '';
             sembunyikanPreview();
             return;
@@ -57,7 +57,7 @@ function previewFoto(input) {
         fotoObjectURL = URL.createObjectURL(file);
         img.src = fotoObjectURL;
         if (nama) nama.textContent = file.name;
-        if (meta) meta.textContent = (file.size/1024).toFixed(0) + ' KB • siap diunggah';
+        if (meta) meta.textContent = (file.size/1024).toFixed(0) + ' KB â€¢ siap diunggah';
         wrap.hidden = false;
         if (zone) zone.style.borderColor = 'var(--success)';
         showToast('Foto terpasang. Klik Kirim Laporan kalau sudah yakin.', 'success');
@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', function(){
     const ct = document.getElementById('c-tanggapan');
     function bind(inp, out, max){
         if(!inp||!out) return;
-        const upd=()=> out.textContent = inp.value.length + ' / ' + max + (inp.value.length>max*0.9?' • hampir penuh':'');
+        const upd=()=> out.textContent = inp.value.length + ' / ' + max + (inp.value.length>max*0.9?' â€¢ hampir penuh':'');
         inp.addEventListener('input', upd); upd();
     }
     bind(judul, cj, 150);
@@ -137,9 +137,9 @@ document.addEventListener('DOMContentLoaded', function(){
             const sc=strength(pw.value);
             bar.className='pw-bar';
             if(pw.value.length===0){ if(lab) lab.textContent=''; return; }
-            if(sc<=1){ bar.classList.add('weak'); if(lab) lab.textContent=' • lemah'; lab.style.color='#ef4444'; }
-            else if(sc===2){ bar.classList.add('medium'); if(lab) lab.textContent=' • sedang'; lab.style.color='#f59e0b'; }
-            else { bar.classList.add('strong'); if(lab) lab.textContent=' • kuat'; lab.style.color='#16a34a'; }
+            if(sc<=1){ bar.classList.add('weak'); if(lab) lab.textContent=' â€¢ lemah'; lab.style.color='#ef4444'; }
+            else if(sc===2){ bar.classList.add('medium'); if(lab) lab.textContent=' â€¢ sedang'; lab.style.color='#f59e0b'; }
+            else { bar.classList.add('strong'); if(lab) lab.textContent=' â€¢ kuat'; lab.style.color='#16a34a'; }
         });
     }
     attach('password','pw-bar','pw-strength');
@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', function(){
     document.querySelectorAll('form').forEach(f=>{
         f.addEventListener('submit', ()=>{
             const btn=f.querySelector('button[type="submit"]');
-            if(btn){ btn.dataset.orig=btn.innerHTML; btn.disabled=true; btn.style.opacity='.7'; btn.innerHTML='Memproses…'; setTimeout(()=>{btn.disabled=false; btn.style.opacity=''; if(btn.dataset.orig) btn.innerHTML=btn.dataset.orig;}, 4000); }
+            if(btn){ btn.dataset.orig=btn.innerHTML; btn.disabled=true; btn.style.opacity='.7'; btn.innerHTML='Memprosesâ€¦'; setTimeout(()=>{btn.disabled=false; btn.style.opacity=''; if(btn.dataset.orig) btn.innerHTML=btn.dataset.orig;}, 4000); }
         });
     });
 });
@@ -178,7 +178,7 @@ function salinTeks(teks) {
 }
 
 // Popup konfirmasi modern (pengganti confirm() / alert() browser)
-// Muncul di kanan atas sebagai toast dengan 2 tombol — tidak memblok halaman.
+// Muncul di kanan atas sebagai toast dengan 2 tombol â€” tidak memblok halaman.
 function showConfirm(msg, opts) {
     opts = opts || {};
     const okLabel = opts.okLabel || 'Ya, lanjutkan';
@@ -243,7 +243,7 @@ document.addEventListener('submit', function (e) {
     });
 }, true);
 
-// Link pakai onclick="return confirm(...)" / href notifikasi?hapus_dibaca dll — ubah jadi toast juga
+// Link pakai onclick="return confirm(...)" / href notifikasi?hapus_dibaca dll â€” ubah jadi toast juga
 document.addEventListener('click', function (e) {
     const a = e.target.closest ? e.target.closest('a[onclick*="confirm("]') : null;
     if (!a) return;
@@ -285,10 +285,10 @@ document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') tutupSemuaDropdown();
 });
 
-// Tema terang / gelap. Disimpan di browser (localStorage 'sipena-theme'):
+// Tema terang / gelap. Disimpan di browser (localStorage 'sapa-theme'):
 // 'light' | 'dark' | 'auto' (auto = ikut pengaturan sistem perangkat).
 function temaAktif() {
-    try { return localStorage.getItem('sipena-theme') || 'auto'; }
+    try { return localStorage.getItem('sapa-theme') || 'auto'; }
     catch (e) { return 'auto'; }
 }
 function temaEfektif() {
@@ -302,7 +302,7 @@ function terapkanTema() {
 }
 function setTheme(mode) {
     if (['light', 'dark', 'auto'].indexOf(mode) === -1) mode = 'auto';
-    try { localStorage.setItem('sipena-theme', mode); } catch (e) {}
+    try { localStorage.setItem('sapa-theme', mode); } catch (e) {}
     terapkanTema();
     sinkronPilihanTema();
     sinkronBadge();
@@ -320,14 +320,14 @@ function sinkronPilihanTema() {
 // Preferensi: tampilkan/sembunyikan angka badge di ikon bell
 function sinkronBadge() {
     let tampil = true;
-    try { tampil = localStorage.getItem('sipena-show-badge') !== '0'; } catch (e) {}
+    try { tampil = localStorage.getItem('sapa-show-badge') !== '0'; } catch (e) {}
     const badge = document.getElementById('nav-notif-badge');
     if (badge) badge.style.display = tampil ? '' : 'none';
     const sw = document.getElementById('pref-badge');
     if (sw) sw.checked = tampil;
 }
 function toggleBadgePref(checkbox) {
-    try { localStorage.setItem('sipena-show-badge', checkbox.checked ? '1' : '0'); } catch (e) {}
+    try { localStorage.setItem('sapa-show-badge', checkbox.checked ? '1' : '0'); } catch (e) {}
     sinkronBadge();
 }
 document.addEventListener('DOMContentLoaded', function () {
@@ -345,17 +345,18 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-theme-opt]').forEach(function (el) {
         el.addEventListener('click', function () { setTheme(el.getAttribute('data-theme-opt')); });
     });
-    // Sinkron kartu visibilitas (fallback jika browser belum dukung :has)
-    function sinkronVisibilitas() {
-        document.querySelectorAll('.visibilitas-opts').forEach(function (wrap) {
+    // Sinkron kartu pilihan (fallback jika browser belum dukung :has)
+    function sinkronPilihan() {
+        document.querySelectorAll('.jenis-opts').forEach(function (wrap) {
             wrap.querySelectorAll('.vis-opt').forEach(function (label) {
                 const radio = label.querySelector('input[type="radio"]');
                 label.classList.toggle('active', !!(radio && radio.checked));
             });
         });
     }
-    document.querySelectorAll('.visibilitas-opts input[type="radio"]').forEach(function (r) {
-        r.addEventListener('change', sinkronVisibilitas);
+    document.querySelectorAll('.jenis-opts input[type="radio"]').forEach(function (r) {
+        r.addEventListener('change', sinkronPilihan);
     });
-    sinkronVisibilitas();
+    sinkronPilihan();
 });
+

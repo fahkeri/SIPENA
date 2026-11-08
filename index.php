@@ -14,22 +14,23 @@ require __DIR__ . '/includes/header.php';
 <section class="hero">
     <div class="hero-text">
         <span class="hero-tag"><?= icon('graduation-cap', 15) ?> Suara Siswa, Didengar Sekolah</span>
-        <h1>Sampaikan <span class="text-gradient">Kritik, Saran &amp; Pengaduan</span> untuk Sekolah yang Lebih Baik</h1>
+        <h1>Sampaikan <span class="text-gradient">Pengaduan, Kritik &amp; Saran</span> untuk Sekolah yang Lebih Baik</h1>
         <p>
-            SIPENA adalah sarana resmi SMKN Negeri 7 Batam. Setiap laporan mendapat <strong>nomor tiket</strong> untuk dilacak
-            sampai <strong>Selesai</strong> — transparan & aman.
+            <strong>SAPA</strong> adalah sarana resmi SMK Negeri 7 Batam. Pilih mau tampil dengan nama atau
+            <strong>anonim</strong> — setiap laporan tetap mendapat <strong>nomor tiket</strong> untuk dilacak
+            sampai <strong>Selesai</strong>.
         </p>
         <div class="trust-row hero-badges">
-            <span class="trust-badge"><?= icon('shield',14) ?> Privasi terjaga</span>
-            <span class="trust-badge"><?= icon('clock',14) ?> Respon ≤ 3 hari kerja</span>
+            <span class="trust-badge"><?= icon('shield',14) ?> Bisa anonim</span>
+            <span class="trust-badge"><?= icon('clock',14) ?> Divalidasi petugas</span>
             <span class="trust-badge"><?= icon('check-circle',14) ?> Dilacak via tiket</span>
         </div>
         <div class="hero-actions">
             <?php if (sudah_login()): ?>
                 <a href="<?= BASE_URL ?>/buat_laporan.php" class="btn btn-primary btn-lg"><?= icon('plus') ?> Buat Laporan</a>
-                <a href="<?= BASE_URL ?>/dashboard.php" class="btn btn-outline btn-lg"><?= icon('grid') ?> Dashboard</a>
+                <a href="<?= BASE_URL ?>/riwayat_publik.php" class="btn btn-outline btn-lg"><?= icon('eye') ?> Riwayat Laporan</a>
             <?php else: ?>
-                <a href="<?= BASE_URL ?>/register.php" class="btn btn-primary btn-lg"><?= icon('user-plus') ?> Daftar &amp; Lapor Sekarang</a>
+                <button type="button" class="btn btn-primary btn-lg" data-auth-open="login"><?= icon('send') ?> Buat Laporan Sekarang</button>
                 <a href="<?= BASE_URL ?>/lacak.php" class="btn btn-outline btn-lg"><?= icon('search') ?> Lacak Tiket</a>
             <?php endif; ?>
         </div>
@@ -53,33 +54,85 @@ require __DIR__ . '/includes/header.php';
                 <span class="stat-label">Kategori</span>
             </div>
         </div>
-        <p class="meta" style="margin-top:14px;text-align:center"></p>
     </div>
 </section>
 
 <section class="section">
-    <h2 class="section-title">Cara Kerja SIPENA</h2>
-    <p class="section-sub">Empat langkah mudah — dari lapor sampai selesai</p>
+    <h2 class="section-title">Kirim Langsung dari Beranda</h2>
+    <p class="section-sub">Isi dulu di sini — kalau belum login, kamu akan diminta masuk dan isian tetap tersimpan.</p>
+    <div class="card quick-report-card">
+        <form id="quickReportForm" class="form" data-logged-in="<?= sudah_login() ? '1' : '0' ?>">
+            <div class="form-group">
+                <label>Jenis laporan <span style="color:var(--danger)">*</span></label>
+                <div class="jenis-opts">
+                    <label class="vis-opt">
+                        <input type="radio" name="jenis" value="Pengaduan" checked>
+                        <span class="vis-ic"><?= icon('alert-triangle', 20) ?></span>
+                        <span><strong>Pengaduan</strong><small>Ada masalah/fasilitas yang perlu ditindak.</small></span>
+                    </label>
+                    <label class="vis-opt">
+                        <input type="radio" name="jenis" value="Kritik">
+                        <span class="vis-ic"><?= icon('message-circle', 20) ?></span>
+                        <span><strong>Kritik</strong><small>Masukan terhadap kebijakan atau pelayanan.</small></span>
+                    </label>
+                    <label class="vis-opt">
+                        <input type="radio" name="jenis" value="Saran">
+                        <span class="vis-ic"><?= icon('pen', 20) ?></span>
+                        <span><strong>Saran</strong><small>Ide perbaikan untuk sekolah yang lebih baik.</small></span>
+                    </label>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="q-kategori">Kategori <span style="color:var(--danger)">*</span></label>
+                    <select id="q-kategori" name="kategori_id" required>
+                        <option value="">— Pilih kategori —</option>
+                        <?php $kats = $koneksi->query("SELECT id, nama FROM kategori ORDER BY nama");
+                        while ($k = $kats->fetch_assoc()): ?>
+                            <option value="<?= (int)$k['id'] ?>"><?= e($k['nama']) ?></option>
+                        <?php endwhile; ?>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="q-judul">Judul <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="q-judul" name="judul" required maxlength="150" placeholder="Contoh: Keran wastafel kantin bocor">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="q-isi">Isi <span style="color:var(--danger)">*</span></label>
+                <textarea id="q-isi" name="isi" rows="4" required maxlength="3000" placeholder="Apa masalahnya? Di mana? Sejak kapan? Saran perbaikan?"></textarea>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                <button type="submit" class="btn btn-primary"><?= icon('arrow-right') ?> Lanjut Kirim Laporan</button>
+                <span class="meta"><?= sudah_login() ? 'Kamu sudah login — isian akan dibawa ke form lengkap.' : 'Belum login? Modal masuk akan muncul, isian tidak hilang.' ?></span>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="section">
+    <h2 class="section-title">Cara Kerja SAPA</h2>
+    <p class="section-sub">Alur jelas: laporan tidak langsung "selesai" tanpa diproses</p>
     <div class="steps">
         <div class="step-card">
             <div class="step-num">1</div>
-            <h3>Daftar / Login</h3>
-            <p>Gunakan NIS. 30 detik jadi akun.</p>
+            <h3>Lapor</h3>
+            <p>Pilih jenis: pengaduan, kritik, atau saran. Bisa anonim.</p>
         </div>
         <div class="step-card">
             <div class="step-num">2</div>
-            <h3>Isi Laporan</h3>
-            <p>Pilih kategori, tulis detail & lampirkan foto bila ada.</p>
+            <h3>Validasi</h3>
+            <p>Petugas Validasi mengecek kebenaran laporan. Jika tidak valid, ditolak + feedback.</p>
         </div>
         <div class="step-card">
             <div class="step-num">3</div>
-            <h3>Dapatkan Tiket</h3>
-            <p>Nomor tiket unik: <code>TKT-xxxx-xxxx</code>. Simpan & bagikan.</p>
+            <h3>Proses</h3>
+            <p>Petugas Proses menindaklanjuti &amp; mencatat alur prosesnya.</p>
         </div>
         <div class="step-card">
             <div class="step-num">4</div>
-            <h3>Pantau Status</h3>
-            <p>Menunggu → Diproses → Selesai. Cek via Lacak tanpa login.</p>
+            <h3>Selesai</h3>
+            <p>Admin mengonfirmasi hasil proses, lalu status selesai diterima pelapor.</p>
         </div>
     </div>
 </section>
@@ -106,9 +159,38 @@ require __DIR__ . '/includes/header.php';
 <section class="section">
     <div class="card cta-card">
         <h2>Siap menyuarakan perubahan?</h2>
-        <p>Laporanmu didengar & ditindaklanjuti. Mulai dari hal kecil — kebersihan, fasilitas, hingga ide untuk sekolah.</p>
-        <div class="success-actions" style="justify-content:center"><a href="<?= BASE_URL ?>/register.php" class="btn btn-primary btn-lg"><?= icon('send') ?> Kirim Laporan Pertama</a><a href="<?= BASE_URL ?>/faq.php" class="btn btn-outline">Pelajari FAQ</a></div>
+        <p>Laporanmu divalidasi, diproses, dan dikonfirmasi admin — bukan cuma "ditutup" tanpa tindak lanjut.</p>
+        <div class="success-actions" style="justify-content:center">
+            <?php if (sudah_login()): ?>
+                <a href="<?= BASE_URL ?>/buat_laporan.php" class="btn btn-primary btn-lg"><?= icon('send') ?> Kirim Laporan</a>
+            <?php else: ?>
+                <button type="button" class="btn btn-primary btn-lg" data-auth-open="login"><?= icon('send') ?> Kirim Laporan Pertama</button>
+            <?php endif; ?>
+            <a href="<?= BASE_URL ?>/riwayat_publik.php" class="btn btn-outline">Lihat Riwayat Laporan</a>
+        </div>
     </div>
 </section>
+
+<script>
+(function () {
+    var form = document.getElementById('quickReportForm');
+    if (!form) return;
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var data = {
+            jenis: (form.querySelector('input[name="jenis"]:checked') || {}).value || 'Pengaduan',
+            kategori_id: form.kategori_id.value,
+            judul: form.judul.value.trim(),
+            isi: form.isi.value.trim()
+        };
+        try { sessionStorage.setItem('sapa_draft', JSON.stringify(data)); } catch (err) {}
+        if (form.getAttribute('data-logged-in') === '1') {
+            window.location.href = window.SAPA_BASE + '/buat_laporan.php';
+        } else {
+            if (typeof window.openAuthModal === 'function') window.openAuthModal('login');
+        }
+    });
+})();
+</script>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

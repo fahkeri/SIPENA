@@ -147,12 +147,82 @@ function wajib_approved() {
     }
 }
 
+// ------------------------------------------------------------
+// Role bertingkat: siswa, petugas_validasi, petugas_proses, admin, superadmin
+// ------------------------------------------------------------
+function role_saat_ini() { return $_SESSION['role'] ?? 'siswa'; }
+function is_superadmin() { return role_saat_ini() === 'superadmin'; }
+function is_admin() { return in_array(role_saat_ini(), ['admin', 'superadmin'], true); }
+function is_validator() { return role_saat_ini() === 'petugas_validasi'; }
+function is_processor() { return role_saat_ini() === 'petugas_proses'; }
+function is_staff() { return in_array(role_saat_ini(), ['admin', 'superadmin', 'petugas_validasi', 'petugas_proses'], true); }
+
+function halaman_utama_role($role = null) {
+    $role = $role ?? role_saat_ini();
+    if ($role === 'superadmin' || $role === 'admin') return '/admin/index.php';
+    if ($role === 'petugas_validasi') return '/admin/validasi.php';
+    if ($role === 'petugas_proses') return '/admin/proses.php';
+    return '/dashboard.php';
+}
+
+function label_role($role) {
+    $map = [
+        'siswa'            => 'Siswa',
+        'petugas_validasi' => 'Petugas Validasi',
+        'petugas_proses'   => 'Petugas Proses',
+        'admin'            => 'Admin',
+        'superadmin'       => 'Superadmin',
+    ];
+    return $map[$role] ?? ucfirst((string)$role);
+}
+
 function wajib_admin() {
     wajib_login();
     wajib_approved();
     wajib_tidak_dibanned();
-    if (($_SESSION['role'] ?? '') !== 'admin') {
+    if (!is_admin()) {
+        header('Location: ' . BASE_URL . halaman_utama_role());
+        exit;
+    }
+}
+
+function wajib_superadmin() {
+    wajib_login();
+    wajib_approved();
+    wajib_tidak_dibanned();
+    if (!is_superadmin()) {
+        header('Location: ' . BASE_URL . halaman_utama_role());
+        exit;
+    }
+}
+
+// Semua staf yang boleh membuka detail laporan (admin, superadmin, kedua petugas)
+function wajib_staf_laporan() {
+    wajib_login();
+    wajib_approved();
+    wajib_tidak_dibanned();
+    if (!is_staff()) {
         header('Location: ' . BASE_URL . '/dashboard.php');
+        exit;
+    }
+}
+
+function wajib_validasi() {
+    wajib_login();
+    wajib_approved();
+    wajib_tidak_dibanned();
+    if (!in_array(role_saat_ini(), ['petugas_validasi', 'admin', 'superadmin'], true)) {
+        header('Location: ' . BASE_URL . halaman_utama_role());
+        exit;
+    }
+}
+
+function wajib_proses() {
+    wajib_login();
+    wajib_approved();
+    wajib_tidak_dibanned();
+    if (!in_array(role_saat_ini(), ['petugas_proses', 'admin', 'superadmin'], true)) {
+        header('Location: ' . BASE_URL . halaman_utama_role());
         exit;
     }
 }
@@ -174,26 +244,57 @@ function get_flash($tipe) {
 }
 
 // ------------------------------------------------------------
-// Helper badge status laporan
+// Helper badge status laporan (alur SAPA)
 // ------------------------------------------------------------
 function badge_status($status) {
     $class = [
-        'Menunggu' => 'badge-warning',
-        'Diproses' => 'badge-info',
-        'Selesai'  => 'badge-success',
+        'Menunggu Validasi'   => 'badge-warning',
+        'Diproses'            => 'badge-info',
+        'Menunggu Konfirmasi' => 'badge-secondary',
+        'Selesai'             => 'badge-success',
+        'Ditolak'             => 'badge-danger',
     ];
     $cls = $class[$status] ?? 'badge-secondary';
     return '<span class="badge ' . $cls . '">' . e($status) . '</span>';
 }
 
 // ------------------------------------------------------------
-// Helper badge visibilitas laporan (privat / publik)
+// Helper badge jenis laporan (Pengaduan / Kritik / Saran)
 // ------------------------------------------------------------
-function badge_visibilitas($v) {
-    $v = ($v === 'publik') ? 'publik' : 'privat';
-    $cls = ($v === 'publik') ? 'badge-success' : 'badge-secondary';
-    $label = ($v === 'publik') ? 'Publik' : 'Privat';
-    return '<span class="badge ' . $cls . '">' . $label . '</span>';
+function badge_jenis($jenis) {
+    $jenis = in_array($jenis, ['Pengaduan', 'Kritik', 'Saran'], true) ? $jenis : 'Pengaduan';
+    $class = [
+        'Pengaduan' => 'badge-danger',
+        'Kritik'    => 'badge-warning',
+        'Saran'     => 'badge-info',
+    ];
+    return '<span class="badge ' . $class[$jenis] . '">' . e($jenis) . '</span>';
+}
+
+// ------------------------------------------------------------
+// Helper badge anonim / nama tampil
+// ------------------------------------------------------------
+function badge_anonim($anonim) {
+    $anon = (int)$anonim === 1;
+    return '<span class="badge ' . ($anon ? 'badge-secondary' : 'badge-success') . '">'
+        . ($anon ? 'Anonim' : 'Nama Tampil') . '</span>';
+}
+
+// ------------------------------------------------------------
+// Progress status laporan (dipakai di halaman detail)
+// ------------------------------------------------------------
+function progress_status_html($status) {
+    if ($status === 'Ditolak') {
+        return '<div class="alert alert-error" style="margin-top:18px">'
+            . icon('alert-triangle') . ' Laporan ini ditolak oleh Petugas Validasi. Lihat alasan penolakan di bawah.</div>';
+    }
+    $urutan = ['Menunggu Validasi', 'Diproses', 'Menunggu Konfirmasi', 'Selesai'];
+    $aktif = array_search($status, $urutan, true);
+    $html = '<div class="progress-status">';
+    foreach ($urutan as $i => $s) {
+        $html .= '<div class="progress-step ' . ($i <= $aktif ? 'done' : '') . '"><span class="dot"></span><span>' . e($s) . '</span></div>';
+    }
+    return $html . '</div>';
 }
 
 // ------------------------------------------------------------
@@ -370,6 +471,99 @@ function tandai_notif_dibaca($koneksi, $user_id, $id = null) {
 function avatar_huruf($nama) {
     $nama = trim((string)$nama);
     return $nama === '' ? '?' : strtoupper(mb_substr($nama, 0, 1));
+}
+
+// ------------------------------------------------------------
+// Notifikasi massal per role
+// ------------------------------------------------------------
+function user_ids_by_role($koneksi, array $roles) {
+    $allowed = ['siswa', 'petugas_validasi', 'petugas_proses', 'admin', 'superadmin'];
+    $roles = array_values(array_intersect($roles, $allowed));
+    if (!$roles) return [];
+    $in = implode(',', array_map(fn($r) => "'" . $koneksi->real_escape_string($r) . "'", $roles));
+    $res = $koneksi->query("SELECT id FROM users WHERE role IN ($in) AND status_ban='aktif' AND status_akun='approved'");
+    $ids = [];
+    if ($res) while ($r = $res->fetch_assoc()) $ids[] = (int)$r['id'];
+    return $ids;
+}
+
+function kirim_notifikasi_role($koneksi, array $roles, $judul, $isi = '', $link = '') {
+    foreach (user_ids_by_role($koneksi, $roles) as $uid) {
+        kirim_notifikasi($koneksi, $uid, $judul, $isi, $link);
+    }
+}
+
+// ------------------------------------------------------------
+// Alur proses internal laporan (hanya admin/superadmin/petugas proses)
+// ------------------------------------------------------------
+function pastikan_tabel_alur($koneksi) {
+    $koneksi->query("CREATE TABLE IF NOT EXISTS alur_proses (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        laporan_id INT NOT NULL,
+        user_id INT NOT NULL,
+        tipe ENUM('validasi','penolakan','proses','ajukan_selesai','dikembalikan','selesai','catatan') NOT NULL DEFAULT 'catatan',
+        isi TEXT DEFAULT NULL,
+        foto VARCHAR(255) DEFAULT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY laporan_id (laporan_id),
+        KEY user_id (user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+
+function catat_alur($koneksi, $laporan_id, $user_id, $tipe, $isi = '', $foto = null) {
+    pastikan_tabel_alur($koneksi);
+    $stmt = $koneksi->prepare('INSERT INTO alur_proses (laporan_id, user_id, tipe, isi, foto) VALUES (?, ?, ?, ?, ?)');
+    $stmt->bind_param('iisss', $laporan_id, $user_id, $tipe, $isi, $foto);
+    $ok = $stmt->execute();
+    $stmt->close();
+    return $ok;
+}
+
+function ambil_alur($koneksi, $laporan_id) {
+    pastikan_tabel_alur($koneksi);
+    $stmt = $koneksi->prepare('SELECT a.*, u.nama, u.role FROM alur_proses a JOIN users u ON u.id=a.user_id WHERE a.laporan_id=? ORDER BY a.created_at ASC, a.id ASC');
+    $stmt->bind_param('i', $laporan_id);
+    $stmt->execute();
+    $res = $stmt->get_result();
+    $rows = [];
+    while ($r = $res->fetch_assoc()) $rows[] = $r;
+    $stmt->close();
+    return $rows;
+}
+
+// ------------------------------------------------------------
+// Upload foto bukti (dipakai buat_laporan & alur proses)
+// Return: [nama_file|null, error|null]
+// ------------------------------------------------------------
+function simpan_foto_bukti(array $file, $prefix = 'bukti') {
+    if (empty($file['name'])) return [null, null];
+    $maks = 5 * 1024 * 1024;
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        if ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE) {
+            return [null, 'Foto terlalu besar (melebihi limit server 5 MB). Kompres dulu atau pilih foto lain.'];
+        }
+        return [null, 'Gagal mengunggah foto (kode error ' . (int)$file['error'] . ').'];
+    }
+    if ($file['size'] > $maks) {
+        return [null, 'Ukuran foto maksimal 5 MB. Foto kamu ' . round($file['size'] / 1024 / 1024, 1) . ' MB — kompres dulu.'];
+    }
+    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+        return [null, 'Foto harus berformat JPG, JPEG, PNG, atau WEBP.'];
+    }
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime = $finfo ? finfo_file($finfo, $file['tmp_name']) : mime_content_type($file['tmp_name']);
+    if ($finfo) finfo_close($finfo);
+    if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true) || getimagesize($file['tmp_name']) === false) {
+        return [null, 'File bukan gambar yang valid. Upload foto JPG/PNG/WebP asli.'];
+    }
+    $nama = $prefix . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+    $dir = __DIR__ . '/../uploads';
+    if (!is_dir($dir)) mkdir($dir, 0755, true);
+    if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $nama)) {
+        return [null, 'Gagal menyimpan foto ke server.'];
+    }
+    return [$nama, null];
 }
 
 // ------------------------------------------------------------

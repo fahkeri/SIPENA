@@ -4,12 +4,21 @@ require __DIR__ . '/config/koneksi.php';
 // Akun yang masih ada cookie banned: tendang dulu biar tidak masuk dashboard
 tendang_jika_dibanned();
 if (sudah_login()) {
-    $tujuan = ($_SESSION['role'] === 'admin') ? '/admin/index.php' : '/dashboard.php';
-    header('Location: ' . BASE_URL . $tujuan);
+    header('Location: ' . BASE_URL . halaman_utama_role());
     exit;
 }
 
 $error = '';
+$is_modal = !empty($_POST['_modal']);
+
+// Tujuan setelah login: hanya path internal (cegah open redirect)
+function tujuan_aman($next) {
+    $next = trim((string)$next);
+    if ($next === '' || $next[0] !== '/' || str_starts_with($next, '//')) return '';
+    if (!preg_match('#^/[A-Za-z0-9_\-./?=&%#]*$#', $next)) return '';
+    return $next;
+}
+$next = tujuan_aman($_POST['next'] ?? $_GET['next'] ?? '');
 
 // === Bot check (tanpa lib luar): math captcha + honeypot + min time ===
 function siapkan_botcheck_login() {
@@ -86,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 set_flash('success', 'Selamat datang, ' . $user['nama'] . '!');
-                $tujuan = ($user['role'] === 'admin') ? '/admin/index.php' : '/dashboard.php';
+                $tujuan = $next !== '' ? $next : halaman_utama_role($user['role']);
                 header('Location: ' . BASE_URL . $tujuan);
                 exit;
             }
@@ -105,6 +114,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Error di modal: kembali ke landing + buka modal login otomatis
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error !== '' && $is_modal) {
+    set_flash('error', $error);
+    header('Location: ' . BASE_URL . '/index.php?auth=login');
+    exit;
+}
+
 $PAGE_TITLE = 'Login';
 require __DIR__ . '/includes/header.php';
 ?>
@@ -120,7 +136,7 @@ require __DIR__ . '/includes/header.php';
             <div class="auth-card">
                 <div class="auth-header">
                     <span class="auth-icon"><?= icon('lock', 24) ?></span>
-                    <h1>Masuk ke SIPENA</h1>
+                    <h1>Masuk ke SAPA</h1>
                     <p>Login dengan NIS dan password untuk melanjutkan.</p>
                 </div>
 

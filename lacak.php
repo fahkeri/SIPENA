@@ -41,14 +41,21 @@ require __DIR__.'/includes/header.php';
         <div class="card"><div class="alert alert-error"><?= icon('alert-triangle') ?> Format tiket salah. Harus seperti <code>TKT-260924-5832</code> (TKT-tanggal-4 angka).</div></div>
     <?php elseif($hasil): ?>
         <div class="card track-result">
-            <div class="detail-header"><span class="chip"><?= e($hasil['kategori']) ?></span><?= badge_status($hasil['status']) ?></div>
+            <div class="detail-header">
+                <span class="chip"><?= e($hasil['kategori']) ?></span>
+                <?= badge_jenis($hasil['jenis']) ?>
+                <?= badge_status($hasil['status']) ?>
+                <?= badge_anonim($hasil['anonim']) ?>
+            </div>
             <h2><?= e($hasil['judul']) ?></h2>
             <p class="meta">Tiket <code class="ticket-inline"><?= e($hasil['no_tiket']) ?></code> · Dikirim <?= date('d M Y, H:i',strtotime($hasil['created_at'])) ?> · <?= e(waktu_lalu($hasil['created_at'])) ?></p>
-            <div class="progress-status">
-                <?php $urutan=['Menunggu','Diproses','Selesai']; $aktif=array_search($hasil['status'],$urutan,true); foreach($urutan as $i=>$s): ?>
-                    <div class="progress-step <?= $i<=$aktif?'done':'' ?>"><span class="dot"></span><span><?= e($s) ?></span></div>
-                <?php endforeach; ?>
-            </div>
+            <?php if ($hasil['status'] === 'Ditolak' && !empty($hasil['alasan_tolak'])): ?>
+                <div class="alert alert-error" style="margin-top:12px">
+                    <?= icon('alert-triangle') ?>
+                    <strong>Laporan ditolak.</strong><br><?= nl2br(e($hasil['alasan_tolak'])) ?>
+                </div>
+            <?php endif; ?>
+            <?= progress_status_html($hasil['status']) ?>
             <div style="background:var(--bg);border-radius:12px;padding:14px;margin-top:16px;font-size:.92rem"><?= nl2br(e(mb_strimwidth($hasil['isi'],0,300,'…'))) ?></div>
             <?php
             $stmt=$koneksi->prepare("SELECT isi, created_at FROM tanggapan WHERE laporan_id=? ORDER BY created_at DESC LIMIT 1");

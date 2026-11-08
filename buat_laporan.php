@@ -4,8 +4,8 @@ wajib_login();
 wajib_approved();
 wajib_tidak_dibanned();
 
-if ($_SESSION['role'] === 'admin') {
-    header('Location: ' . BASE_URL . '/admin/index.php');
+if (is_staff()) {
+    header('Location: ' . BASE_URL . halaman_utama_role());
     exit;
 }
 
@@ -14,6 +14,9 @@ $tiket_baru = null;
 
 $kategori_list = $koneksi->query("SELECT id, nama FROM kategori ORDER BY nama");
 $kat_pilih = $_POST['kategori_id'] ?? $_GET['kategori'] ?? '';
+$jenis_pilih = $_POST['jenis'] ?? 'Pengaduan';
+if (!in_array($jenis_pilih, ['Pengaduan', 'Kritik', 'Saran'], true)) $jenis_pilih = 'Pengaduan';
+$anonim_pilih = !empty($_POST['anonim']);
 
 // Rate limit: max 5 laporan per jam per user (anti spam)
 function cek_rate_limit($koneksi, $uid) {
@@ -28,11 +31,13 @@ function cek_rate_limit($koneksi, $uid) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check_or_die();
     $kategori_id = (int)($_POST['kategori_id'] ?? 0);
+    $jenis       = $_POST['jenis'] ?? 'Pengaduan';
     $judul       = trim($_POST['judul'] ?? '');
     $isi         = trim($_POST['isi'] ?? '');
-    $visibilitas = $_POST['visibilitas'] ?? 'privat';
-    if (!in_array($visibilitas, ['privat', 'publik'], true)) $visibilitas = 'privat';
+    $anonim      = !empty($_POST['anonim']) ? 1 : 0;
     $nama_foto   = null;
+
+    if (!in_array($jenis, ['Pengaduan', 'Kritik', 'Saran'], true)) $jenis = 'Pengaduan';
 
     // Validasi lebih ketat
     if ($kategori_id <= 0) {
@@ -60,65 +65,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // Proses upload foto bukti (opsional) — hardened (limit 5 MB)
+    // Upload foto bukti (opsional) — pakai helper bersama
     if ($error === '' && !empty($_FILES['foto']['name'])) {
-        $file = $_FILES['foto'];
-        $maks = 5 * 1024 * 1024; // 5 MB — cukup untuk foto HP, tetap aman untuk server
-        if ($file['error'] !== UPLOAD_ERR_OK) {
-            // Pesan ramah untuk error karena php.ini
-            if ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE) {
-                $error = 'Foto terlalu besar (melebihi limit server 5 MB). Kompres dulu atau pilih foto lain.';
-            } else {
-                $error = 'Gagal mengunggah foto (kode error ' . (int)$file['error'] . ').';
-            }
-        } elseif ($file['size'] > $maks) {
-            $error = 'Ukuran foto maksimal 5 MB. Foto kamu ' . round($file['size']/1024/1024,1) . ' MB — kompres dulu sebelum upload.';
-        } else {
-            // Validasi ekstensi
-            $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-            $allow_ext = ['jpg','jpeg','png','webp'];
-            if (!in_array($ext, $allow_ext, true)) {
-                $error = 'Foto harus berformat JPG, JPEG, PNG, atau WEBP.';
-            } else {
-                // Validasi MIME asli + pastikan itu gambar beneran
-                $finfo = finfo_open(FILEINFO_MIME_TYPE);
-                $mime = $finfo ? finfo_file($finfo, $file['tmp_name']) : mime_content_type($file['tmp_name']);
-                if ($finfo) finfo_close($finfo);
-                $allow_mime = ['image/jpeg','image/png','image/webp'];
-                if (!in_array($mime, $allow_mime, true) || getimagesize($file['tmp_name']) === false) {
-                    $error = 'File bukan gambar yang valid. Upload foto JPG/PNG/WebP asli.';
-                } else {
-                    $nama_foto = 'bukti_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
-                    $dir = __DIR__ . '/uploads';
-                    if (!is_dir($dir)) mkdir($dir, 0755, true);
-                    $tujuan = $dir . '/' . $nama_foto;
-                    if (!move_uploaded_file($file['tmp_name'], $tujuan)) {
-                        $error = 'Gagal menyimpan foto ke server.';
-                        $nama_foto = null;
-                    }
-                }
-            }
-        }
+        [$nama_foto, $err_foto] = simpan_foto_bukti($_FILES['foto'], 'bukti');
+        if ($err_foto) $error = $err_foto;
     }
 
     if ($error === '') {
         $no_tiket = generate_no_tiket($koneksi);
         $uid      = (int)$_SESSION['user_id'];
-        $stmt = $koneksi->prepare('INSERT INTO laporan (no_tiket, user_id, kategori_id, judul, isi, foto, visibilitas) VALUES (?, ?, ?, ?, ?, ?, ?)');
-        $stmt->bind_param('siissss', $no_tiket, $uid, $kategori_id, $judul, $isi, $nama_foto, $visibilitas);
+        $stmt = $koneksi->prepare('INSERT INTO laporan (no_tiket, user_id, kategori_id, jenis, judul, isi, foto, anonim) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        $stmt->bind_param('siissssi', $no_tiket, $uid, $kategori_id, $jenis, $judul, $isi, $nama_foto, $anonim);
         if ($stmt->execute()) {
             $lap_id = $koneksi->insert_id;
             $stmt->close();
-            // Beri tahu semua admin lewat bell notifikasi
-            $adm = $koneksi->query("SELECT id FROM users WHERE role = 'admin'");
-            if ($adm) {
-                while ($a = $adm->fetch_assoc()) {
-                    kirim_notifikasi($koneksi, (int)$a['id'],
-                        'Laporan baru: ' . $no_tiket,
-                        mb_strimwidth($judul, 0, 90, '…'),
-                        BASE_URL . '/admin/detail.php?id=' . $lap_id);
-                }
-            }
+            // Petugas validasi + admin memantau laporan baru
+            kirim_notifikasi_role($koneksi, ['petugas_validasi', 'admin', 'superadmin'],
+                'Laporan baru: ' . $no_tiket,
+                $jenis . ' — ' . mb_strimwidth($judul, 0, 80, '…'),
+                BASE_URL . '/admin/detail.php?id=' . $lap_id);
             set_flash('success', 'Laporan berhasil terkirim! Tiket: ' . $no_tiket);
             header('Location: ' . BASE_URL . '/buat_laporan.php?tiket=' . urlencode($no_tiket));
             exit;
@@ -128,15 +93,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Gagal menyimpan laporan. Coba lagi.';
         $stmt->close();
     } else {
-        // Jika validasi gagal tapi foto sudah ter-upload ke tmp? tidak perlu, belum dipindah
-        // Jika foto sudah dipindah tapi error validasi setelahnya? sudah ditangani di atas
         if ($nama_foto && is_file(__DIR__ . '/uploads/' . $nama_foto)) unlink(__DIR__ . '/uploads/' . $nama_foto);
     }
 }
 
 if (isset($_GET['tiket'])) {
     $tiket_baru = trim($_GET['tiket']);
-    // Validasi tiket ada milik user
     $cek = $koneksi->prepare("SELECT id FROM laporan WHERE no_tiket = ? AND user_id = ?");
     $uid = (int)$_SESSION['user_id'];
     $cek->bind_param('si', $tiket_baru, $uid);
@@ -159,16 +121,15 @@ require __DIR__ . '/includes/header.php';
         <button class="btn btn-outline btn-sm" onclick="salinTiket()" style="margin-bottom:18px"><?= icon('file-text',14) ?> Salin Tiket</button>
         <div class="success-actions">
             <a href="<?= BASE_URL ?>/lacak.php?tiket=<?= urlencode($tiket_baru) ?>" class="btn btn-primary"><?= icon('search') ?> Lacak Sekarang</a>
-            <a href="<?= BASE_URL ?>/detail_laporan.php?id=<?= (int)($koneksi->query("SELECT id FROM laporan WHERE no_tiket='".$koneksi->real_escape_string($tiket_baru)."'")->fetch_assoc()['id'] ?? 0) ?>" class="btn btn-outline">Lihat Detail</a>
             <a href="<?= BASE_URL ?>/buat_laporan.php" class="btn btn-outline">Buat Laporan Lain</a>
         </div>
-        <p class="meta" style="margin-top:16px">Tip: screenshot halaman ini sebagai cadangan.</p>
+        <p class="meta" style="margin-top:16px">Laporan masuk ke antrean <strong>Petugas Validasi</strong> dulu, lalu diproses petugas. Kamu akan dapat notifikasi di setiap tahap.</p>
     </div>
 <?php else: ?>
     <div class="page-head">
         <div>
             <h1>Buat Laporan</h1>
-            <p>Lengkapi form di kiri — panduan ada di kanan.</p>
+            <p>Pilih jenisnya, lengkapi detail, lalu tentukan mau tampil nama atau anonim.</p>
         </div>
     </div>
 
@@ -180,6 +141,28 @@ require __DIR__ . '/includes/header.php';
 
             <form method="POST" enctype="multipart/form-data" class="form" id="form-laporan">
                 <?= csrf_field() ?>
+
+                <div class="form-group">
+                    <label>Jenis laporan <span style="color:var(--danger)">*</span></label>
+                    <div class="jenis-opts">
+                        <label class="vis-opt">
+                            <input type="radio" name="jenis" value="Pengaduan" <?= $jenis_pilih === 'Pengaduan' ? 'checked' : '' ?>>
+                            <span class="vis-ic"><?= icon('alert-triangle', 20) ?></span>
+                            <span><strong>Pengaduan</strong><small>Masalah/fasilitas yang perlu ditindak.</small></span>
+                        </label>
+                        <label class="vis-opt">
+                            <input type="radio" name="jenis" value="Kritik" <?= $jenis_pilih === 'Kritik' ? 'checked' : '' ?>>
+                            <span class="vis-ic"><?= icon('message-circle', 20) ?></span>
+                            <span><strong>Kritik</strong><small>Masukan terhadap kebijakan/pelayanan.</small></span>
+                        </label>
+                        <label class="vis-opt">
+                            <input type="radio" name="jenis" value="Saran" <?= $jenis_pilih === 'Saran' ? 'checked' : '' ?>>
+                            <span class="vis-ic"><?= icon('pen', 20) ?></span>
+                            <span><strong>Saran</strong><small>Ide perbaikan untuk sekolah.</small></span>
+                        </label>
+                    </div>
+                </div>
+
                 <div class="form-group">
                     <label for="kategori_id">Kategori <span style="color:var(--danger)">*</span></label>
                     <select id="kategori_id" name="kategori_id" required>
@@ -205,19 +188,13 @@ require __DIR__ . '/includes/header.php';
                 </div>
 
                 <div class="form-group">
-                    <label>Siapa yang boleh lihat laporan ini? <span style="color:var(--danger)">*</span></label>
-                    <div class="visibilitas-opts">
-                        <label class="vis-opt">
-                            <input type="radio" name="visibilitas" value="privat" <?= ($visibilitas ?? 'privat') === 'privat' ? 'checked' : '' ?>>
-                            <span class="vis-ic"><?= icon('lock', 20) ?></span>
-                            <span><strong>Privat</strong><small>Hanya kamu &amp; admin. Tidak tampil di daftar publik.</small></span>
-                        </label>
-                        <label class="vis-opt">
-                            <input type="radio" name="visibilitas" value="publik" <?= ($visibilitas ?? '') === 'publik' ? 'checked' : '' ?>>
-                            <span class="vis-ic"><?= icon('eye', 20) ?></span>
-                            <span><strong>Publik</strong><small>Tampil di Riwayat Publik (nama disamarkan).</small></span>
-                        </label>
-                    </div>
+                    <label>Identitas pelapor <span style="color:var(--danger)">*</span></label>
+                    <label class="vis-opt">
+                        <input type="checkbox" name="anonim" value="1" <?= $anonim_pilih ? 'checked' : '' ?>>
+                        <span class="vis-ic"><?= icon('eye-off', 20) ?></span>
+                        <span><strong>Kirim sebagai anonim</strong><small>Nama kamu tidak ditampilkan di Riwayat Laporan. Admin tetap bisa melihat identitas untuk verifikasi.</small></span>
+                    </label>
+                    <small class="meta">Kalau tidak dicentang, nama kamu tampil di Riwayat Laporan.</small>
                 </div>
 
                 <div class="form-group" style="margin-bottom:18px">
@@ -247,8 +224,8 @@ require __DIR__ . '/includes/header.php';
             <div class="guide-card">
                 <h3><?= icon('help-circle',18) ?> Cara menulis laporan yang bagus</h3>
                 <ol class="guide-steps">
-                    <li><span class="guide-num">1</span><span><strong>Pilih kategori yang pas</strong><br>Supaya langsung ke penanggung jawab.</span></li>
-                    <li><span class="guide-num">2</span><span><strong>Judul jelas & spesifik</strong><br>Contoh: “AC XII RPL 1 mati” lebih baik dari “AC rusak”.</span></li>
+                    <li><span class="guide-num">1</span><span><strong>Pilih jenis &amp; kategori yang pas</strong><br>Supaya langsung ke petugas yang tepat.</span></li>
+                    <li><span class="guide-num">2</span><span><strong>Judul jelas &amp; spesifik</strong><br>Contoh: “AC XII RPL 1 mati” lebih baik dari “AC rusak”.</span></li>
                     <li><span class="guide-num">3</span><span><strong>Isi: lokasi + kronologi</strong><br>Di mana, sejak kapan, dampaknya apa.</span></li>
                     <li><span class="guide-num">4</span><span><strong>Lampirkan foto jika ada</strong><br>Bikin verifikasi 2× lebih cepat.</span></li>
                 </ol>
@@ -257,7 +234,7 @@ require __DIR__ . '/includes/header.php';
             <div class="guide-card">
                 <h3><?= icon('check-circle',18) ?> Tips biar cepat ditanggapi</h3>
                 <ul class="guide-tips">
-                    <li><?= icon('check-circle',16) ?><span>Gunakan bahasa sopan & faktual, hindari emosi.</span></li>
+                    <li><?= icon('check-circle',16) ?><span>Gunakan bahasa sopan &amp; faktual, hindari emosi.</span></li>
                     <li><?= icon('check-circle',16) ?><span>Satu laporan = satu masalah, jangan campur.</span></li>
                     <li><?= icon('check-circle',16) ?><span>Sertakan saran perbaikan kalau ada ide.</span></li>
                 </ul>
@@ -266,12 +243,40 @@ require __DIR__ . '/includes/header.php';
             <div class="privasi-card">
                 <?= icon('shield',20) ?>
                 <div>
-                    <strong>Privasi terjaga</strong>
-                    <p>Laporan <strong>privat</strong> hanya terlihat oleh kamu &amp; admin. Pilih <strong>publik</strong> jika ingin tampil di Riwayat Publik — nama pelapor selalu disamarkan.</p>
+                    <strong>Bisa anonim</strong>
+                    <p>Semua laporan tampil di <strong>Riwayat Laporan</strong>, tapi nama kamu hanya ditampilkan kalau kamu tidak memilih anonim. Admin tetap melihat identitas untuk verifikasi.</p>
                 </div>
             </div>
         </div>
     </div>
 <?php endif; ?>
+
+<script>
+(function () {
+    // Bawa isian dari form cepat di landing page
+    try {
+        var raw = sessionStorage.getItem('sapa_draft');
+        if (!raw) return;
+        sessionStorage.removeItem('sapa_draft');
+        var d = JSON.parse(raw);
+        if (d.jenis) {
+            var j = document.querySelector('input[name="jenis"][value="' + d.jenis + '"]');
+            if (j) j.checked = true;
+        }
+        if (d.kategori_id) {
+            var k = document.getElementById('kategori_id');
+            if (k) k.value = d.kategori_id;
+        }
+        if (d.judul) {
+            var ju = document.getElementById('judul');
+            if (ju) ju.value = d.judul;
+        }
+        if (d.isi) {
+            var is = document.getElementById('isi');
+            if (is) is.value = d.isi;
+        }
+    } catch (e) {}
+})();
+</script>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>

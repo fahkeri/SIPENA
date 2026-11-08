@@ -6,7 +6,9 @@ wajib_tidak_dibanned();
 
 $uid = (int)$_SESSION['user_id'];
 $filter = $_GET['status'] ?? '';
-$daftar_status = ['Menunggu', 'Diproses', 'Selesai'];
+$filter_jenis = $_GET['jenis'] ?? '';
+$daftar_status = ['Menunggu Validasi', 'Diproses', 'Menunggu Konfirmasi', 'Selesai', 'Ditolak'];
+$daftar_jenis  = ['Pengaduan', 'Kritik', 'Saran'];
 
 // Pagination + search
 $page = max(1, (int)($_GET['page'] ?? 1));
@@ -18,6 +20,7 @@ $offset = ($page - 1) * $per_page;
 $count_sql = "SELECT COUNT(*) AS n FROM laporan l WHERE l.user_id = ?";
 $count_params = [$uid]; $count_types = 'i';
 if (in_array($filter, $daftar_status, true)) { $count_sql .= " AND l.status = ?"; $count_params[] = $filter; $count_types .= 's'; }
+if (in_array($filter_jenis, $daftar_jenis, true)) { $count_sql .= " AND l.jenis = ?"; $count_params[] = $filter_jenis; $count_types .= 's'; }
 if ($q !== '') { $count_sql .= " AND (l.judul LIKE ? OR l.no_tiket LIKE ?)"; $count_params[] = "%$q%"; $count_params[] = "%$q%"; $count_types .= 'ss'; }
 $stmt = $koneksi->prepare($count_sql);
 $stmt->bind_param($count_types, ...$count_params);
@@ -35,6 +38,11 @@ $types  = 'i';
 if (in_array($filter, $daftar_status, true)) {
     $sql .= " AND l.status = ?";
     $params[] = $filter;
+    $types .= 's';
+}
+if (in_array($filter_jenis, $daftar_jenis, true)) {
+    $sql .= " AND l.jenis = ?";
+    $params[] = $filter_jenis;
     $types .= 's';
 }
 if ($q !== '') {
@@ -62,7 +70,7 @@ require __DIR__ . '/includes/header.php';
 
 <div class="page-head">
     <div>
-        <h1>Riwayat Laporan</h1>
+        <h1>Riwayat Laporan Saya</h1>
         <p><?= (int)$total_rows ?> laporan ditemukan · Halaman <?= $page ?>/<?= $total_pages ?></p>
     </div>
     <a href="<?= BASE_URL ?>/buat_laporan.php" class="btn btn-primary"><?= icon('plus') ?> Buat Laporan</a>
@@ -71,24 +79,32 @@ require __DIR__ . '/includes/header.php';
 <div class="card">
     <div class="card-head wrap">
         <div class="filter-tabs">
-            <a href="?<?= http_build_query(array_merge($_GET, ['status'=>'','page'=>1])) ?>" class="tab <?= $filter === '' ? 'active' : '' ?>">Semua</a>
+            <a href="?<?= http_build_query(array_merge($_GET, ['status'=>'','jenis'=>'','page'=>1])) ?>" class="tab <?= $filter === '' && $filter_jenis === '' ? 'active' : '' ?>">Semua</a>
             <?php foreach ($daftar_status as $s): ?>
                 <a href="?<?= http_build_query(array_merge($_GET, ['status'=>$s,'page'=>1])) ?>" class="tab <?= $filter === $s ? 'active' : '' ?>"><?= e($s) ?></a>
             <?php endforeach; ?>
         </div>
         <form method="GET" class="search-form">
             <?php if ($filter): ?><input type="hidden" name="status" value="<?= e($filter) ?>"><?php endif; ?>
+            <?php if ($filter_jenis): ?><input type="hidden" name="jenis" value="<?= e($filter_jenis) ?>"><?php endif; ?>
             <input type="text" name="q" placeholder="Cari judul / tiket..." value="<?= e($q) ?>">
             <button type="submit" class="btn btn-sm btn-primary"><?= icon('search',15) ?> Cari</button>
-            <?php if ($q !== ''): ?><a href="?<?= http_build_query(array_filter(['status'=>$filter])) ?>" class="btn btn-sm btn-outline">Reset</a><?php endif; ?>
+            <?php if ($q !== ''): ?><a href="?<?= http_build_query(array_filter(['status'=>$filter,'jenis'=>$filter_jenis])) ?>" class="btn btn-sm btn-outline">Reset</a><?php endif; ?>
         </form>
+    </div>
+
+    <div class="filter-tabs" style="margin:0 0 14px">
+        <a href="?<?= http_build_query(array_merge($_GET, ['jenis'=>'','page'=>1])) ?>" class="tab <?= $filter_jenis === '' ? 'active' : '' ?>">Semua Jenis</a>
+        <?php foreach ($daftar_jenis as $j): ?>
+            <a href="?<?= http_build_query(array_merge($_GET, ['jenis'=>$j,'page'=>1])) ?>" class="tab <?= $filter_jenis === $j ? 'active' : '' ?>"><?= e($j) ?></a>
+        <?php endforeach; ?>
     </div>
 
     <?php if ($riwayat->num_rows === 0): ?>
         <div class="empty-state">
             <span><?= icon('inbox',44) ?></span>
             <p>Tidak ada laporan yang cocok. Coba ubah filter atau kata kunci.</p>
-            <?php if ($q!==''||$filter!==''): ?><a href="?" class="btn btn-outline btn-sm">Tampilkan semua</a><?php endif; ?>
+            <?php if ($q!==''||$filter!==''||$filter_jenis!==''): ?><a href="?" class="btn btn-outline btn-sm">Tampilkan semua</a><?php endif; ?>
         </div>
     <?php else: ?>
         <div class="table-wrap">
@@ -97,6 +113,7 @@ require __DIR__ . '/includes/header.php';
                     <tr>
                         <th>No. Tiket</th>
                         <th>Judul</th>
+                        <th>Jenis</th>
                         <th>Kategori</th>
                         <th>Tanggal</th>
                         <th>Status</th>
@@ -108,9 +125,10 @@ require __DIR__ . '/includes/header.php';
                     <tr>
                         <td><code><?= e($row['no_tiket']) ?></code><br><small class="meta"><?= e(waktu_lalu($row['created_at'])) ?></small></td>
                         <td><strong><?= e(mb_strimwidth($row['judul'],0,42,'…')) ?></strong></td>
+                        <td><?= badge_jenis($row['jenis']) ?></td>
                         <td><span class="chip" style="font-size:.78rem"><?= e($row['kategori']) ?></span></td>
                         <td><?= date('d M Y', strtotime($row['created_at'])) ?></td>
-                        <td><?= badge_status($row['status']) ?><br><?= badge_visibilitas($row['visibilitas'] ?? 'privat') ?></td>
+                        <td><?= badge_status($row['status']) ?><br><?= badge_anonim($row['anonim']) ?></td>
                         <td><a class="btn btn-sm btn-outline" href="<?= BASE_URL ?>/detail_laporan.php?id=<?= (int)$row['id'] ?>">Detail</a></td>
                     </tr>
                     <?php endwhile; ?>

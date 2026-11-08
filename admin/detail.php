@@ -1,157 +1,451 @@
 <?php
 require __DIR__ . '/../config/koneksi.php';
-wajib_admin();
+wajib_staf_laporan();
 
 $id = (int)($_GET['id'] ?? 0);
 $error = '';
 
 $stmt = $koneksi->prepare("SELECT l.*, k.nama AS kategori, u.nama AS pelapor, u.nis, u.email FROM laporan l JOIN kategori k ON k.id=l.kategori_id JOIN users u ON u.id=l.user_id WHERE l.id=?");
-$stmt->bind_param('i',$id); $stmt->execute(); $laporan=$stmt->get_result()->fetch_assoc(); $stmt->close();
-if(!$laporan){ set_flash('error','Laporan tidak ditemukan.'); header('Location: '.BASE_URL.'/admin/index.php'); exit; }
+$stmt->bind_param('i', $id);
+$stmt->execute();
+$laporan = $stmt->get_result()->fetch_assoc();
+$stmt->close();
 
-// Hapus laporan dari halaman detail
-if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['_hapus_laporan_detail'])){
-    csrf_check_or_die();
-    $foto = $laporan['foto'] ?? null;
-    if (!empty($foto)) { $f = __DIR__ . '/../uploads/' . basename($foto); if (is_file($f)) @unlink($f); }
-    $del = $koneksi->prepare('DELETE FROM laporan WHERE id=?');
-    $del->bind_param('i',$id); $del->execute(); $del->close();
-    $koneksi->query("DELETE FROM notifikasi WHERE link LIKE '%id=" . $id . "%' OR link LIKE '%" . $id . "'");
-    set_flash('success','Laporan ' . $laporan['no_tiket'] . ' berhasil dihapus.');
-    header('Location: '.BASE_URL.'/admin/index.php'); exit;
+if (!$laporan) {
+    set_flash('error', 'Laporan tidak ditemukan.');
+    header('Location: ' . BASE_URL . halaman_utama_role());
+    exit;
 }
 
-// Ubah kategori saja (tanpa tanggapan)
-if($_SERVER['REQUEST_METHOD']==='POST' && isset($_POST['_ubah_kategori'])){
-    csrf_check_or_die();
-    $kat_baru = (int)($_POST['kategori_id'] ?? 0);
-    $cek = $koneksi->prepare('SELECT id FROM kategori WHERE id=?');
-    $cek->bind_param('i',$kat_baru); $cek->execute();
-    if($cek->get_result()->num_rows===0){ set_flash('error','Kategori tidak valid.'); }
-    else {
-        $u=$koneksi->prepare('UPDATE laporan SET kategori_id=? WHERE id=?');
-        $u->bind_param('ii',$kat_baru,$id); $u->execute(); $u->close();
-        set_flash('success','Kategori laporan diperbarui.');
-    }
-    $cek->close();
-    header('Location: '.BASE_URL.'/admin/detail.php?id='.$id); exit;
-}
+$role           = role_saat_ini();
+$boleh_validasi = in_array($role, ['petugas_validasi', 'admin', 'superadmin'], true);
+$boleh_proses   = in_array($role, ['petugas_proses', 'admin', 'superadmin'], true);
+$boleh_final    = is_admin();
+$lihat_internal = in_array($role, ['admin', 'superadmin', 'petugas_proses'], true);
 
-if($_SERVER['REQUEST_METHOD']==='POST'){
+// Identitas pelapor: admin/superadmin/validator melihat identitas asli untuk verifikasi
+$boleh_lihat_identitas = in_array($role, ['admin', 'superadmin', 'petugas_validasi'], true);
+$nama_tampil = ((int)$laporan['anonim'] === 1 && !$boleh_lihat_identitas) ? 'Anonim' : $laporan['pelapor'];
+
+$kembali_url = BASE_URL . halaman_utama_role();
+
+// ============================================================
+// Aksi POST
+// ============================================================
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check_or_die();
-    $isi = trim($_POST['isi'] ?? '');
-    $status = $_POST['status'] ?? $laporan['status'];
-    $kategori_id_post = isset($_POST['kategori_id']) ? (int)$_POST['kategori_id'] : (int)$laporan['kategori_id'];
-    if($isi==='') $error='Isi tanggapan wajib diisi (minimal 10 karakter).';
-    elseif(mb_strlen($isi)<10) $error='Tanggapan terlalu pendek, minimal 10 karakter.';
-    elseif(mb_strlen($isi)>2000) $error='Tanggapan maksimal 2000 karakter.';
-    else {
-        $admin_id=(int)$_SESSION['user_id'];
-        $stmt=$koneksi->prepare('INSERT INTO tanggapan (laporan_id, admin_id, isi) VALUES (?,?,?)');
-        $stmt->bind_param('iis',$id,$admin_id,$isi); $stmt->execute(); $stmt->close();
-        if(in_array($status,['Menunggu','Diproses','Selesai'],true)){
-            $stmt=$koneksi->prepare('UPDATE laporan SET status=? WHERE id=?');
-            $stmt->bind_param('si',$status,$id); $stmt->execute(); $stmt->close();
+    $aksi = $_POST['_aksi'] ?? '';
+
+    // ---------- Hapus laporan (admin/superadmin) ----------
+    if ($aksi === 'hapus') {
+        if (!$boleh_final) {
+            set_flash('error', 'Hanya admin/superadmin yang boleh menghapus laporan.');
+            header('Location: ' . BASE_URL . '/admin/detail.php?id=' . $id); exit;
         }
-        // Jika kategori ikut diubah dari form tanggapan
-        if($kategori_id_post !== (int)$laporan['kategori_id']){
-            $cek2=$koneksi->prepare('SELECT id FROM kategori WHERE id=?');
-            $cek2->bind_param('i',$kategori_id_post); $cek2->execute();
-            if($cek2->get_result()->num_rows>0){
-                $uk=$koneksi->prepare('UPDATE laporan SET kategori_id=? WHERE id=?');
-                $uk->bind_param('ii',$kategori_id_post,$id); $uk->execute(); $uk->close();
+        if (!empty($laporan['foto'])) {
+            $f = __DIR__ . '/../uploads/' . basename($laporan['foto']);
+            if (is_file($f)) @unlink($f);
+        }
+        // Hapus foto alur proses
+        $alur = ambil_alur($koneksi, $id);
+        foreach ($alur as $a) {
+            if (!empty($a['foto'])) {
+                $f = __DIR__ . '/../uploads/' . basename($a['foto']);
+                if (is_file($f)) @unlink($f);
             }
-            $cek2->close();
         }
-        // Beri tahu pelapor lewat bell notifikasi
-        kirim_notifikasi($koneksi, (int)$laporan['user_id'],
-            'Tanggapan baru: ' . $laporan['no_tiket'],
-            'Status: ' . $status . ' — ' . mb_strimwidth($isi, 0, 80, '…'),
-            BASE_URL . '/detail_laporan.php?id=' . $id);
-        set_flash('success','Tanggapan berhasil dikirim & status diperbarui.');
-        header('Location: '.BASE_URL.'/admin/detail.php?id='.$id); exit;
+        $del = $koneksi->prepare('DELETE FROM laporan WHERE id=?');
+        $del->bind_param('i', $id); $del->execute(); $del->close();
+        $koneksi->query("DELETE FROM notifikasi WHERE link LIKE '%id=" . $id . "%' OR link LIKE '%" . $id . "'");
+        set_flash('success', 'Laporan ' . $laporan['no_tiket'] . ' berhasil dihapus.');
+        header('Location: ' . BASE_URL . '/admin/index.php'); exit;
+    }
+
+    // ---------- Validasi (Menunggu Validasi -> Diproses) ----------
+    if ($aksi === 'validasi') {
+        if (!$boleh_validasi || $laporan['status'] !== 'Menunggu Validasi') {
+            set_flash('error', 'Laporan ini tidak bisa divalidasi (status atau role tidak sesuai).');
+        } else {
+            $catatan = trim($_POST['catatan_validasi'] ?? '');
+            $catatan = mb_substr($catatan, 0, 500);
+            $up = $koneksi->prepare("UPDATE laporan SET status='Diproses', alasan_tolak=NULL WHERE id=?");
+            $up->bind_param('i', $id); $up->execute(); $up->close();
+            catat_alur($koneksi, $id, (int)$_SESSION['user_id'], 'validasi',
+                $catatan !== '' ? $catatan : 'Laporan divalidasi dan diteruskan ke Petugas Proses.');
+            kirim_notifikasi($koneksi, (int)$laporan['user_id'],
+                'Laporan divalidasi: ' . $laporan['no_tiket'],
+                'Laporan kamu lolos validasi dan sedang diproses petugas.',
+                BASE_URL . '/detail_laporan.php?id=' . $id);
+            kirim_notifikasi_role($koneksi, ['petugas_proses', 'admin', 'superadmin'],
+                'Laporan siap diproses: ' . $laporan['no_tiket'],
+                mb_strimwidth($laporan['judul'], 0, 80, '…'),
+                BASE_URL . '/admin/detail.php?id=' . $id);
+            set_flash('success', 'Laporan divalidasi dan diteruskan ke Petugas Proses.');
+        }
+        header('Location: ' . BASE_URL . '/admin/detail.php?id=' . $id); exit;
+    }
+
+    // ---------- Tolak (Menunggu Validasi -> Ditolak) ----------
+    if ($aksi === 'tolak') {
+        $alasan = trim($_POST['alasan_tolak'] ?? '');
+        if (!$boleh_validasi || $laporan['status'] !== 'Menunggu Validasi') {
+            set_flash('error', 'Laporan ini tidak bisa ditolak (status atau role tidak sesuai).');
+        } elseif (mb_strlen($alasan) < 10) {
+            set_flash('error', 'Alasan penolakan minimal 10 karakter agar pelapor paham.');
+        } else {
+            $alasan = mb_substr($alasan, 0, 1000);
+            $up = $koneksi->prepare("UPDATE laporan SET status='Ditolak', alasan_tolak=? WHERE id=?");
+            $up->bind_param('si', $alasan, $id); $up->execute(); $up->close();
+            catat_alur($koneksi, $id, (int)$_SESSION['user_id'], 'penolakan', $alasan);
+            kirim_notifikasi($koneksi, (int)$laporan['user_id'],
+                'Laporan ditolak: ' . $laporan['no_tiket'],
+                'Alasan: ' . mb_strimwidth($alasan, 0, 100, '…'),
+                BASE_URL . '/detail_laporan.php?id=' . $id);
+            set_flash('success', 'Laporan ditolak dan alasan sudah dikirim ke pelapor.');
+        }
+        header('Location: ' . BASE_URL . '/admin/detail.php?id=' . $id); exit;
+    }
+
+    // ---------- Tambah alur proses (foto + caption) ----------
+    if ($aksi === 'alur') {
+        $isi_alur = trim($_POST['isi_alur'] ?? '');
+        if (!$boleh_proses || $laporan['status'] !== 'Diproses') {
+            set_flash('error', 'Alur proses hanya bisa ditambahkan saat status Diproses.');
+        } elseif (mb_strlen($isi_alur) < 5) {
+            set_flash('error', 'Catatan proses minimal 5 karakter.');
+        } elseif (mb_strlen($isi_alur) > 2000) {
+            set_flash('error', 'Catatan proses maksimal 2000 karakter.');
+        } else {
+            [$foto_alur, $err_foto] = simpan_foto_bukti($_FILES['foto_alur'] ?? [], 'alur');
+            if ($err_foto) {
+                set_flash('error', $err_foto);
+            } else {
+                catat_alur($koneksi, $id, (int)$_SESSION['user_id'], 'proses', $isi_alur, $foto_alur);
+                set_flash('success', 'Catatan proses ditambahkan.');
+            }
+        }
+        header('Location: ' . BASE_URL . '/admin/detail.php?id=' . $id); exit;
+    }
+
+    // ---------- Ajukan selesai (Diproses -> Menunggu Konfirmasi) ----------
+    if ($aksi === 'ajukan_selesai') {
+        if (!$boleh_proses || $laporan['status'] !== 'Diproses') {
+            set_flash('error', 'Pengajuan selesai hanya bisa saat status Diproses.');
+        } else {
+            $catatan = trim($_POST['catatan_selesai'] ?? '');
+            $catatan = mb_substr($catatan, 0, 1000);
+            $up = $koneksi->prepare("UPDATE laporan SET status='Menunggu Konfirmasi' WHERE id=?");
+            $up->bind_param('i', $id); $up->execute(); $up->close();
+            catat_alur($koneksi, $id, (int)$_SESSION['user_id'], 'ajukan_selesai',
+                $catatan !== '' ? $catatan : 'Petugas proses mengajukan laporan untuk dikonfirmasi selesai.');
+            kirim_notifikasi_role($koneksi, ['admin', 'superadmin'],
+                'Menunggu konfirmasi: ' . $laporan['no_tiket'],
+                'Petugas proses mengajukan laporan ini selesai.',
+                BASE_URL . '/admin/detail.php?id=' . $id);
+            kirim_notifikasi($koneksi, (int)$laporan['user_id'],
+                'Laporan menunggu konfirmasi admin: ' . $laporan['no_tiket'],
+                'Proses selesai — admin sedang mengonfirmasi hasilnya.',
+                BASE_URL . '/detail_laporan.php?id=' . $id);
+            set_flash('success', 'Laporan diajukan selesai — menunggu konfirmasi admin.');
+        }
+        header('Location: ' . BASE_URL . '/admin/detail.php?id=' . $id); exit;
+    }
+
+    // ---------- Finalisasi (Menunggu Konfirmasi -> Selesai) ----------
+    if ($aksi === 'finalisasi') {
+        if (!$boleh_final || $laporan['status'] !== 'Menunggu Konfirmasi') {
+            set_flash('error', 'Finalisasi hanya bisa dilakukan admin saat status Menunggu Konfirmasi.');
+        } else {
+            $catatan = trim($_POST['catatan_final'] ?? '');
+            $catatan = mb_substr($catatan, 0, 1000);
+            $up = $koneksi->prepare("UPDATE laporan SET status='Selesai' WHERE id=?");
+            $up->bind_param('i', $id); $up->execute(); $up->close();
+            catat_alur($koneksi, $id, (int)$_SESSION['user_id'], 'selesai',
+                $catatan !== '' ? $catatan : 'Laporan dikonfirmasi selesai oleh admin.');
+            kirim_notifikasi($koneksi, (int)$laporan['user_id'],
+                'Laporan selesai: ' . $laporan['no_tiket'],
+                'Laporan kamu sudah dikonfirmasi selesai. Terima kasih!',
+                BASE_URL . '/detail_laporan.php?id=' . $id);
+            set_flash('success', 'Laporan dikonfirmasi selesai.');
+        }
+        header('Location: ' . BASE_URL . '/admin/detail.php?id=' . $id); exit;
+    }
+
+    // ---------- Kembalikan ke proses (Menunggu Konfirmasi -> Diproses) ----------
+    if ($aksi === 'kembalikan') {
+        $alasan = trim($_POST['alasan_kembali'] ?? '');
+        if (!$boleh_final || $laporan['status'] !== 'Menunggu Konfirmasi') {
+            set_flash('error', 'Pengembalian hanya bisa dilakukan admin saat status Menunggu Konfirmasi.');
+        } elseif (mb_strlen($alasan) < 10) {
+            set_flash('error', 'Alasan pengembalian minimal 10 karakter.');
+        } else {
+            $alasan = mb_substr($alasan, 0, 1000);
+            $up = $koneksi->prepare("UPDATE laporan SET status='Diproses' WHERE id=?");
+            $up->bind_param('i', $id); $up->execute(); $up->close();
+            catat_alur($koneksi, $id, (int)$_SESSION['user_id'], 'dikembalikan', $alasan);
+            kirim_notifikasi_role($koneksi, ['petugas_proses'],
+                'Laporan dikembalikan: ' . $laporan['no_tiket'],
+                'Alasan: ' . mb_strimwidth($alasan, 0, 100, '…'),
+                BASE_URL . '/admin/detail.php?id=' . $id);
+            set_flash('success', 'Laporan dikembalikan ke Petugas Proses.');
+        }
+        header('Location: ' . BASE_URL . '/admin/detail.php?id=' . $id); exit;
+    }
+
+    // ---------- Tanggapan untuk pelapor ----------
+    if ($aksi === 'tanggapan') {
+        $isi = trim($_POST['isi'] ?? '');
+        if ($isi === '') $error = 'Isi tanggapan wajib diisi (minimal 10 karakter).';
+        elseif (mb_strlen($isi) < 10) $error = 'Tanggapan terlalu pendek, minimal 10 karakter.';
+        elseif (mb_strlen($isi) > 2000) $error = 'Tanggapan maksimal 2000 karakter.';
+        else {
+            $stmt = $koneksi->prepare('INSERT INTO tanggapan (laporan_id, admin_id, isi) VALUES (?,?,?)');
+            $stmt->bind_param('iis', $id, (int)$_SESSION['user_id'], $isi);
+            $stmt->execute(); $stmt->close();
+            kirim_notifikasi($koneksi, (int)$laporan['user_id'],
+                'Tanggapan baru: ' . $laporan['no_tiket'],
+                mb_strimwidth($isi, 0, 80, '…'),
+                BASE_URL . '/detail_laporan.php?id=' . $id);
+            set_flash('success', 'Tanggapan berhasil dikirim ke pelapor.');
+            header('Location: ' . BASE_URL . '/admin/detail.php?id=' . $id); exit;
+        }
+    }
+
+    if ($error !== '') {
+        // biarkan render halaman dengan pesan error
     }
 }
-$stmt=$koneksi->prepare("SELECT t.*, u.nama AS nama_admin FROM tanggapan t JOIN users u ON u.id=t.admin_id WHERE t.laporan_id=? ORDER BY t.created_at ASC");
-$stmt->bind_param('i',$id); $stmt->execute(); $tanggapan=$stmt->get_result();
 
-$PAGE_TITLE='Tanggapi Laporan';
-$ACTIVE_MENU='admin';
-require __DIR__.'/../includes/header.php';
+$stmt = $koneksi->prepare("SELECT t.*, u.nama AS nama_admin, u.role AS role_admin FROM tanggapan t JOIN users u ON u.id=t.admin_id WHERE t.laporan_id=? ORDER BY t.created_at ASC");
+$stmt->bind_param('i', $id);
+$stmt->execute();
+$tanggapan = $stmt->get_result();
+
+$alur_list = $lihat_internal ? ambil_alur($koneksi, $id) : [];
+
+$PAGE_TITLE = 'Detail Laporan ' . $laporan['no_tiket'];
+$ACTIVE_MENU = is_admin() ? 'admin' : (is_validator() ? 'validasi' : 'proses');
+require __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="page-head">
     <div>
-        <h1>Tanggapi Laporan</h1>
+        <h1><?= icon('file-text', 26) ?> Detail Laporan</h1>
         <p>Tiket: <code class="ticket-inline"><?= e($laporan['no_tiket']) ?></code> · <?= e(waktu_lalu($laporan['created_at'])) ?></p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a href="<?= BASE_URL ?>/admin/index.php" class="btn btn-outline"><?= icon('arrow-left',16) ?> Kembali ke Panel</a>
-        <form method="POST" onsubmit="return confirm('Hapus laporan <?= e(addslashes($laporan['no_tiket'])) ?> beserta foto & tanggapan? Tidak bisa dikembalikan.')">
-            <?= csrf_field() ?><input type="hidden" name="_hapus_laporan_detail" value="1">
-            <button type="submit" class="btn btn-danger"><?= icon('trash',16) ?> Hapus Laporan</button>
-        </form>
+        <a href="<?= $kembali_url ?>" class="btn btn-outline"><?= icon('arrow-left', 16) ?> Kembali</a>
+        <?php if ($boleh_final): ?>
+            <form method="POST" onsubmit="return confirm('Hapus laporan <?= e(addslashes($laporan['no_tiket'])) ?> beserta foto & tanggapan? Tidak bisa dikembalikan.')">
+                <?= csrf_field() ?>
+                <input type="hidden" name="_aksi" value="hapus">
+                <button type="submit" class="btn btn-danger"><?= icon('trash', 16) ?> Hapus Laporan</button>
+            </form>
+        <?php endif; ?>
     </div>
 </div>
 
-<?php if($error): ?><div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div><?php endif; ?>
+<?php if ($error): ?><div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div><?php endif; ?>
 
 <div class="detail-grid">
     <div class="card">
-        <div class="detail-header"><span class="chip"><?= e($laporan['kategori']) ?></span><?= badge_status($laporan['status']) ?></div>
-        <form method="POST" class="inline-form" style="margin:10px 0 14px;gap:8px;flex-wrap:wrap;align-items:center">
-            <?= csrf_field() ?><input type="hidden" name="_ubah_kategori" value="1">
-            <span class="meta" style="font-weight:700">Kategori:</span>
-            <select name="kategori_id" style="padding:7px 10px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);font:inherit;font-size:.88rem;max-width:220px">
-                <?php $cats=$koneksi->query("SELECT id,nama FROM kategori ORDER BY nama"); while($c=$cats->fetch_assoc()): ?>
-                    <option value="<?= (int)$c['id'] ?>" <?= (int)$c['id']===(int)$laporan['kategori_id']?'selected':'' ?>><?= e($c['nama']) ?></option>
-                <?php endwhile; ?>
-            </select>
-            <button class="btn btn-sm btn-outline"><?= icon('sliders',14) ?> Simpan Kategori</button>
-        </form>
+        <div class="detail-header">
+            <span class="chip"><?= e($laporan['kategori']) ?></span>
+            <?= badge_jenis($laporan['jenis']) ?>
+            <?= badge_status($laporan['status']) ?>
+            <?= badge_anonim($laporan['anonim']) ?>
+        </div>
+
         <h2><?= e($laporan['judul']) ?></h2>
-        <p class="meta">Pelapor: <strong><?= e($laporan['pelapor']) ?></strong> (<?= e($laporan['nis']) ?>) · <?= e($laporan['email']) ?><br>Dikirim <?= date('d M Y, H:i',strtotime($laporan['created_at'])) ?> · <?= e(waktu_lalu($laporan['created_at'])) ?></p>
+        <p class="meta">
+            Pelapor: <strong><?= e($nama_tampil) ?></strong>
+            <?php if ($boleh_lihat_identitas): ?>
+                (<?= e($laporan['nis']) ?>) · <?= e($laporan['email']) ?>
+                <?php if ((int)$laporan['anonim'] === 1): ?>
+                    <br><span class="badge badge-warning"><?= icon('eye-off', 11) ?> Anonim di publik — identitas asli hanya untuk verifikasi petugas</span>
+                <?php endif; ?>
+            <?php endif; ?>
+            <br>Dikirim <?= date('d M Y, H:i', strtotime($laporan['created_at'])) ?> · <?= e(waktu_lalu($laporan['created_at'])) ?>
+        </p>
+
         <div class="detail-body"><?= nl2br(e($laporan['isi'])) ?></div>
-        <?php if($laporan['foto']): ?>
-            <p class="meta"><strong>Foto bukti:</strong></p>
+
+        <?php if ($laporan['foto']): ?>
+            <p class="meta"><strong>Foto bukti:</strong> <a href="<?= BASE_URL ?>/uploads/<?= e($laporan['foto']) ?>" target="_blank" class="link">Buka ukuran penuh</a></p>
             <a href="<?= BASE_URL ?>/uploads/<?= e($laporan['foto']) ?>" target="_blank"><img src="<?= BASE_URL ?>/uploads/<?= e($laporan['foto']) ?>" alt="Foto bukti" class="foto-bukti" loading="lazy"></a>
         <?php endif; ?>
-        <div class="progress-status" style="margin-top:18px">
-            <?php $urutan=['Menunggu','Diproses','Selesai']; $aktif=array_search($laporan['status'],$urutan,true); foreach($urutan as $i=>$s): ?>
-                <div class="progress-step <?= $i<=$aktif?'done':'' ?>"><span class="dot"></span><span><?= e($s) ?></span></div>
-            <?php endforeach; ?>
-        </div>
+
+        <?php if ($laporan['status'] === 'Ditolak' && !empty($laporan['alasan_tolak'])): ?>
+            <div class="alert alert-error" style="margin-top:16px">
+                <?= icon('alert-triangle') ?>
+                <strong>Alasan penolakan:</strong><br><?= nl2br(e($laporan['alasan_tolak'])) ?>
+            </div>
+        <?php endif; ?>
+
+        <?= progress_status_html($laporan['status']) ?>
+
+        <?php if ($lihat_internal): ?>
+            <div class="timeline-wrap" style="margin-top:26px">
+                <h2 style="font-size:1.05rem;margin-bottom:14px"><?= icon('shield', 18) ?> Alur Proses Internal <span class="badge badge-secondary"><?= count($alur_list) ?></span></h2>
+                <?php if (!$alur_list): ?>
+                    <p class="meta">Belum ada catatan alur proses.</p>
+                <?php else: ?>
+                    <div class="timeline">
+                        <?php
+                        $map_tipe = [
+                            'validasi'       => ['check-circle', 'Validasi', 'timeline-validasi'],
+                            'penolakan'      => ['x', 'Penolakan', 'timeline-tolak'],
+                            'proses'         => ['tool', 'Proses', 'timeline-proses'],
+                            'ajukan_selesai' => ['send', 'Ajukan Selesai', 'timeline-ajukan'],
+                            'dikembalikan'   => ['refresh-cw', 'Dikembalikan', 'timeline-kembali'],
+                            'selesai'        => ['check-circle', 'Selesai', 'timeline-selesai'],
+                            'catatan'        => ['pen', 'Catatan', 'timeline-catatan'],
+                        ];
+                        foreach ($alur_list as $a):
+                            $m = $map_tipe[$a['tipe']] ?? ['pen', ucfirst($a['tipe']), 'timeline-catatan'];
+                        ?>
+                            <div class="timeline-item">
+                                <span class="timeline-dot <?= $m[2] ?>"><?= icon($m[0], 15) ?></span>
+                                <div class="timeline-body">
+                                    <div class="timeline-head">
+                                        <strong><?= e($a['nama']) ?></strong>
+                                        <span class="badge badge-info"><?= e(label_role($a['role'])) ?></span>
+                                        <span class="badge badge-secondary"><?= e($m[1]) ?></span>
+                                        <small class="meta"><?= date('d M Y, H:i', strtotime($a['created_at'])) ?></small>
+                                    </div>
+                                    <?php if (!empty($a['isi'])): ?><p><?= nl2br(e($a['isi'])) ?></p><?php endif; ?>
+                                    <?php if (!empty($a['foto'])): ?>
+                                        <a href="<?= BASE_URL ?>/uploads/<?= e($a['foto']) ?>" target="_blank"><img src="<?= BASE_URL ?>/uploads/<?= e($a['foto']) ?>" alt="Foto proses" class="timeline-foto" loading="lazy"></a>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
     </div>
 
     <div>
-        <div class="card">
-            <h2><?= icon('message-circle',20) ?> Riwayat Tanggapan (<?= $tanggapan->num_rows ?>)</h2>
-            <?php if($tanggapan->num_rows===0): ?><p class="meta">Belum ada tanggapan. Jadilah yang pertama menanggapi.</p>
-            <?php else: ?><div class="chat-list"><?php while($t=$tanggapan->fetch_assoc()): ?><div class="chat-item"><div class="chat-head"><strong><?= e($t['nama_admin']) ?></strong> <span class="badge badge-info">Admin</span></div><p><?= nl2br(e($t['isi'])) ?></p><small class="meta"><?= date('d M Y, H:i',strtotime($t['created_at'])) ?> · <?= e(waktu_lalu($t['created_at'])) ?></small></div><?php endwhile; ?></div><?php endif; ?>
-        </div>
+        <?php if ($laporan['status'] === 'Menunggu Validasi' && $boleh_validasi): ?>
+            <div class="card">
+                <h2><?= icon('check-circle', 20) ?> Validasi Laporan</h2>
+                <p class="meta">Cek kebenaran laporan. Valid = lanjut ke Petugas Proses. Tidak valid = tolak + beri alasan.</p>
+                <form method="POST" class="form" style="margin-bottom:16px"
+                      onsubmit="return confirm('Validasi laporan ini dan teruskan ke Petugas Proses?')">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="_aksi" value="validasi">
+                    <div class="form-group">
+                        <label for="catatan_validasi">Catatan validasi <small>(opsional)</small></label>
+                        <textarea id="catatan_validasi" name="catatan_validasi" rows="2" maxlength="500" placeholder="Mis: sudah dicek ke lokasi, sesuai fakta."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block"><?= icon('check-circle') ?> Validasi &amp; Teruskan</button>
+                </form>
+                <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+                <form method="POST" class="form"
+                      onsubmit="return confirm('Tolak laporan ini? Alasan akan dikirim ke pelapor.')">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="_aksi" value="tolak">
+                    <div class="form-group">
+                        <label for="alasan_tolak">Alasan penolakan <span style="color:var(--danger)">*</span></label>
+                        <textarea id="alasan_tolak" name="alasan_tolak" rows="3" required minlength="10" maxlength="1000" placeholder="Jelaskan kenapa laporan tidak valid, mis: bukan kewenangan sekolah / informasi tidak jelas."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger btn-block"><?= icon('x') ?> Tolak Laporan</button>
+                </form>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($laporan['status'] === 'Diproses' && $boleh_proses): ?>
+            <div class="card">
+                <h2><?= icon('tool', 20) ?> Tambah Alur Proses</h2>
+                <p class="meta">Catatan ini internal — hanya admin, superadmin, dan petugas proses yang melihat.</p>
+                <form method="POST" class="form" enctype="multipart/form-data">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="_aksi" value="alur">
+                    <div class="form-group">
+                        <label for="isi_alur">Catatan proses <span style="color:var(--danger)">*</span></label>
+                        <textarea id="isi_alur" name="isi_alur" rows="4" required minlength="5" maxlength="2000" placeholder="Contoh: Sudah menghubungi wali kelas, jadwal perbaikan Senin."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="foto_alur">Foto bukti proses <small>(opsional, maks. 5 MB)</small></label>
+                        <input type="file" id="foto_alur" name="foto_alur" accept="image/jpeg,image/png,image/webp">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block"><?= icon('plus') ?> Simpan Catatan</button>
+                </form>
+                <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+                <form method="POST" class="form"
+                      onsubmit="return confirm('Ajukan laporan ini selesai? Admin akan mengonfirmasi.')">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="_aksi" value="ajukan_selesai">
+                    <div class="form-group">
+                        <label for="catatan_selesai">Catatan pengajuan <small>(opsional)</small></label>
+                        <textarea id="catatan_selesai" name="catatan_selesai" rows="2" maxlength="1000" placeholder="Ringkasan hasil proses untuk admin."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-outline btn-block"><?= icon('send') ?> Ajukan Selesai</button>
+                </form>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($laporan['status'] === 'Menunggu Konfirmasi' && $boleh_final): ?>
+            <div class="card">
+                <h2><?= icon('shield', 20) ?> Konfirmasi Akhir</h2>
+                <p class="meta">Petugas proses sudah mengajukan selesai. Cek alur proses sebelum memutuskan.</p>
+                <form method="POST" class="form" style="margin-bottom:16px"
+                      onsubmit="return confirm('Konfirmasi laporan ini selesai?')">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="_aksi" value="finalisasi">
+                    <div class="form-group">
+                        <label for="catatan_final">Catatan final <small>(opsional)</small></label>
+                        <textarea id="catatan_final" name="catatan_final" rows="2" maxlength="1000" placeholder="Mis: perbaikan sudah dicek dan berfungsi."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block"><?= icon('check-circle') ?> Konfirmasi Selesai</button>
+                </form>
+                <hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+                <form method="POST" class="form"
+                      onsubmit="return confirm('Kembalikan laporan ini ke Petugas Proses?')">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="_aksi" value="kembalikan">
+                    <div class="form-group">
+                        <label for="alasan_kembali">Alasan dikembalikan <span style="color:var(--danger)">*</span></label>
+                        <textarea id="alasan_kembali" name="alasan_kembali" rows="3" required minlength="10" maxlength="1000" placeholder="Jelaskan apa yang masih kurang."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger btn-block"><?= icon('refresh-cw') ?> Kembalikan ke Proses</button>
+                </form>
+            </div>
+        <?php endif; ?>
+
+        <?php if (in_array($laporan['status'], ['Selesai', 'Ditolak'], true)): ?>
+            <div class="card">
+                <h2><?= icon('check-circle', 20) ?> Laporan Sudah Final</h2>
+                <p class="meta">Status: <strong><?= e($laporan['status']) ?></strong>. Tidak ada aksi alur lagi — tanggapan tetap bisa dikirim ke pelapor.</p>
+            </div>
+        <?php endif; ?>
 
         <div class="card">
-            <h2><?= icon('pen',20) ?> Kirim Tanggapan</h2>
-            <form method="POST" class="form">
+            <h2><?= icon('message-circle', 20) ?> Tanggapan Sekolah (<?= $tanggapan->num_rows ?>)</h2>
+            <?php if ($tanggapan->num_rows === 0): ?>
+                <p class="meta">Belum ada tanggapan untuk pelapor.</p>
+            <?php else: ?>
+                <div class="chat-list">
+                    <?php while ($t = $tanggapan->fetch_assoc()): ?>
+                        <div class="chat-item">
+                            <div class="chat-head">
+                                <strong><?= e($t['nama_admin']) ?></strong>
+                                <span class="badge badge-info"><?= e(label_role($t['role_admin'])) ?></span>
+                            </div>
+                            <p><?= nl2br(e($t['isi'])) ?></p>
+                            <small class="meta"><?= date('d M Y, H:i', strtotime($t['created_at'])) ?> · <?= e(waktu_lalu($t['created_at'])) ?></small>
+                        </div>
+                    <?php endwhile; ?>
+                </div>
+            <?php endif; ?>
+
+            <form method="POST" class="form" style="margin-top:16px">
                 <?= csrf_field() ?>
+                <input type="hidden" name="_aksi" value="tanggapan">
                 <div class="form-group">
-                    <label for="isi">Isi Tanggapan <small id="c-tanggapan" class="meta">0 / 2000</small></label>
-                    <textarea id="isi" name="isi" rows="5" required maxlength="2000" placeholder="Tulis tindak lanjut atau penjelasan untuk pelapor..."></textarea>
-                </div>
-                <div class="form-group">
-                    <label for="kategori_id_tanggapan">Koreksi Kategori (opsional)</label>
-                    <select id="kategori_id_tanggapan" name="kategori_id">
-                        <?php $cats2=$koneksi->query("SELECT id,nama FROM kategori ORDER BY nama"); while($c2=$cats2->fetch_assoc()): ?>
-                            <option value="<?= (int)$c2['id'] ?>" <?= (int)$c2['id']===(int)$laporan['kategori_id']?'selected':'' ?>><?= e($c2['nama']) ?></option>
-                        <?php endwhile; ?>
-                    </select>
-                    <small class="meta">Ubah jika kategori awal salah — ikut tersimpan saat kirim tanggapan.</small>
-                </div>
-                <div class="form-group">
-                    <label for="status">Ubah Status Laporan</label>
-                    <select id="status" name="status">
-                        <?php foreach(['Menunggu','Diproses','Selesai'] as $s): ?><option value="<?= $s ?>" <?= $laporan['status']===$s?'selected':'' ?>><?= $s ?></option><?php endforeach; ?>
-                    </select>
+                    <label for="isi">Kirim tanggapan ke pelapor <small id="c-tanggapan" class="meta">0 / 2000</small></label>
+                    <textarea id="isi" name="isi" rows="4" required minlength="10" maxlength="2000" placeholder="Tulis tindak lanjut atau penjelasan untuk pelapor..."></textarea>
                 </div>
                 <button type="submit" class="btn btn-primary"><?= icon('send') ?> Kirim Tanggapan</button>
             </form>
@@ -159,4 +453,4 @@ require __DIR__.'/../includes/header.php';
     </div>
 </div>
 
-<?php require __DIR__.'/../includes/footer.php'; ?>
+<?php require __DIR__ . '/../includes/footer.php'; ?>

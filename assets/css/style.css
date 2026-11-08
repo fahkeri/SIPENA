@@ -1,5 +1,5 @@
 /* ============================================================
-   SIPENA — Sistem Pengaduan & Aspirasi SMKN 7 Batam
+   SAPA - Sistem Aspirasi & Pengaduan Sekolah SMKN 7 Batam
    Tema: kuning-hitam-putih (menyesuaikan logo SKAJU)
    ============================================================ */
 
@@ -1436,8 +1436,8 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
 .theme-opt .theme-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
 .theme-opt.active .theme-ic { background: var(--primary); color: #111111; border-color: var(--primary); }
 
-/* Pilihan visibilitas laporan (privat / publik) */
-.visibilitas-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* Pilihan jenis laporan (Pengaduan / Kritik / Saran) */
+.jenis-opts { display: grid; gap: 12px; }
 .vis-opt { border: 2px solid var(--line); background: var(--card); border-radius: 14px; padding: 14px; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; color: var(--ink); transition: border-color .15s, background .15s; }
 .vis-opt:hover { border-color: var(--primary); }
 .vis-opt:has(input:checked), .vis-opt.active { border-color: var(--primary-dark); background: var(--primary-soft); }
@@ -1446,8 +1446,6 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
 .vis-opt:has(input:checked) .vis-ic, .vis-opt.active .vis-ic { background: var(--primary); color: #111111; border-color: var(--primary); }
 .vis-opt strong { display: block; font-size: .92rem; }
 .vis-opt small { color: var(--muted); font-size: .78rem; line-height: 1.4; display: block; margin-top: 2px; }
-@media (max-width: 600px) { .visibilitas-opts { grid-template-columns: 1fr; } }
-
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .set-row:last-child { border-bottom: none; }
 .set-row .set-text strong { display: block; font-size: .93rem; }
@@ -1461,6 +1459,140 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
 .switch input:checked + .track { background: var(--primary-dark); }
 .switch input:checked + .track::after { transform: translateX(21px); }
 .switch input:focus-visible + .track { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
+
+/* ============================================================
+   MODAL LOGIN / DAFTAR SLIDING (SAPA)
+   ============================================================ */
+.auth-modal[hidden] { display: none !important; }
+.auth-modal {
+    position: fixed; inset: 0; z-index: 10000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+}
+.auth-modal-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(17, 17, 17, .62);
+    backdrop-filter: blur(6px);
+}
+body.auth-modal-open { overflow: hidden; }
+.auth-modal-box {
+    position: relative;
+    width: min(980px, 100%);
+    max-height: calc(100vh - 40px);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    animation: toast-in .24s ease;
+}
+.auth-modal-close {
+    position: absolute; top: 12px; right: 12px; z-index: 6;
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--card); color: var(--ink);
+    font-size: 1.4rem; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s, border-color .15s, transform .15s;
+}
+.auth-modal-close:hover { background: var(--danger); border-color: var(--danger); color: #fff; transform: rotate(90deg); }
+
+.auth-slider {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 580px;
+    max-height: calc(100vh - 40px);
+    overflow: hidden;
+}
+.auth-slide-visual {
+    order: 1;
+    transition: transform .55s cubic-bezier(.65, .05, .36, 1);
+    will-change: transform;
+    z-index: 1;
+}
+.auth-slide-forms {
+    order: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 36px;
+    background: var(--bg);
+    overflow-y: auto;
+    max-height: calc(100vh - 40px);
+    transition: transform .55s cubic-bezier(.65, .05, .36, 1);
+    will-change: transform;
+    z-index: 2;
+}
+.auth-slider.is-register .auth-slide-visual { transform: translateX(100%); }
+.auth-slider.is-register .auth-slide-forms { transform: translateX(-100%); }
+
+.auth-pane { width: min(420px, 100%); margin: 0 auto; }
+.auth-pane[hidden] { display: none !important; }
+.auth-pane .form { margin-top: 0; }
+.auth-pane .auth-switch { margin-top: 16px; }
+.auth-pane .link-btn {
+    background: none; border: none; padding: 0; cursor: pointer;
+    color: var(--primary-dark); font: inherit; font-weight: 700;
+    text-decoration: underline; text-underline-offset: 2px;
+}
+.auth-pane .link-btn:hover { color: var(--ink); }
+
+@media (max-width: 860px) {
+    .auth-modal { padding: 12px; }
+    .auth-slider { grid-template-columns: 1fr; min-height: 0; max-height: calc(100vh - 24px); }
+    .auth-slide-visual { display: none; }
+    .auth-slide-forms { transform: none !important; justify-content: flex-start; padding: 30px 20px; max-height: calc(100vh - 24px); }
+    .auth-modal-box { max-height: calc(100vh - 24px); }
+}
+
+/* ============================================================
+   JENIS LAPORAN (3 opsi: Pengaduan / Kritik / Saran)
+   ============================================================ */
+.jenis-opts { grid-template-columns: repeat(3, 1fr); }
+.jenis-opts .vis-opt { padding: 12px; }
+.jenis-opts .vis-opt small { font-size: .74rem; }
+@media (max-width: 900px) { .jenis-opts { grid-template-columns: 1fr; } }
+
+/* ============================================================
+   TIMELINE ALUR PROSES INTERNAL
+   ============================================================ */
+.timeline { position: relative; display: flex; flex-direction: column; gap: 16px; }
+.timeline::before {
+    content: '';
+    position: absolute; left: 17px; top: 8px; bottom: 8px;
+    width: 2px; background: var(--line); border-radius: 2px;
+}
+.timeline-item { position: relative; display: flex; gap: 14px; align-items: flex-start; }
+.timeline-dot {
+    width: 35px; height: 35px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; z-index: 1;
+    background: var(--bg); border: 2px solid var(--line); color: var(--muted);
+}
+.timeline-body {
+    flex: 1; min-width: 0;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+.timeline-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+.timeline-head .meta { margin-left: auto; }
+.timeline-body p { font-size: .9rem; line-height: 1.55; overflow-wrap: break-word; }
+.timeline-foto { max-width: 240px; max-height: 180px; border-radius: 10px; border: 1px solid var(--line); margin-top: 8px; }
+.timeline-validasi { color: var(--success); border-color: var(--success); background: var(--success-soft); }
+.timeline-tolak { color: var(--danger); border-color: var(--danger); background: #fee2e2; }
+.timeline-proses { color: var(--info); border-color: var(--info); background: var(--info-soft); }
+.timeline-ajukan { color: var(--warning); border-color: var(--warning); background: var(--warning-soft); }
+.timeline-kembali { color: var(--warning); border-color: var(--warning); background: var(--warning-soft); }
+.timeline-selesai { color: var(--success); border-color: var(--success); background: var(--success-soft); }
+.timeline-catatan { color: var(--muted); }
+
+/* Kartu statistik "Menunggu Konfirmasi" */
+.stat-konfirmasi::before { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+.stat-konfirmasi::after { background: #ede9fe; }
+.stat-konfirmasi .stat-icon { background: #ede9fe; color: #7c3aed; }
+.dashboard-stats .stat-konfirmasi::before { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
 
 /* ============================================================
    DARK MODE — semua warna lewat variabel + override khusus
@@ -1539,6 +1671,11 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
 [data-theme="dark"] .dropdown-item.danger:hover { background: #2a1414; color: #fca5a5; }
 [data-theme="dark"] .dropdown-menu { box-shadow: 0 16px 48px rgba(0, 0, 0, .6); }
 [data-theme="dark"] .switch .track::after { background: #f4f1e8; }
+[data-theme="dark"] .auth-slide-forms { background: var(--bg); }
+[data-theme="dark"] .timeline-tolak { background: #2a1414; color: #fca5a5; }
+[data-theme="dark"] .stat-konfirmasi::after { background: #241a3a; }
+[data-theme="dark"] .stat-konfirmasi .stat-icon { background: #241a3a; color: #c4b5fd; }
+[data-theme="dark"] .dashboard-stats .stat-konfirmasi::before { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
 
 @media (max-width: 720px) {
     [data-theme="dark"] .nav-menu { background: var(--card); }

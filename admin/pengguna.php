@@ -20,8 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         set_flash('error', 'User tidak ditemukan.');
         header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
     }
-    if ($target['role'] === 'admin' && in_array($aksi, ['ban','unban','kick','hapus','approve','reject'], true)) {
-        set_flash('error', 'Akun admin lain tidak bisa dimoderasi dari halaman ini.');
+    if ($target['role'] !== 'siswa') {
+        set_flash('error', 'Halaman ini hanya untuk akun siswa. Akun staf dikelola superadmin.');
         header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
     }
 
@@ -127,7 +127,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="page-head">
     <div>
         <h1><?= icon('users',26) ?> Kelola Pengguna</h1>
-        <p>Hanya siswa yang tampil di sini · admin tidak bisa dimoderasi dari halaman ini</p>
+        <p>Hanya akun siswa yang tampil di sini · akun staf dikelola superadmin</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a href="<?= BASE_URL ?>/admin/index.php" class="btn btn-outline"><?= icon('arrow-left',16) ?> Panel Laporan</a>
