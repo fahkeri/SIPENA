@@ -15,7 +15,7 @@ $is_modal = !empty($_POST['_modal']);
 function tujuan_aman($next) {
     $next = trim((string)$next);
     if ($next === '' || $next[0] !== '/' || str_starts_with($next, '//')) return '';
-    if (!preg_match('#^/[A-Za-z0-9_\-./?=&%#]*$#', $next)) return '';
+    if (!preg_match('~^/[A-Za-z0-9_\-./?=&%]*$~', $next)) return '';
     return $next;
 }
 $next = tujuan_aman($_POST['next'] ?? $_GET['next'] ?? '');
@@ -117,7 +117,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Error di modal: kembali ke landing + buka modal login otomatis
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error !== '' && $is_modal) {
     set_flash('error', $error);
-    header('Location: ' . BASE_URL . '/index.php?auth=login');
+    $redir = BASE_URL . '/index.php?auth=login';
+    if ($next !== '') $redir .= '&next=' . rawurlencode($next);
+    header('Location: ' . $redir);
     exit;
 }
 

@@ -165,6 +165,9 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
     // Buka otomatis dari ?auth=login / ?auth=register (setelah error modal)
     try {
         var p = new URLSearchParams(window.location.search);
+        var n = p.get('next');
+        var nextInput = document.getElementById('authNext');
+        if (n && nextInput) nextInput.value = n;
         if (p.get('auth')) openAuthModal(p.get('auth'));
     } catch (e) {}
 })();

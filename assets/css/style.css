@@ -1251,7 +1251,7 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
     animation: logo-float 3s ease-in-out infinite, logo-glow 3s ease-in-out infinite;
 }
 /* ---------------- Toast notif (pengganti alert) ---------------- */
-.toast-container { position: fixed; top: 18px; right: 18px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.toast-container { position: fixed; top: 18px; right: 18px; z-index: 10050; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; min-width: 260px; max-width: 380px; padding: 14px 16px; border-radius: 14px; font-size: .9rem; font-weight: 600; line-height: 1.4; box-shadow: 0 8px 32px rgba(17,17,17,.18); border: 1px solid var(--line); background: #fff; animation: toast-in .35s cubic-bezier(.16,1,.3,1); }
 .toast-success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
 .toast-error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
