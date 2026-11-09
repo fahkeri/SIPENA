@@ -58,7 +58,7 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <section class="section">
-    <h2 class="section-title">Kirim Langsung dari Beranda</h2>
+    <h2 class="section-title">Kirim Laporan</h2>
     <p class="section-sub">Sampaikan laporanmu langsung dari sini. Pilih jenis, kategori, lalu tulis kejadiannya.</p>
     <div class="card quick-report-card">
         <form id="quickReportForm" class="form" data-logged-in="<?= sudah_login() ? '1' : '0' ?>">
