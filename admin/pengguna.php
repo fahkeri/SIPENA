@@ -112,9 +112,9 @@ if ($filter_ban === 'banned') $where .= " AND u.status_ban='banned'";
 elseif ($filter_ban === 'aktif') $where .= " AND u.status_ban='aktif'";
 elseif ($filter_ban === 'pending') $where .= " AND u.status_akun='pending'";
 
-// Pagination: 5 pengguna per halaman
+// Pagination: 6 pengguna per halaman (grid 2 kolom jadi penuh)
 $page = max(1, (int)($_GET['page'] ?? 1));
-$per_page = 5;
+$per_page = 6;
 $count_sql = "SELECT COUNT(*) AS n FROM users u" . $where;
 $stmt = $koneksi->prepare($count_sql);
 if ($params) $stmt->bind_param($types, ...$params);
