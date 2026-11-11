@@ -91,26 +91,33 @@ function render_donut_chart($items, $total, $caption = 'laporan') {
     $circ = 2 * M_PI * $r;
     $offset = 0;
     $segments = '';
+    $i = 0;
 
     foreach ($items as $item) {
         $value = max(0, (int)$item['value']);
         if ($value === 0 || $total === 0) continue;
         $len = ($value / $total) * $circ;
+        $pct = (int)round($value / $total * 100);
         $segments .= '<circle cx="70" cy="70" r="' . $r . '" fill="none" stroke-width="16"'
-            . ' style="stroke:' . e($item['color']) . '"'
-            . ' stroke-dasharray="' . round($len, 2) . ' ' . round($circ, 2) . '"'
-            . ' stroke-dashoffset="' . round(-$offset, 2) . '"'
-            . ' transform="rotate(-90 70 70)">'
-            . '<title>' . e($item['label']) . ': ' . $value . ' ' . e($caption) . '</title>'
-            . '</circle>';
+            . ' class="donut-seg" tabindex="0" role="button" aria-pressed="false"'
+            . ' data-chart-tip data-label="' . e($item['label']) . '"'
+            . ' data-value="' . $value . '" data-pct="' . $pct . '"'
+            . ' aria-label="' . e($item['label']) . ': ' . $value . ' ' . e($caption) . ' (' . $pct . '%)"'
+            . ' style="stroke:' . e($item['color']) . ';--seg-len:' . round($len, 2)
+            . ';--circ:' . round($circ, 2) . ';--seg-off:' . round(-$offset, 2) . ';--i:' . $i . '"'
+            . ' transform="rotate(-90 70 70)"></circle>';
         $offset += $len;
+        $i++;
     }
 
     $legend = '<ul class="chart-legend">';
     foreach ($items as $item) {
         $value = max(0, (int)$item['value']);
         $pct = $total > 0 ? (int)round($value / $total * 100) : 0;
-        $legend .= '<li>'
+        $legend .= '<li class="chart-legend-item" tabindex="0" role="button" aria-pressed="false"'
+            . ' data-chart-tip data-label="' . e($item['label']) . '"'
+            . ' data-value="' . $value . '" data-pct="' . $pct . '"'
+            . ' aria-label="' . e($item['label']) . ': ' . $value . ' ' . e($caption) . ' (' . $pct . '%)">'
             . '<span class="legend-dot" style="background:' . e($item['color']) . '"></span>'
             . '<span class="legend-label">' . e($item['label']) . '</span>'
             . '<strong class="legend-val">' . $value . '</strong>'
@@ -127,7 +134,7 @@ function render_donut_chart($items, $total, $caption = 'laporan') {
         . '<text x="70" y="86" text-anchor="middle" class="donut-caption">' . e($caption) . '</text>'
         . '</svg>';
 
-    return '<div class="donut-wrap">' . $svg . $legend . '</div>';
+    return '<div class="donut-wrap" data-chart="donut">' . $svg . $legend . '</div>';
 }
 
 /**
@@ -139,15 +146,21 @@ function render_bar_chart($items, $total = null) {
         $max = max($max, (int)$item['value']);
     }
 
-    $html = '<div class="bar-list">';
+    $html = '<div class="bar-list" data-chart="bar">';
+    $i = 0;
     foreach ($items as $item) {
         $value = max(0, (int)$item['value']);
         $width = $value > 0 ? max(4, (int)round($value / $max * 100)) : 0;
-        $html .= '<div class="bar-row" title="' . e($item['label']) . ': ' . $value . ' laporan">'
+        $pct = $total > 0 ? (int)round($value / $total * 100) : 0;
+        $html .= '<div class="bar-row" tabindex="0" role="button" aria-pressed="false"'
+            . ' data-chart-tip data-label="' . e($item['label']) . '"'
+            . ' data-value="' . $value . '" data-pct="' . $pct . '"'
+            . ' aria-label="' . e($item['label']) . ': ' . $value . ' laporan (' . $pct . '%)">'
             . '<span class="bar-label">' . e($item['label']) . '</span>'
-            . '<div class="bar-track"><span class="bar-fill" style="width:' . $width . '%;background:' . e($item['color']) . '"></span></div>'
+            . '<div class="bar-track"><span class="bar-fill" style="--bar-w:' . $width . '%;--i:' . $i . ';background:' . e($item['color']) . '"></span></div>'
             . '<span class="bar-val">' . $value . '</span>'
             . '</div>';
+        $i++;
     }
     $html .= '</div>';
 
@@ -166,15 +179,26 @@ function render_column_chart($bulan) {
         $max = max($max, (int)$b['value']);
     }
 
-    $html = '<div class="chart-columns" role="img" aria-label="Tren jumlah laporan 6 bulan terakhir">';
+    $total_bulan = 0;
+    foreach ($bulan as $b) {
+        $total_bulan += (int)$b['value'];
+    }
+
+    $html = '<div class="chart-columns" data-chart="column" role="group" aria-label="Tren jumlah laporan 6 bulan terakhir">';
+    $i = 0;
     foreach ($bulan as $b) {
         $value = (int)$b['value'];
         $height = $value > 0 ? max(8, (int)round($value / $max * 100)) : 0;
-        $html .= '<div class="chart-col" title="' . e($b['judul']) . ': ' . $value . ' laporan">'
+        $pct = $total_bulan > 0 ? (int)round($value / $total_bulan * 100) : 0;
+        $html .= '<div class="chart-col" tabindex="0" role="button" aria-pressed="false"'
+            . ' data-chart-tip data-label="' . e($b['judul']) . '"'
+            . ' data-value="' . $value . '" data-pct="' . $pct . '"'
+            . ' aria-label="' . e($b['judul']) . ': ' . $value . ' laporan (' . $pct . '%)">'
             . '<span class="chart-col-val">' . $value . '</span>'
-            . '<div class="chart-col-track"><span class="chart-col-bar" style="height:' . $height . '%"></span></div>'
+            . '<div class="chart-col-track"><span class="chart-col-bar" style="--col-h:' . $height . '%;--i:' . $i . '"></span></div>'
             . '<span class="chart-col-label">' . e($b['label']) . '</span>'
             . '</div>';
+        $i++;
     }
     $html .= '</div>';
     return $html;

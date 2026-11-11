@@ -30,6 +30,11 @@ if (sudah_login()) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= @filemtime(__DIR__ . '/../assets/css/style.css') ?: 1 ?>">
+    <noscript><style>
+        .donut-seg { stroke-dasharray: var(--seg-len) var(--circ); }
+        .bar-fill { width: var(--bar-w); }
+        .chart-col-bar { height: var(--col-h); }
+    </style></noscript>
 </head>
 <body>
 <nav class="navbar">

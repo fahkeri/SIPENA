@@ -382,3 +382,166 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
+// Diagram laporan: animasi saat masuk layar + tooltip, hover, klik, dan keyboard
+document.addEventListener('DOMContentLoaded', function () {
+    const diagrams = document.querySelectorAll('[data-chart]');
+    if (!diagrams.length) return;
+
+    const kurangiGerak = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Tooltip tunggal, dipakai ulang semua diagram
+    const tip = document.createElement('div');
+    tip.className = 'chart-tooltip';
+    tip.setAttribute('role', 'status');
+    tip.setAttribute('aria-live', 'polite');
+    document.body.appendChild(tip);
+
+    function isiTip(el) {
+        tip.textContent = '';
+        const label = document.createElement('strong');
+        label.textContent = el.getAttribute('data-label') || '';
+        const nilai = document.createTextNode(' · ' + (el.getAttribute('data-value') || '0') + ' laporan');
+        const persen = document.createElement('span');
+        persen.className = 'tip-pct';
+        persen.textContent = '(' + (el.getAttribute('data-pct') || '0') + '%)';
+        tip.appendChild(label);
+        tip.appendChild(nilai);
+        tip.appendChild(persen);
+    }
+
+    function posisikanTip(x, y) {
+        const pad = 8;
+        const lebar = tip.offsetWidth;
+        const tinggi = tip.offsetHeight;
+        const kiri = Math.min(Math.max(x, lebar / 2 + pad), window.innerWidth - lebar / 2 - pad);
+        const atas = y - tinggi - 14;
+        const bawah = y + 14;
+        if (atas < pad && bawah + tinggi < window.innerHeight - pad) {
+            tip.classList.add('below');
+        } else {
+            tip.classList.remove('below');
+        }
+        tip.style.left = kiri + 'px';
+        tip.style.top = y + 'px';
+    }
+
+    function tampilkanTip(el, x, y) {
+        isiTip(el);
+        tip.classList.add('show');
+        posisikanTip(x, y);
+    }
+
+    function sembunyikanTip() {
+        tip.classList.remove('show');
+    }
+
+    function tandaiAktif(chart, label) {
+        const ada = label !== null && label !== undefined;
+        chart.querySelectorAll('[data-chart-tip]').forEach(function (el) {
+            el.classList.toggle('is-active', ada && el.getAttribute('data-label') === label);
+        });
+        chart.classList.toggle('has-active', ada);
+    }
+
+    function pilih(el) {
+        const chart = el.closest('[data-chart]');
+        if (!chart) return;
+        const label = el.getAttribute('data-label');
+        const sudah = el.classList.contains('is-selected');
+        chart.querySelectorAll('[data-chart-tip]').forEach(function (item) {
+            const cocok = item.getAttribute('data-label') === label;
+            const aktif = !sudah && cocok;
+            item.classList.toggle('is-selected', aktif);
+            if (item.hasAttribute('aria-pressed')) item.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+        });
+    }
+
+    // Animasi gambar diagram saat pertama kali terlihat
+    if (!kurangiGerak && 'IntersectionObserver' in window) {
+        const pengamat = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    pengamat.unobserve(entry.target);
+                }
+            });
+        }, { threshold: .2 });
+        diagrams.forEach(function (chart) { pengamat.observe(chart); });
+    } else {
+        diagrams.forEach(function (chart) { chart.classList.add('is-visible'); });
+    }
+
+    // Jaring aman: diagram yang sudah ada di layar saat load tetap dianimasikan
+    setTimeout(function () {
+        diagrams.forEach(function (chart) {
+            if (chart.classList.contains('is-visible')) return;
+            const r = chart.getBoundingClientRect();
+            if (r.top < window.innerHeight && r.bottom > 0) chart.classList.add('is-visible');
+        });
+    }, 150);
+
+    diagrams.forEach(function (chart) {
+        chart.querySelectorAll('[data-chart-tip]').forEach(function (el) {
+            el.addEventListener('mouseenter', function (e) {
+                tandaiAktif(chart, el.getAttribute('data-label'));
+                tampilkanTip(el, e.clientX, e.clientY);
+            });
+            el.addEventListener('mousemove', function (e) {
+                if (tip.classList.contains('show')) posisikanTip(e.clientX, e.clientY);
+            });
+            el.addEventListener('mouseleave', function () {
+                tandaiAktif(chart, null);
+                sembunyikanTip();
+            });
+            el.addEventListener('focus', function () {
+                tandaiAktif(chart, el.getAttribute('data-label'));
+                const r = el.getBoundingClientRect();
+                tampilkanTip(el, r.left + r.width / 2, r.top - 2);
+            });
+            el.addEventListener('blur', function () {
+                tandaiAktif(chart, null);
+                sembunyikanTip();
+            });
+            el.addEventListener('click', function (e) {
+                e.stopPropagation();
+                pilih(el);
+                if (!el.classList.contains('is-selected')) {
+                    tandaiAktif(chart, null);
+                    sembunyikanTip();
+                    return;
+                }
+                const r = el.getBoundingClientRect();
+                const x = e.clientX || (r.left + r.width / 2);
+                const y = e.clientY || (r.top - 2);
+                tandaiAktif(chart, el.getAttribute('data-label'));
+                tampilkanTip(el, x, y);
+            });
+            el.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    pilih(el);
+                    if (!el.classList.contains('is-selected')) {
+                        tandaiAktif(chart, null);
+                        sembunyikanTip();
+                    }
+                }
+                if (e.key === 'Escape') {
+                    tandaiAktif(chart, null);
+                    sembunyikanTip();
+                }
+            });
+        });
+    });
+
+    // Sentuh/klik di luar diagram: tutup tooltip dan lepas sorotan
+    document.addEventListener('pointerdown', function (e) {
+        if (!e.target.closest || !e.target.closest('[data-chart-tip]')) {
+            diagrams.forEach(function (chart) { tandaiAktif(chart, null); });
+        }
+    }, true);
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest || !e.target.closest('[data-chart-tip]')) sembunyikanTip();
+    });
+    window.addEventListener('scroll', sembunyikanTip, { passive: true });
+});
+
