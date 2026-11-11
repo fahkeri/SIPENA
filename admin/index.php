@@ -66,7 +66,7 @@ $daftar_jenis  = ['Pengaduan', 'Kritik', 'Saran'];
 
 // Pagination admin
 $page = max(1, (int)($_GET['page'] ?? 1));
-$per_page = 12;
+$per_page = 5;
 
 // Hitung total untuk pagination
 $cnt_sql = "SELECT COUNT(*) AS n FROM laporan l JOIN users u ON u.id=l.user_id WHERE 1=1";

@@ -8,7 +8,7 @@ $daftar_status = ['Menunggu Validasi', 'Diproses', 'Menunggu Konfirmasi', 'Seles
 $daftar_jenis  = ['Pengaduan', 'Kritik', 'Saran'];
 
 $page = max(1, (int)($_GET['page'] ?? 1));
-$per_page = 10;
+$per_page = 5;
 $q = trim($_GET['q'] ?? '');
 $offset = ($page - 1) * $per_page;
 

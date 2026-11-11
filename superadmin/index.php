@@ -153,21 +153,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $q = trim((string)($_GET['q'] ?? ''));
 $filter_role = $_GET['role'] ?? '';
 
-$sql = "SELECT u.* FROM users u WHERE u.role IN ('petugas_validasi','petugas_proses','admin','superadmin')";
+$where = " WHERE u.role IN ('petugas_validasi','petugas_proses','admin','superadmin')";
 $params = []; $types = '';
 if ($q !== '') {
-    $sql .= " AND (u.nis LIKE ? OR u.nama LIKE ? OR u.email LIKE ?)";
+    $where .= " AND (u.nis LIKE ? OR u.nama LIKE ? OR u.email LIKE ?)";
     $like = "%$q%"; $params = [$like, $like, $like]; $types = 'sss';
 }
 if (in_array($filter_role, $staff_roles, true)) {
-    $sql .= " AND u.role=?";
+    $where .= " AND u.role=?";
     $params[] = $filter_role; $types .= 's';
 }
-$sql .= " ORDER BY FIELD(u.role,'superadmin','admin','petugas_validasi','petugas_proses'), u.nama ASC";
-$stmt = $koneksi->prepare($sql);
+
+// Pagination: 5 akun staf per halaman
+$page = max(1, (int)($_GET['page'] ?? 1));
+$per_page = 5;
+$stmt = $koneksi->prepare("SELECT COUNT(*) AS n FROM users u" . $where);
 if ($params) $stmt->bind_param($types, ...$params);
 $stmt->execute();
+$total_rows = (int)$stmt->get_result()->fetch_assoc()['n'];
+$stmt->close();
+$total_pages = max(1, (int)ceil($total_rows / $per_page));
+if ($page > $total_pages) $page = $total_pages;
+$offset = ($page - 1) * $per_page;
+
+$sql = "SELECT u.* FROM users u" . $where;
+$sql .= " ORDER BY FIELD(u.role,'superadmin','admin','petugas_validasi','petugas_proses'), u.nama ASC LIMIT ? OFFSET ?";
+$params[] = $per_page; $params[] = $offset; $types .= 'ii';
+$stmt = $koneksi->prepare($sql);
+$stmt->bind_param($types, ...$params);
+$stmt->execute();
 $staff = $stmt->get_result();
+
+function spage($p) {
+    $qs = $_GET; $qs['page'] = $p;
+    return '?' . http_build_query($qs);
+}
 
 $total_superadmin = jumlah_superadmin($koneksi);
 
@@ -247,7 +267,7 @@ require __DIR__ . '/../includes/header.php';
         </form>
     </div>
 
-    <p class="meta" style="margin-bottom:14px"><?= $staff->num_rows ?> akun staf · <?= $total_superadmin ?> superadmin aktif</p>
+    <p class="meta" style="margin-bottom:14px"><?= $total_rows ?> akun staf · <?= $total_superadmin ?> superadmin aktif · Halaman <?= $page ?>/<?= $total_pages ?></p>
 
     <?php if ($staff->num_rows === 0): ?>
         <div class="empty-state"><span><?= icon('users', 44) ?></span><p>Tidak ada akun staf yang cocok.</p></div>
@@ -313,6 +333,17 @@ require __DIR__ . '/../includes/header.php';
                 </tbody>
             </table>
         </div>
+
+        <?php if ($total_pages > 1): ?>
+        <div class="pagination">
+            <a class="btn btn-sm btn-outline" href="<?= e(spage(max(1, $page - 1))) ?>" <?= $page <= 1 ? 'style="pointer-events:none;opacity:.5"' : '' ?>>&lt; Sebelumnya</a>
+            <?php for ($p = max(1, $page - 2); $p <= min($total_pages, $page + 2); $p++): ?>
+                <a href="<?= e(spage($p)) ?>" class="page-num <?= $p === $page ? 'active' : '' ?>"><?= $p ?></a>
+            <?php endfor; ?>
+            <a class="btn btn-sm btn-outline" href="<?= e(spage(min($total_pages, $page + 1))) ?>" <?= $page >= $total_pages ? 'style="pointer-events:none;opacity:.5"' : '' ?>>Selanjutnya &gt;</a>
+        </div>
+        <?php endif; ?>
+
         <p class="meta" style="margin-top:14px">Menghapus akun staf juga menghapus riwayat tanggapan &amp; catatan alur prosesnya. Untuk menonaktifkan sementara, pakai <strong>Ban</strong>.</p>
     <?php endif; ?>
 </div>

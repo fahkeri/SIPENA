@@ -101,23 +101,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $q = trim((string)($_GET['q'] ?? ''));
 $filter_ban = $_GET['ban'] ?? '';
-$sql = "SELECT u.*, (SELECT COUNT(*) FROM laporan l WHERE l.user_id=u.id) AS jml_laporan,
-               (SELECT MAX(l.created_at) FROM laporan l WHERE l.user_id=u.id) AS lapor_terakhir
-        FROM users u WHERE role='siswa'";
+$where = " WHERE role='siswa'";
 $params = []; $types = '';
 if ($q !== '') {
-    $sql .= " AND (u.nis LIKE ? OR u.nama LIKE ? OR u.email LIKE ?)";
+    $where .= " AND (u.nis LIKE ? OR u.nama LIKE ? OR u.email LIKE ?)";
     $like = "%$q%";
     $params[] = $like; $params[] = $like; $params[] = $like; $types .= 'sss';
 }
-if ($filter_ban === 'banned') $sql .= " AND u.status_ban='banned'";
-elseif ($filter_ban === 'aktif') $sql .= " AND u.status_ban='aktif'";
-elseif ($filter_ban === 'pending') $sql .= " AND u.status_akun='pending'";
-$sql .= " ORDER BY (u.status_akun='pending') DESC, u.status_ban DESC, u.banned_at DESC, u.created_at DESC";
-$stmt = $koneksi->prepare($sql);
+if ($filter_ban === 'banned') $where .= " AND u.status_ban='banned'";
+elseif ($filter_ban === 'aktif') $where .= " AND u.status_ban='aktif'";
+elseif ($filter_ban === 'pending') $where .= " AND u.status_akun='pending'";
+
+// Pagination: 5 pengguna per halaman
+$page = max(1, (int)($_GET['page'] ?? 1));
+$per_page = 5;
+$count_sql = "SELECT COUNT(*) AS n FROM users u" . $where;
+$stmt = $koneksi->prepare($count_sql);
 if ($params) $stmt->bind_param($types, ...$params);
 $stmt->execute();
+$total_rows = (int)$stmt->get_result()->fetch_assoc()['n'];
+$stmt->close();
+$total_pages = max(1, (int)ceil($total_rows / $per_page));
+if ($page > $total_pages) $page = $total_pages;
+$offset = ($page - 1) * $per_page;
+
+$sql = "SELECT u.*, (SELECT COUNT(*) FROM laporan l WHERE l.user_id=u.id) AS jml_laporan,
+               (SELECT MAX(l.created_at) FROM laporan l WHERE l.user_id=u.id) AS lapor_terakhir
+        FROM users u" . $where;
+$sql .= " ORDER BY (u.status_akun='pending') DESC, u.status_ban DESC, u.banned_at DESC, u.created_at DESC LIMIT ? OFFSET ?";
+$params[] = $per_page; $params[] = $offset; $types .= 'ii';
+$stmt = $koneksi->prepare($sql);
+$stmt->bind_param($types, ...$params);
+$stmt->execute();
 $users = $stmt->get_result();
+
+function upage($p) {
+    $qs = $_GET; $qs['page'] = $p;
+    return '?' . http_build_query($qs);
+}
 
 $PAGE_TITLE = 'Kelola Pengguna';
 $ACTIVE_MENU = 'pengguna';
@@ -150,6 +171,8 @@ require __DIR__ . '/../includes/header.php';
             <?php if ($q !== ''): ?><a href="?<?= $filter_ban ? 'ban='.urlencode($filter_ban) : '' ?>" class="btn btn-sm btn-outline">Reset</a><?php endif; ?>
         </form>
     </div>
+
+    <p class="meta" style="margin-bottom:14px"><?= $total_rows ?> pengguna · Halaman <?= $page ?>/<?= $total_pages ?></p>
 
     <?php if ($users->num_rows === 0): ?>
         <div class="empty-state"><span><?= icon('users',44) ?></span><p>Tidak ada pengguna yang cocok.</p></div>
@@ -214,6 +237,17 @@ require __DIR__ . '/../includes/header.php';
             </div>
         <?php endwhile; ?>
         </div>
+
+        <?php if ($total_pages > 1): ?>
+        <div class="pagination">
+            <a class="btn btn-sm btn-outline" href="<?= e(upage(max(1, $page - 1))) ?>" <?= $page <= 1 ? 'style="pointer-events:none;opacity:.5"' : '' ?>>&lt; Sebelumnya</a>
+            <?php for ($p = max(1, $page - 2); $p <= min($total_pages, $page + 2); $p++): ?>
+                <a href="<?= e(upage($p)) ?>" class="page-num <?= $p === $page ? 'active' : '' ?>"><?= $p ?></a>
+            <?php endfor; ?>
+            <a class="btn btn-sm btn-outline" href="<?= e(upage(min($total_pages, $page + 1))) ?>" <?= $page >= $total_pages ? 'style="pointer-events:none;opacity:.5"' : '' ?>>Selanjutnya &gt;</a>
+        </div>
+        <?php endif; ?>
+
         <p class="meta" style="margin-top:14px">Kick = paksa re-login. Hapus Akun butuh ketik NIS & tidak bisa dibatalkan (file foto ikut kehapus).</p>
     <?php endif; ?>
 </div>

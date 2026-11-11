@@ -47,8 +47,8 @@ if (isset($_GET['hapus_dibaca'])) {
 
 $unread = jumlah_notif_belum_dibaca($koneksi, $uid);
 
-// Pagination: 10 per halaman
-$per_hal = 10;
+// Pagination: 5 per halaman
+$per_hal = 5;
 $hal = max(1, (int)($_GET['hal'] ?? 1));
 $stmt = $koneksi->prepare('SELECT COUNT(*) AS n FROM notifikasi WHERE user_id = ?');
 $stmt->bind_param('i', $uid);

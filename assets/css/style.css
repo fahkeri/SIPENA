@@ -315,6 +315,7 @@ tr.row-selected td { background: #fffbeb !important; }
     font-size: .76rem;
     font-weight: 700;
     letter-spacing: .02em;
+    white-space: nowrap;
 }
 .badge-warning { background: var(--warning-soft); color: var(--warning); }
 .badge-info    { background: var(--info-soft); color: var(--info); }
@@ -329,6 +330,7 @@ tr.row-selected td { background: #fffbeb !important; }
     border-radius: 999px;
     font-size: .82rem;
     font-weight: 600;
+    white-space: nowrap;
 }
 
 /* ---------------- Hero ---------------- */

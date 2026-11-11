@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['_validasi_cepat'])) {
 
 $cari = trim($_GET['q'] ?? '');
 $page = max(1, (int)($_GET['page'] ?? 1));
-$per_page = 12;
+$per_page = 5;
 
 $count_sql = "SELECT COUNT(*) AS n FROM laporan l JOIN users u ON u.id=l.user_id WHERE l.status='Menunggu Validasi'";
 $count_params = []; $count_types = '';
