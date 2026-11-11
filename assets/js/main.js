@@ -360,3 +360,25 @@ document.addEventListener('DOMContentLoaded', function () {
     sinkronPilihan();
 });
 
+// Tombol kembali ke atas: muncul setelah scroll ke bawah, lalu gulir halus ke atas
+document.addEventListener('DOMContentLoaded', function () {
+    const tombol = document.getElementById('scrollTop');
+    if (!tombol) return;
+    let ticking = false;
+    function perbarui() {
+        tombol.classList.toggle('show', window.scrollY > 320);
+        ticking = false;
+    }
+    window.addEventListener('scroll', function () {
+        if (!ticking) {
+            window.requestAnimationFrame(perbarui);
+            ticking = true;
+        }
+    }, { passive: true });
+    perbarui();
+    tombol.addEventListener('click', function () {
+        const kurangiGerak = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: kurangiGerak ? 'auto' : 'smooth' });
+    });
+});
+

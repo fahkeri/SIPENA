@@ -76,6 +76,9 @@
         <p class="footer-copy">&copy; <?= date('Y') ?> SMKN 7 Batam.<br>Guru Pembimbing: Debby Fransurya, S.Kom.</p>
     </div>
 </footer>
+<button type="button" class="scroll-top" id="scrollTop" aria-label="Kembali ke atas" title="Kembali ke atas">
+    <?= icon('arrow-up', 22) ?>
+</button>
 <?php require __DIR__ . '/auth_modal.php'; ?>
 <script>
 window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
