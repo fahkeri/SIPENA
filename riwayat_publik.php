@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/config/koneksi.php';
+require __DIR__ . '/includes/charts.php';
 
 $filter = $_GET['status'] ?? '';
 $filter_jenis = $_GET['jenis'] ?? '';
@@ -41,6 +42,8 @@ $stmt->bind_param($types, ...$params);
 $stmt->execute();
 $riwayat = $stmt->get_result();
 
+$diagram = sapa_data_diagram($koneksi);
+
 function page_url($p) {
     $qs = $_GET; $qs['page'] = $p;
     return '?' . http_build_query($qs);
@@ -62,6 +65,14 @@ require __DIR__ . '/includes/header.php';
         <button type="button" class="btn btn-primary" data-auth-open="login"><?= icon('user-plus') ?> Daftar &amp; Lapor</button>
     <?php endif; ?>
 </div>
+
+<section class="chart-section" aria-label="Statistik laporan">
+    <div class="chart-section-head">
+        <h2>Statistik Laporan</h2>
+        <p>Ringkasan seluruh laporan yang masuk.</p>
+    </div>
+    <?= render_diagram_laporan($diagram) ?>
+</section>
 
 <div class="card">
     <div class="card-head wrap">

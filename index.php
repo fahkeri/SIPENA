@@ -1,10 +1,12 @@
 <?php
 require __DIR__ . '/config/koneksi.php';
+require __DIR__ . '/includes/charts.php';
 
 $total_laporan = $koneksi->query("SELECT COUNT(*) AS n FROM laporan")->fetch_assoc()['n'];
 $laporan_selesai = $koneksi->query("SELECT COUNT(*) AS n FROM laporan WHERE status='Selesai'")->fetch_assoc()['n'];
 $total_user = $koneksi->query("SELECT COUNT(*) AS n FROM users WHERE role='siswa'")->fetch_assoc()['n'];
 $total_kategori = $koneksi->query("SELECT COUNT(*) AS n FROM kategori")->fetch_assoc()['n'];
+$diagram = sapa_data_diagram($koneksi);
 
 $PAGE_TITLE  = 'Beranda';
 $ACTIVE_MENU = 'home';
@@ -135,6 +137,12 @@ require __DIR__ . '/includes/header.php';
             <p>Admin mengonfirmasi hasil proses, lalu status selesai diterima pelapor.</p>
         </div>
     </div>
+</section>
+
+<section class="section">
+    <h2 class="section-title">Transparansi Laporan</h2>
+    <p class="section-sub">Lihat perkembangan laporan siswa — dari masuk, divalidasi, diproses, sampai selesai.</p>
+    <?= render_diagram_laporan($diagram) ?>
 </section>
 
 <section class="section">
