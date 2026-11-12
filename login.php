@@ -136,6 +136,10 @@ require __DIR__ . '/includes/header.php';
         <!-- Form (kanan) -->
         <section class="auth-form-side">
             <div class="auth-card">
+                <nav class="auth-tabs" aria-label="Masuk atau daftar">
+                    <a href="<?= BASE_URL ?>/login.php" class="auth-tab" aria-current="page">Masuk</a>
+                    <a href="<?= BASE_URL ?>/register.php" class="auth-tab">Daftar</a>
+                </nav>
                 <div class="auth-header">
                     <span class="auth-icon"><?= icon('lock', 24) ?></span>
                     <h1>Masuk ke SAPA</h1>
@@ -176,8 +180,7 @@ require __DIR__ . '/includes/header.php';
                     <button type="submit" class="btn btn-primary btn-block" id="btn-login">Login</button>
                 </form>
 
-                <p class="auth-switch">Belum punya akun? <a href="<?= BASE_URL ?>/register.php">Daftar dulu di sini</a></p>
-                <p class="auth-switch" style="margin-top:8px"><a href="<?= BASE_URL ?>/lupa_password.php">Lupa password?</a></p>
+                <p class="auth-switch" style="margin-top:16px"><a href="<?= BASE_URL ?>/lupa_password.php">Lupa password?</a></p>
             </div>
         </section>
 

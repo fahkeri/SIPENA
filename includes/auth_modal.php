@@ -22,7 +22,12 @@
             </aside>
 
             <section class="auth-slide-forms">
-                <div class="auth-pane" data-auth-pane="login">
+                <div class="auth-tabs" role="tablist" aria-label="Masuk atau daftar" id="authTabs">
+                    <button type="button" class="auth-tab" id="authTabLogin" role="tab" aria-selected="true" aria-controls="authPaneLogin" data-auth-switch="login">Masuk</button>
+                    <button type="button" class="auth-tab" id="authTabRegister" role="tab" aria-selected="false" aria-controls="authPaneRegister" tabindex="-1" data-auth-switch="register">Daftar</button>
+                </div>
+
+                <div class="auth-pane" id="authPaneLogin" role="tabpanel" aria-labelledby="authTabLogin" data-auth-pane="login">
                     <div class="auth-header">
                         <span class="auth-icon"><?= icon('lock', 22) ?></span>
                         <h1>Masuk ke SAPA</h1>
@@ -54,11 +59,10 @@
                         </div>
                         <button type="submit" class="btn btn-primary btn-block">Login</button>
                     </form>
-                    <p class="auth-switch">Belum punya akun? <button type="button" class="link-btn" data-auth-switch="register">Daftar di sini</button></p>
-                    <p class="auth-switch" style="margin-top:6px"><a href="<?= BASE_URL ?>/lupa_password.php">Lupa password?</a></p>
+                    <p class="auth-switch" style="margin-top:16px"><a href="<?= BASE_URL ?>/lupa_password.php">Lupa password?</a></p>
                 </div>
 
-                <div class="auth-pane" data-auth-pane="register" hidden>
+                <div class="auth-pane" id="authPaneRegister" role="tabpanel" aria-labelledby="authTabRegister" data-auth-pane="register" hidden>
                     <div class="auth-header">
                         <span class="auth-icon"><?= icon('user-plus', 22) ?></span>
                         <h1>Buat Akun Baru</h1>
@@ -91,7 +95,6 @@
                         </div>
                         <button type="submit" class="btn btn-primary btn-block">Daftar Sekarang</button>
                     </form>
-                    <p class="auth-switch">Sudah punya akun? <button type="button" class="link-btn" data-auth-switch="login">Login di sini</button></p>
                 </div>
             </section>
         </div>
@@ -109,6 +112,17 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
         register: modal.querySelector('[data-auth-pane="register"]')
     };
     var current = 'login';
+    var tabBar = modal.querySelector('.auth-tabs');
+    var tabButtons = tabBar ? tabBar.querySelectorAll('.auth-tab') : [];
+
+    function sinkronTab() {
+        if (tabBar) tabBar.classList.toggle('is-register', current === 'register');
+        Array.prototype.forEach.call(tabButtons, function (btn) {
+            var aktif = btn.getAttribute('data-auth-switch') === current;
+            btn.setAttribute('aria-selected', aktif ? 'true' : 'false');
+            btn.tabIndex = aktif ? 0 : -1;
+        });
+    }
 
     function muatBotcheck() {
         var chip = document.getElementById('authBotQuestion');
@@ -127,6 +141,7 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
         panes.register.hidden = current !== 'register';
         var forms = modal.querySelector('.auth-slide-forms');
         if (forms) forms.scrollTop = 0;
+        sinkronTab();
         if (current === 'login') muatBotcheck();
     }
 
@@ -139,6 +154,17 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
         modal.hidden = true;
         document.body.classList.remove('auth-modal-open');
     };
+
+    if (tabBar) {
+        tabBar.addEventListener('keydown', function (e) {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            e.preventDefault();
+            setMode(current === 'login' ? 'register' : 'login');
+            var aktif = tabBar.querySelector('.auth-tab[aria-selected="true"]');
+            if (aktif) aktif.focus();
+        });
+    }
+    sinkronTab();
 
     document.addEventListener('click', function (e) {
         var opener = e.target.closest ? e.target.closest('[data-auth-open]') : null;
