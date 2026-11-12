@@ -146,7 +146,7 @@ $login_next     = $login_next ?? '';
             if (a.getAttribute('data-auth-mode') === mode) a.setAttribute('aria-current', 'page');
             else a.removeAttribute('aria-current');
         });
-        if (dorong && window.history && history.pushState) {
+        if (dorong && window.history && history.pushState && window.location.pathname !== urlUntuk(mode)) {
             history.pushState({ auth: mode }, '', urlUntuk(mode));
         }
     }
