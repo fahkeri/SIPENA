@@ -167,7 +167,7 @@ require __DIR__ . '/../includes/header.php';
         <form method="GET" class="search-form">
             <?php if ($filter_ban !== ''): ?><input type="hidden" name="ban" value="<?= e($filter_ban) ?>"><?php endif; ?>
             <input type="text" name="q" placeholder="Cari NIS / nama / email..." value="<?= e($q) ?>">
-            <button class="btn btn-sm btn-primary"><?= icon('search',15) ?> Cari</button>
+            <button type="submit" class="btn btn-sm btn-primary"><?= icon('search',15) ?> Cari</button>
             <?php if ($q !== ''): ?><a href="?<?= $filter_ban ? 'ban='.urlencode($filter_ban) : '' ?>" class="btn btn-sm btn-outline">Reset</a><?php endif; ?>
         </form>
     </div>

@@ -218,21 +218,20 @@ require __DIR__ . '/../includes/header.php';
 
 <script>
 (function () {
-    var all = document.getElementById('bulkAll');
-    var checks = function () { return document.querySelectorAll('.bulk-check'); };
-    var bar = document.getElementById('bulkBar');
-    var countEl = document.getElementById('bulkCount');
-    var bulkForm = document.getElementById('bulkForm');
-    var bulkIdsWrap = document.getElementById('bulkIds');
+    function q(id) { return document.getElementById(id); }
+    function checks() { return document.querySelectorAll('.bulk-check'); }
     function selected() {
         var ids = [];
         checks().forEach(function (c) { if (c.checked) ids.push(c.value); });
         return ids;
     }
     function refresh() {
+        var bar = q('bulkBar');
+        var countEl = q('bulkCount');
+        var all = q('bulkAll');
         var ids = selected();
         var n = ids.length;
-        bar.hidden = n === 0;
+        if (bar) bar.hidden = n === 0;
         if (countEl) countEl.textContent = n + ' dipilih';
         if (all) {
             var total = checks().length;
@@ -246,35 +245,52 @@ require __DIR__ . '/../includes/header.php';
     }
     window.clearBulk = function () {
         checks().forEach(function (c) { c.checked = false; });
+        var all = q('bulkAll');
         if (all) { all.checked = false; all.indeterminate = false; }
         refresh();
     };
-    if (all) all.addEventListener('change', function () {
-        var on = all.checked;
-        checks().forEach(function (c) { c.checked = on; });
-        refresh();
-    });
+    // Delegation sekali saja untuk checkbox baris
     document.addEventListener('change', function (e) {
         if (e.target && e.target.classList && e.target.classList.contains('bulk-check')) refresh();
     });
-    var btnHapus = document.getElementById('bulkHapus');
-    if (btnHapus) btnHapus.addEventListener('click', function () {
-        var ids = selected();
-        if (!ids.length) { showToast('Pilih minimal 1 laporan dulu.', 'error'); return; }
-        showConfirm('Hapus ' + ids.length + ' laporan terpilih beserta foto & tanggapan? Tidak bisa dikembalikan.', {
-            okLabel: 'Ya, hapus', cancelLabel: 'Batal', type: 'error'
-        }).then(function (ok) {
-            if (!ok) return;
-            bulkIdsWrap.innerHTML = '';
-            ids.forEach(function (id) {
-                var inp = document.createElement('input');
-                inp.type = 'hidden'; inp.name = 'bulk_ids[]'; inp.value = id;
-                bulkIdsWrap.appendChild(inp);
+    // Rebind elemen yang ikut tergantikan saat live search (isi kartu diganti)
+    function bind() {
+        var all = q('bulkAll');
+        if (all && all.dataset.bulkBound !== '1') {
+            all.dataset.bulkBound = '1';
+            all.addEventListener('change', function () {
+                var on = all.checked;
+                checks().forEach(function (c) { c.checked = on; });
+                refresh();
             });
-            bulkForm.submit();
-        });
-    });
-    refresh();
+        }
+        var btnHapus = q('bulkHapus');
+        if (btnHapus && btnHapus.dataset.bulkBound !== '1') {
+            btnHapus.dataset.bulkBound = '1';
+            btnHapus.addEventListener('click', function () {
+                var ids = selected();
+                if (!ids.length) { showToast('Pilih minimal 1 laporan dulu.', 'error'); return; }
+                showConfirm('Hapus ' + ids.length + ' laporan terpilih beserta foto & tanggapan? Tidak bisa dikembalikan.', {
+                    okLabel: 'Ya, hapus', cancelLabel: 'Batal', type: 'error'
+                }).then(function (ok) {
+                    if (!ok) return;
+                    var wrap = q('bulkIds');
+                    var form = q('bulkForm');
+                    if (!wrap || !form) return;
+                    wrap.innerHTML = '';
+                    ids.forEach(function (id) {
+                        var inp = document.createElement('input');
+                        inp.type = 'hidden'; inp.name = 'bulk_ids[]'; inp.value = id;
+                        wrap.appendChild(inp);
+                    });
+                    form.submit();
+                });
+            });
+        }
+        refresh();
+    }
+    document.addEventListener('sapa:hasil-diupdate', bind);
+    bind();
 })();
 </script>
 

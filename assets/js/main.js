@@ -146,9 +146,10 @@ document.addEventListener('DOMContentLoaded', function(){
     attach('password_baru','pw-bar2','pw-strength2');
 
     // loading state pada tombol submit (khusus form POST yang benar-benar dikirim)
-    document.querySelectorAll('form').forEach(f=>{
-        f.addEventListener('submit', (e)=>{
-            if (e.defaultPrevented) return;
+    document.addEventListener('submit', function (e) {
+        var f = e.target;
+        if (!(f instanceof HTMLFormElement)) return;
+        if (e.defaultPrevented) return;
             if ((f.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
             const btn=f.querySelector('button[type="submit"]');
             if(!btn || btn.classList.contains('is-loading')) return;
@@ -156,12 +157,11 @@ document.addEventListener('DOMContentLoaded', function(){
             btn.classList.add('is-loading');
             btn.disabled=true;
             btn.innerHTML='<span class="btn-spinner" aria-hidden="true"></span> Memproses…';
-            setTimeout(()=>{
-                btn.classList.remove('is-loading');
-                btn.disabled=false;
-                if(btn.dataset.orig) btn.innerHTML=btn.dataset.orig;
-            }, 4000);
-        });
+        setTimeout(function () {
+            btn.classList.remove('is-loading');
+            btn.disabled = false;
+            if (btn.dataset.orig) btn.innerHTML = btn.dataset.orig;
+        }, 4000);
     });
 });
 
@@ -979,5 +979,124 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     window.addEventListener('load', pulihkan);
     window.setTimeout(pulihkan, 120);
+})();
+
+/* ============================================================
+   LIVE SEARCH — cari langsung tanpa reload
+   ============================================================ */
+(function () {
+    'use strict';
+
+    if (!window.fetch || typeof AbortController === 'undefined' || typeof WeakMap === 'undefined' || typeof URLSearchParams === 'undefined') return;
+
+    var kurangiGerak = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var petaState = new WeakMap();
+
+    function ambilState(form) {
+        var s = petaState.get(form);
+        if (!s) {
+            s = { timer: null, controller: null, lastUrl: '' };
+            petaState.set(form, s);
+        }
+        return s;
+    }
+
+    function buatUrl(form) {
+        var params = new URLSearchParams();
+        new FormData(form).forEach(function (v, k) {
+            if (String(v).trim() !== '') params.append(k, v);
+        });
+        var qs = params.toString();
+        return window.location.pathname + (qs ? '?' + qs : '');
+    }
+
+    function tandaiBaris(kartu) {
+        if (kurangiGerak) return;
+        var wrap = kartu.querySelector('.table-wrap');
+        if (!wrap || wrap.classList.contains('rows-in')) return;
+        Array.prototype.forEach.call(wrap.querySelectorAll('tbody tr'), function (tr, i) {
+            tr.style.setProperty('--row-i', Math.min(i, 8));
+        });
+        void wrap.offsetWidth;
+        wrap.classList.add('rows-in');
+    }
+
+    function cari(form, langsung) {
+        var input = form.querySelector('input[name="q"]');
+        var kartu = form.closest('.card');
+        if (!input || !kartu) return;
+
+        var s = ambilState(form);
+        if (s.timer) { clearTimeout(s.timer); s.timer = null; }
+
+        function jalan() {
+            var nilai = input.value;
+            var url = buatUrl(form);
+            if (s.lastUrl === url) return;
+            if (s.controller) { try { s.controller.abort(); } catch (e) {} }
+            var ctrl = new AbortController();
+            s.controller = ctrl;
+            form.classList.add('is-searching');
+
+            fetch(url, {
+                headers: { 'X-Requested-With': 'fetch' },
+                credentials: 'same-origin',
+                signal: ctrl.signal
+            }).then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.text();
+            }).then(function (html) {
+                if (input.value !== nilai) return; // user masih mengetik, biarkan request berikutnya
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var kartuBaru = null;
+                Array.prototype.forEach.call(doc.querySelectorAll('.card'), function (c) {
+                    if (!kartuBaru && c.querySelector('form.search-form')) kartuBaru = c;
+                });
+                if (!kartuBaru) return;
+                kartu.innerHTML = kartuBaru.innerHTML;
+                var inputBaru = kartu.querySelector('input[name="q"]');
+                if (inputBaru) {
+                    inputBaru.focus();
+                    try { inputBaru.setSelectionRange(inputBaru.value.length, inputBaru.value.length); } catch (e) {}
+                }
+                tandaiBaris(kartu);
+                s.lastUrl = url;
+                if (window.history && history.replaceState) {
+                    history.replaceState(history.state, '', url);
+                }
+                document.dispatchEvent(new CustomEvent('sapa:hasil-diupdate', { detail: { kartu: kartu } }));
+            }).catch(function (err) {
+                if (err && err.name === 'AbortError') return;
+                s.lastUrl = '';
+            }).then(function () {
+                if (s.controller === ctrl) form.classList.remove('is-searching');
+            });
+        }
+
+        if (langsung) jalan();
+        else s.timer = window.setTimeout(jalan, 260);
+    }
+
+    document.addEventListener('input', function (e) {
+        var el = e.target;
+        if (!el || !el.matches || !el.matches('form.search-form input[name="q"]')) return;
+        cari(el.closest('form.search-form'), false);
+    });
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || !form.classList || !form.classList.contains('search-form')) return;
+        e.preventDefault();
+        cari(form, true);
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var el = e.target;
+        if (!el || !el.matches || !el.matches('form.search-form input[name="q"]')) return;
+        if (el.value === '') return;
+        el.value = '';
+        cari(el.closest('form.search-form'), true);
+    });
 })();
 
