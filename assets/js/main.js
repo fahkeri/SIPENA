@@ -922,3 +922,62 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 })();
 
+/* ============================================================
+   PERTAHANKAN POSISI SCROLL SAAT PAGINATION / FILTER
+   ============================================================ */
+(function () {
+    'use strict';
+
+    var PREFIX = 'sapa-scroll:';
+
+    function kunci(path) {
+        return PREFIX + path;
+    }
+
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest ? e.target.closest('.pagination a[href], .filter-tabs a[href]') : null;
+        if (!a) return;
+        if (a.target && a.target !== '_self') return;
+        if (a.hasAttribute('download')) return;
+        var href = a.getAttribute('href');
+        if (!href || href.charAt(0) === '#') return;
+        if (/^(mailto:|tel:|javascript:)/i.test(href)) return;
+        var url;
+        try { url = new URL(a.href, location.href); } catch (err) { return; }
+        if (url.origin !== location.origin) return;
+        if (url.pathname !== location.pathname) return;
+        if (url.search === location.search && url.hash === location.hash) return;
+        try {
+            sessionStorage.setItem(kunci(location.pathname), String(window.scrollY || window.pageYOffset || 0));
+        } catch (err) {}
+    }, true);
+
+    var target = null;
+    var sudahBaca = false;
+
+    function bacaTarget() {
+        if (sudahBaca) return;
+        sudahBaca = true;
+        var raw = null;
+        try { raw = sessionStorage.getItem(kunci(location.pathname)); } catch (err) {}
+        if (raw === null) return;
+        try { sessionStorage.removeItem(kunci(location.pathname)); } catch (err) {}
+        var n = parseInt(raw, 10);
+        if (isFinite(n) && n > 0) target = n;
+    }
+
+    function pulihkan() {
+        bacaTarget();
+        if (target === null) return;
+        window.scrollTo(0, target);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', pulihkan, { once: true });
+    } else {
+        pulihkan();
+    }
+    window.addEventListener('load', pulihkan);
+    window.setTimeout(pulihkan, 120);
+})();
+
