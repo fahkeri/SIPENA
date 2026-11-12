@@ -1979,6 +1979,25 @@ body.auth-modal-open { overflow: hidden; }
 }
 [data-theme="dark"] .auth-slide-forms .auth-tabs { background: #26241f; }
 
+/* ---------- Slider halaman login/daftar (efek sama seperti modal) ---------- */
+.auth-split { position: relative; }
+.auth-split .auth-brand,
+.auth-split .auth-form-side {
+    transition: transform .55s cubic-bezier(.65, .05, .36, 1);
+    will-change: transform;
+}
+.auth-split .auth-brand { z-index: 1; }
+.auth-split .auth-form-side { position: relative; z-index: 2; }
+.auth-split.is-register .auth-brand { transform: translateX(100%); }
+.auth-split.is-register .auth-form-side { transform: translateX(-100%); }
+@media (min-width: 901px) {
+    .auth-card { display: flex; flex-direction: column; min-height: 745px; }
+}
+@media (max-width: 900px) {
+    .auth-split .auth-brand,
+    .auth-split .auth-form-side { transform: none !important; transition: none; }
+}
+
 @media (max-width: 860px) {
     .auth-modal { padding: 12px; }
     .auth-slider { grid-template-columns: 1fr; min-height: 0; max-height: calc(100vh - 24px); }

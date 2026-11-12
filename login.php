@@ -125,66 +125,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error !== '' && $is_modal) {
 
 $PAGE_TITLE = 'Login';
 require __DIR__ . '/includes/header.php';
-?>
 
-<div class="auth-wrapper">
-    <div class="auth-split">
+$auth_mode   = 'login';
+$login_error = $error;
+$login_next  = $next;
+require __DIR__ . '/includes/auth_page.php';
 
-        <!-- Panel branding (kiri) -->
-        <?php require __DIR__ . '/includes/auth_brand.php'; ?>
-
-        <!-- Form (kanan) -->
-        <section class="auth-form-side">
-            <div class="auth-card">
-                <nav class="auth-tabs" aria-label="Masuk atau daftar">
-                    <a href="<?= BASE_URL ?>/login.php" class="auth-tab" aria-current="page">Masuk</a>
-                    <a href="<?= BASE_URL ?>/register.php" class="auth-tab">Daftar</a>
-                </nav>
-                <div class="auth-header">
-                    <span class="auth-icon"><?= icon('lock', 24) ?></span>
-                    <h1>Masuk ke SAPA</h1>
-                    <p>Login dengan NIS dan password untuk melanjutkan.</p>
-                </div>
-
-                <?php if ($error): ?>
-                    <div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div>
-                <?php endif; ?>
-
-                <form method="POST" class="form" autocomplete="on">
-                    <?= csrf_field() ?>
-                    <div class="form-group">
-                        <label for="nis">NIS / Username</label>
-                        <input type="text" id="nis" name="nis" required autofocus
-                               placeholder="Masukkan NIS Anda" value="<?= e($_POST['nis'] ?? '') ?>" autocomplete="username">
-                    </div>
-                    <div class="form-group">
-                        <label for="password">Password</label>
-                        <?= password_field('password', 'password', 'Masukkan password', 'required autocomplete="current-password"') ?>
-                    </div>
-
-                    <!-- Bot check: honeypot + soal matematika -->
-                    <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true">
-                        <label for="website_url">Jangan diisi</label>
-                        <input type="text" id="website_url" name="website_url" autocomplete="off" tabindex="-1" value="<?= e($_POST['website_url'] ?? '') ?>">
-                    </div>
-                    <div class="form-group">
-                        <label for="botcheck_jawab">Verifikasi manusia <span style="color:var(--danger)">*</span></label>
-                        <div style="display:flex;gap:10px;align-items:center">
-                            <span class="chip" style="font-family:monospace;font-size:1rem;white-space:nowrap"><?= e($_SESSION['botcheck_login_tanya'] ?? '') ?></span>
-                            <input type="text" id="botcheck_jawab" name="botcheck_jawab" required inputmode="numeric" autocomplete="off"
-                                   placeholder="Jawab angka" value="<?= e($_POST['botcheck_jawab'] ?? '') ?>" style="max-width:160px">
-                        </div>
-                        <small class="meta">Isi hasil penjumlahan untuk membuktikan kamu bukan bot.</small>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary btn-block" id="btn-login">Login</button>
-                </form>
-
-                <p class="auth-switch" style="margin-top:16px"><a href="<?= BASE_URL ?>/lupa_password.php">Lupa password?</a></p>
-            </div>
-        </section>
-
-    </div>
-</div>
-
-<?php require __DIR__ . '/includes/footer.php'; ?>
+require __DIR__ . '/includes/footer.php';
