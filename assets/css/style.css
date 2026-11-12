@@ -2080,3 +2080,348 @@ body.auth-modal-open { overflow: hidden; }
     .nav-menu > li > a:not(.btn), .nav-link-btn { padding: 7px 9px; font-size: .86rem; }
     .brand-text { display: none; }
 }
+
+/* ============================================================
+   INTERAKSI & ANIMASI GLOBAL
+   ============================================================ */
+
+/* Progress bar scroll di bawah navbar */
+.scroll-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 3px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 3;
+}
+.scroll-progress span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    background: linear-gradient(90deg, var(--primary), #f59e0b, var(--primary-dark));
+    border-radius: 0 999px 999px 0;
+    transition: transform .08s linear;
+}
+.navbar {
+    transition: box-shadow .25s ease;
+}
+.navbar.is-scrolled {
+    background: rgba(255, 255, 255, .99);
+    box-shadow: 0 10px 30px rgba(17, 17, 17, .09);
+}
+[data-theme="dark"] .navbar.is-scrolled {
+    background: rgba(29, 28, 25, .99);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+
+/* Halaman masuk halus */
+.main-content {
+    animation: page-enter .5s cubic-bezier(.16, 1, .3, 1) both;
+}
+@keyframes page-enter {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Scroll reveal + stagger */
+.reveal {
+    opacity: 0;
+    translate: 0 18px;
+    transition: opacity .6s cubic-bezier(.16, 1, .3, 1), translate .6s cubic-bezier(.16, 1, .3, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-revealed {
+    opacity: 1;
+    translate: 0 0;
+}
+
+/* Ripple tombol / kartu klik */
+.btn,
+.nav-avatar-btn,
+.tab,
+.page-num,
+.theme-opt,
+.vis-opt,
+.dropdown-item {
+    position: relative;
+    overflow: hidden;
+}
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .18;
+    transform: scale(0);
+    pointer-events: none;
+    animation: ripple .6s ease-out forwards;
+}
+@keyframes ripple {
+    to { transform: scale(1); opacity: 0; }
+}
+
+/* Menu mobile */
+.nav-toggle .icon {
+    transition: transform .25s ease;
+}
+.nav-toggle.is-open .icon {
+    transform: rotate(90deg);
+}
+.nav-menu.open {
+    animation: nav-drop .22s ease;
+}
+@keyframes nav-drop {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: none; }
+}
+.notif-badge {
+    animation: badge-pulse 2.6s ease-in-out infinite;
+}
+@keyframes badge-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+}
+
+/* Mikro-interaksi kartu, ikon, tab, pagination, tabel */
+.card {
+    transition: box-shadow .2s ease, border-color .2s ease;
+}
+.card:hover {
+    box-shadow: 0 10px 30px rgba(17, 17, 17, .09);
+}
+[data-theme="dark"] .card:hover {
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+.stat-icon,
+.kategori-icon,
+.step-num,
+.notif-ic {
+    transition: transform .25s cubic-bezier(.16, 1, .3, 1), background .2s ease, color .2s ease;
+}
+.stat-card:hover .stat-icon,
+.stat-item:hover .stat-icon {
+    transform: translateY(-2px) rotate(-5deg) scale(1.04);
+}
+.kategori-card:hover .kategori-icon {
+    transform: translateY(-2px) rotate(-4deg) scale(1.08);
+}
+.step-card:hover .step-num {
+    transform: scale(1.1) rotate(-3deg);
+}
+.notif-card {
+    transition: transform .2s ease, border-color .2s ease;
+}
+.notif-card:hover {
+    transform: translateX(3px);
+}
+.user-card {
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.user-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+}
+.tab {
+    transition: transform .15s ease, border-color .15s ease, background .15s ease, color .15s ease;
+}
+.tab:hover { transform: translateY(-1px); }
+.tab:active { transform: translateY(0) scale(.97); }
+.page-num {
+    transition: transform .15s ease, border-color .15s ease, background .15s ease;
+}
+.page-num:hover { transform: translateY(-2px); }
+.page-num:active { transform: translateY(0) scale(.96); }
+.page-num.active {
+    animation: active-pop .35s cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes active-pop {
+    0% { transform: scale(.9); }
+    60% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+.table tbody tr {
+    transition: background-color .15s ease;
+}
+.table tbody tr:hover td:first-child {
+    box-shadow: inset 3px 0 0 var(--primary);
+}
+.bulk-bar:not([hidden]) {
+    animation: slide-down .25s ease;
+}
+@keyframes slide-down {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: none; }
+}
+.alert {
+    animation: alert-in .35s cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes alert-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Garis bawah judul section */
+.section-title {
+    position: relative;
+    padding-bottom: 10px;
+}
+.section-title::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 54px;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), #f59e0b);
+    transform: translateX(-50%) scaleX(1);
+    opacity: 1;
+    transition: transform .5s cubic-bezier(.16, 1, .3, 1), opacity .5s ease;
+}
+.section-title.reveal::after {
+    transform: translateX(-50%) scaleX(.5);
+    opacity: .65;
+}
+.section-title.reveal.is-revealed::after {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 1;
+}
+
+/* FAQ accordion halus */
+.faq-item {
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+.faq-item:hover { border-color: var(--primary); }
+.faq-item[open] {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-lg);
+}
+.faq-item summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    list-style: none;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after {
+    content: '';
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform .25s ease, opacity .25s ease;
+    opacity: .55;
+    flex-shrink: 0;
+    margin-right: 2px;
+}
+.faq-item[open] summary::after {
+    transform: rotate(-135deg);
+    opacity: 1;
+}
+.faq-item.is-closing summary::after {
+    transform: rotate(45deg);
+    opacity: .55;
+}
+.faq-body {
+    height: 0;
+    overflow: hidden;
+    transition: height .35s cubic-bezier(.16, 1, .3, 1);
+}
+.faq-item[open] .faq-body { height: auto; }
+.faq-item:not([open]) .faq-body { transition: none; }
+.faq-body-inner { padding-top: 10px; }
+.faq-body p { margin-top: 0; }
+
+/* Fokus form + loading tombol */
+.form .form-group:focus-within > label {
+    color: var(--primary-dark);
+}
+.form input,
+.form select,
+.form textarea {
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.btn.is-loading {
+    cursor: progress;
+    opacity: .85;
+}
+.btn-spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    display: inline-block;
+    animation: spin .7s linear infinite;
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Baris tabel masuk berurutan */
+.table-wrap.rows-in tbody tr {
+    animation: row-in .45s cubic-bezier(.16, 1, .3, 1) both;
+    animation-delay: calc(var(--row-i, 0) * 45ms);
+}
+@keyframes row-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Transisi tema (View Transition API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: .32s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main-content,
+    .alert,
+    .bulk-bar:not([hidden]),
+    .nav-menu.open,
+    .page-num.active,
+    .notif-badge,
+    .ripple,
+    .table-wrap.rows-in tbody tr {
+        animation: none !important;
+    }
+    .reveal {
+        opacity: 1 !important;
+        translate: none !important;
+        transition: none !important;
+    }
+    .section-title::after,
+    .section-title.reveal::after,
+    .section-title.reveal.is-revealed::after {
+        transform: translateX(-50%) scaleX(1);
+        opacity: 1;
+        transition: none;
+    }
+    .faq-body { transition: none; }
+    .faq-item summary::after { transition: none; }
+    .card,
+    .stat-icon,
+    .kategori-icon,
+    .step-num,
+    .notif-card,
+    .user-card,
+    .tab,
+    .page-num,
+    .btn {
+        transition: none;
+    }
+    .navbar,
+    .scroll-progress span,
+    .nav-toggle .icon {
+        transition: none;
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation: none;
+    }
+}

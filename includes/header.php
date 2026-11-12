@@ -38,6 +38,7 @@ if (sudah_login()) {
 </head>
 <body>
 <nav class="navbar">
+    <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
     <div class="container nav-inner">
         <a href="<?= BASE_URL ?>/index.php" class="brand">
             <span class="brand-logo"><?= logo_smkn7('school', 34, 'brand-img') ?></span>
@@ -46,8 +47,8 @@ if (sudah_login()) {
                 <small>SMKN 7 Batam</small>
             </span>
         </a>
-        <button class="nav-toggle" onclick="document.querySelector('.nav-menu').classList.toggle('open')"><?= icon('menu', 22) ?></button>
-        <ul class="nav-menu">
+        <button class="nav-toggle" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="nav-menu" onclick="document.querySelector('.nav-menu').classList.toggle('open')"><?= icon('menu', 22) ?></button>
+        <ul class="nav-menu" id="nav-menu">
             <?php if (sudah_login() && is_admin()): ?>
                 <!-- Admin/Superadmin: menu diringkas, fitur staf masuk dropdown -->
                 <li><a class="<?= in_array($ACTIVE_MENU, ['admin','pengguna','kategori'], true) ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/index.php">Panel Admin</a></li>
