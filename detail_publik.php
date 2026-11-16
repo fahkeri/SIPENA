@@ -48,7 +48,7 @@ require __DIR__.'/includes/header.php';
             </div>
         <?php endif; ?>
 
-        <?= progress_status_html($laporan['status']) ?>
+        <?= progress_status_html($laporan['status'], waktu_tahap_laporan($koneksi, (int)$laporan['id'], $laporan['created_at'])) ?>
         <p class="meta" style="margin-top:12px;text-align:center">Status diperbarui oleh petugas sekolah.</p>
     </div>
 

@@ -1339,8 +1339,10 @@ tr.row-selected td { background: #fffbeb !important; }
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 5px;
     flex: 1;
+    min-width: 0;
+    padding: 0 4px;
     position: relative;
     font-size: .8rem;
     color: var(--muted);
@@ -1362,6 +1364,70 @@ tr.row-selected td { background: #fffbeb !important; }
     background: var(--primary);
     border-color: #111111;
     box-shadow: 0 0 0 5px var(--primary-soft);
+}
+
+/* Waktu kapan tahap ini dicapai + lama dari tahap sebelumnya */
+.progress-step .step-name { font-weight: 700; line-height: 1.25; }
+.progress-step .step-time {
+    font-size: .68rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--muted);
+}
+.progress-step .step-gap {
+    font-size: .64rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--muted);
+    opacity: .85;
+}
+.progress-step.done .step-time { color: var(--primary-dark); }
+
+/* Ringkasan: berapa lama laporan ditanggapi petugas */
+.progress-meta {
+    margin: 16px 0 0;
+    font-size: .84rem;
+    line-height: 1.6;
+    color: var(--muted);
+    text-align: center;
+}
+.progress-meta strong { color: var(--ink); }
+
+@media (max-width: 560px) {
+    /* Layar sempit: tahapan jadi daftar tegak — jauh lebih terbaca daripada
+       4 kolom mungil, dan waktu tiap tahap tetap kelihatan. */
+    .progress-status {
+        flex-direction: column;
+        gap: 16px;
+        margin-top: 20px;
+    }
+    .progress-status::before {
+        top: 10px;
+        bottom: 10px;
+        left: 9px;
+        right: auto;
+        width: 3px;
+        height: auto;
+    }
+    .progress-step {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 0;
+        text-align: left;
+        font-size: .84rem;
+    }
+    .progress-step .dot { flex: 0 0 auto; }
+    .progress-step .step-name { padding-top: 1px; }
+    /* lama antar tahap dipindah ke ringkasan supaya barisnya tidak penuh */
+    .progress-step .step-gap { display: none; }
+    .progress-step .step-time {
+        margin-left: auto;
+        padding-top: 1px;
+        font-size: .7rem;
+        text-align: right;
+        white-space: nowrap;
+    }
 }
 
 

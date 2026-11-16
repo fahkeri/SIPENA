@@ -309,20 +309,117 @@ function badge_anonim($anonim) {
 }
 
 // ------------------------------------------------------------
-// Progress status laporan (dipakai di halaman detail)
+// Lama waktu: "1 hari 3 jam", "45 menit", "kurang dari 1 menit"
 // ------------------------------------------------------------
-function progress_status_html($status) {
-    if ($status === 'Ditolak') {
-        return '<div class="alert alert-error" style="margin-top:18px">'
-            . icon('alert-triangle') . ' Laporan ini ditolak oleh Petugas Validasi. Lihat alasan penolakan di bawah.</div>';
+function durasi_singkat($dari, $ke) {
+    $a = strtotime((string)$dari);
+    $b = strtotime((string)$ke);
+    if (!$a || !$b || $b < $a) return '';
+    $detik = $b - $a;
+    if ($detik < 60) return 'kurang dari 1 menit';
+    $menit = (int) floor($detik / 60);
+    if ($menit < 60) return $menit . ' menit';
+    $jam       = intdiv($menit, 60);
+    $sisa_menit = $menit % 60;
+    if ($jam < 24) return $jam . ' jam' . ($sisa_menit > 0 ? ' ' . $sisa_menit . ' menit' : '');
+    $hari     = intdiv($jam, 24);
+    $sisa_jam = $jam % 24;
+    return $hari . ' hari' . ($sisa_jam > 0 ? ' ' . $sisa_jam . ' jam' : '');
+}
+
+// ------------------------------------------------------------
+// Waktu kapan tiap tahap dicapai (diambil dari riwayat alur proses).
+// Return: ['Menunggu Validasi', 'Diproses', 'Menunggu Konfirmasi', 'Selesai',
+//          'Ditolak', 'pertama'] — 'pertama' = aksi petugas paling awal.
+// ------------------------------------------------------------
+function waktu_tahap_laporan($koneksi, $laporan_id, $created_at) {
+    pastikan_tabel_alur($koneksi);
+
+    $stmt = $koneksi->prepare('SELECT tipe, MIN(created_at) AS waktu FROM alur_proses WHERE laporan_id = ? GROUP BY tipe');
+    $stmt->bind_param('i', $laporan_id);
+    $stmt->execute();
+    $res = $stmt->get_result();
+
+    $semua = [];
+    while ($r = $res->fetch_assoc()) {
+        if ($r['waktu'] !== null) $semua[$r['tipe']] = $r['waktu'];
     }
-    $urutan = ['Menunggu Validasi', 'Diproses', 'Menunggu Konfirmasi', 'Selesai'];
-    $aktif = array_search($status, $urutan, true);
+    $stmt->close();
+
+    $waktu = [
+        'Menunggu Validasi'   => $created_at,
+        'Diproses'            => $semua['validasi']       ?? ($semua['proses'] ?? null),
+        'Menunggu Konfirmasi' => $semua['ajukan_selesai'] ?? null,
+        'Selesai'             => $semua['selesai']        ?? null,
+        'Ditolak'             => $semua['penolakan']      ?? null,
+        'pertama'             => null,
+    ];
+    if ($semua) $waktu['pertama'] = min($semua);
+
+    return $waktu;
+}
+
+// ------------------------------------------------------------
+// Progress status laporan + waktu tiap tahap (dipakai di halaman detail).
+// $waktu opsional: hasil waktu_tahap_laporan(). Kalau kosong, hanya tahapannya.
+// ------------------------------------------------------------
+function progress_status_html($status, $waktu = []) {
+    $urutan  = ['Menunggu Validasi', 'Diproses', 'Menunggu Konfirmasi', 'Selesai'];
+    $ditolak = ($status === 'Ditolak');
+    // Laporan yang ditolak berhenti di tahap validasi — hanya langkah itu yang ditandai selesai.
+    $aktif   = $ditolak ? 0 : array_search($status, $urutan, true);
+    if ($aktif === false) $aktif = 0;
+
     $html = '<div class="progress-status">';
     foreach ($urutan as $i => $s) {
-        $html .= '<div class="progress-step ' . ($i <= $aktif ? 'done' : '') . '"><span class="dot"></span><span>' . e($s) . '</span></div>';
+        $done = $i <= $aktif;
+        $w    = (string)($waktu[$s] ?? '');
+        $prev = $i > 0 ? (string)($waktu[$urutan[$i - 1]] ?? '') : '';
+
+        $html .= '<div class="progress-step ' . ($done ? 'done' : '') . '">'
+              .  '<span class="dot"></span>'
+              .  '<span class="step-name">' . e($s) . '</span>'
+              .  '<span class="step-time">' . ($w !== '' ? e(date('d M Y, H:i', strtotime($w))) : '—') . '</span>';
+
+        if ($w !== '') {
+            $gap = $i === 0
+                ? 'laporan masuk'
+                : ($prev !== '' ? 'setelah ' . durasi_singkat($prev, $w) : '');
+            $html .= '<span class="step-gap">' . e($gap) . '</span>';
+        }
+        $html .= '</div>';
     }
-    return $html . '</div>';
+    $html .= '</div>';
+
+    $masuk = (string)($waktu['Menunggu Validasi'] ?? '');
+    if ($masuk === '') return $html;
+
+    $pertama = (string)($waktu['pertama'] ?? '');
+    $selesai = (string)($waktu['Selesai'] ?? '');
+    $tolak   = (string)($waktu['Ditolak'] ?? '');
+
+    // ---- ditolak: beri kabar + berapa lama sampai diputuskan ----
+    if ($ditolak) {
+        $pesan = $tolak !== ''
+            ? 'Laporan ini ditolak oleh Petugas Validasi pada <strong>'
+              . e(date('d M Y, H:i', strtotime($tolak))) . '</strong> — '
+              . e(durasi_singkat($masuk, $tolak)) . ' setelah laporan masuk.'
+            : 'Laporan ini ditolak oleh Petugas Validasi. Lihat alasan penolakan di bawah.';
+        return '<div class="alert alert-error" style="margin-top:18px">' . icon('alert-triangle') . ' ' . $pesan . '</div>' . $html;
+    }
+
+    // ---- ringkasan: berapa lama laporan ditanggapi ----
+    $html .= '<p class="progress-meta">';
+    if ($pertama !== '') {
+        $html .= 'Ditanggapi pertama kali <strong>' . e(durasi_singkat($masuk, $pertama)) . '</strong> setelah laporan masuk.';
+    } else {
+        $html .= 'Belum ada tanggapan petugas. Laporan sudah masuk <strong>'
+              . e(durasi_singkat($masuk, date('Y-m-d H:i:s'))) . '</strong> yang lalu.';
+    }
+    if ($selesai !== '') {
+        $html .= ' Total sampai selesai: <strong>' . e(durasi_singkat($masuk, $selesai)) . '</strong>.';
+    }
+    return $html . '</p>';
 }
 
 // ------------------------------------------------------------

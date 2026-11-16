@@ -283,7 +283,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
         <?php endif; ?>
 
-        <?= progress_status_html($laporan['status']) ?>
+        <?= progress_status_html($laporan['status'], waktu_tahap_laporan($koneksi, (int)$laporan['id'], $laporan['created_at'])) ?>
 
         <?php if ($lihat_internal): ?>
             <div class="timeline-wrap" style="margin-top:26px">

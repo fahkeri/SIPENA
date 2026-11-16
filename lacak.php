@@ -55,7 +55,7 @@ require __DIR__.'/includes/header.php';
                     <strong>Laporan ditolak.</strong><br><?= nl2br(e($hasil['alasan_tolak'])) ?>
                 </div>
             <?php endif; ?>
-            <?= progress_status_html($hasil['status']) ?>
+            <?= progress_status_html($hasil['status'], waktu_tahap_laporan($koneksi, (int)$hasil['id'], $hasil['created_at'])) ?>
             <div style="background:var(--bg);border-radius:12px;padding:14px;margin-top:16px;font-size:.92rem"><?= nl2br(e(mb_strimwidth($hasil['isi'],0,300,'…'))) ?></div>
             <?php
             $stmt=$koneksi->prepare("SELECT isi, created_at FROM tanggapan WHERE laporan_id=? ORDER BY created_at DESC LIMIT 1");
