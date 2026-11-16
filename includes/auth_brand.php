@@ -2,7 +2,7 @@
     <div class="auth-pattern"></div>
     <img src="<?= BASE_URL ?>/assets/img/logo-smkn7.png" alt="Logo SMKN 7 Batam" class="auth-brand-logo">
     <h2>SAPA <span>SMKN 7</span></h2>
-    <p class="brand-sub">Sistem Aspirasi &amp; Pengaduan Sekolah — suara kamu, langsung sampai ke sekolah.</p>
+    <p class="brand-sub">Saluran Aspirasi &amp; Penyampaian Aduan — suara kamu, langsung sampai ke sekolah.</p>
 
     <ul class="auth-feats">
         <li><span class="feat-ic"><?= icon('shield', 20) ?></span><span><strong>Bisa Anonim</strong> — pilih tampil nama atau sembunyikan</span></li>

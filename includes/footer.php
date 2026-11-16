@@ -10,7 +10,7 @@
                 </div>
             </div>
             <p>SMKN 7 Batam &mdash; Sekolah Kejuruan yang mencetak generasi siap kerja, terampil, dan berdaya saing global.</p>
-            <p class="meta" style="margin-top:6px"><strong>SAPA</strong> &mdash; Sistem Aspirasi &amp; Pengaduan Sekolah.</p>
+            <p class="meta" style="margin-top:6px"><strong>SAPA</strong> &mdash; Saluran Aspirasi &amp; Penyampaian Aduan.</p>
             <div class="footer-sosmed">
                 <a href="https://www.facebook.com/share/g/19FMNAqW2N/" aria-label="Facebook SMKN 7 Batam"><?= icon('facebook', 18) ?></a>
                 <a href="https://www.instagram.com/smkn7batam_official?stkn=OXJvczMwbXQ2YTU3" aria-label="Instagram SMKN 7 Batam"><?= icon('instagram', 18) ?></a>

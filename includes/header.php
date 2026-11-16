@@ -17,7 +17,7 @@ if (sudah_login()) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($PAGE_TITLE) ?> | SAPA SMKN 7 Batam</title>
-    <meta name="description" content="SAPA - Sistem Aspirasi & Pengaduan Sekolah SMKN 7 Batam. Sampaikan pengaduan, kritik & saran dengan tiket yang bisa dilacak.">
+    <meta name="description" content="SAPA - Saluran Aspirasi & Penyampaian Aduan SMKN 7 Batam. Sampaikan pengaduan, kritik & saran dengan tiket yang bisa dilacak.">
     <script>
     // Terapkan tema SEBELUM CSS dimuat (cegah kedip terang-gelap).
     // Nilai: 'light' | 'dark' | 'auto' (default: auto = ikut sistem).

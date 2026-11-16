@@ -7,7 +7,7 @@ require __DIR__ . '/includes/header.php';
 
 $faqs = [
     ['Apa itu SAPA?',
-     'SAPA (Sistem Aspirasi & Pengaduan Sekolah) adalah sarana resmi SMK Negeri 7 Batam untuk menyampaikan pengaduan, kritik, dan saran. Setiap laporan mendapat nomor tiket yang bisa dilacak sampai selesai.'],
+     'SAPA (Saluran Aspirasi & Penyampaian Aduan) adalah wadah resmi SMK Negeri 7 Batam untuk menyampaikan pengaduan, kritik, dan saran. Setiap laporan mendapat nomor tiket yang bisa dilacak sampai selesai.'],
     ['Siapa yang boleh menggunakan SAPA?',
      'Seluruh warga SMK Negeri 7 Batam (siswa, guru, dan staf) dapat menggunakan SAPA dengan mendaftar menggunakan NIS/NIP.'],
     ['Apa perbedaan Pengaduan, Kritik, dan Saran?',
