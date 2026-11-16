@@ -154,6 +154,7 @@ if (sudah_login()) {
                             </div>
                         </div>
                         <a href="<?= BASE_URL ?>/profil.php" class="dropdown-item"><?= icon('user', 17) ?> Profil Saya</a>
+                        <a href="<?= BASE_URL ?>/tentang.php" class="dropdown-item"><?= icon('users', 17) ?> Tentang Kami</a>
                         <?php if (is_admin()): ?>
                             <a href="<?= BASE_URL ?>/admin/index.php" class="dropdown-item"><?= icon('grid', 17) ?> Panel Admin</a>
                             <?php if (is_superadmin()): ?>
@@ -165,7 +166,7 @@ if (sudah_login()) {
                             <a href="<?= BASE_URL ?>/admin/proses.php" class="dropdown-item"><?= icon('tool', 17) ?> Proses Laporan</a>
                         <?php else: ?>
                             <a href="<?= BASE_URL ?>/dashboard.php" class="dropdown-item"><?= icon('grid', 17) ?> Dashboard</a>
-                            <a href="<?= BASE_URL ?>/riwayat_publik.php" class="dropdown-item"><?= icon('eye', 17) ?> Riwayat Laporan Publik</a>
+                            <a href="<?= BASE_URL ?>/riwayat_publik.php" class="dropdown-item"><?= icon('eye', 17) ?> Riwayat Laporan</a>
                         <?php endif; ?>
                         <a href="<?= BASE_URL ?>/notifikasi.php" class="dropdown-item">
                             <?= icon('bell', 17) ?> Notifikasi Saya

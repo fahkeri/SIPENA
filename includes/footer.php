@@ -73,6 +73,7 @@
     </div>
     <div class="container footer-bottom">
         <p class="footer-copy">&copy; <?= date('Y') ?> SMKN 7 Batam.<br>Guru Pembimbing: Debby Fransurya, S.Kom.</p>
+        <a class="footer-about" href="<?= BASE_URL ?>/tentang.php">Tentang Kami</a>
     </div>
 </footer>
 <button type="button" class="scroll-top" id="scrollTop" aria-label="Kembali ke atas" title="Kembali ke atas">
