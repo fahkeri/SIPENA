@@ -39,11 +39,13 @@
                         <input type="hidden" name="next" id="authNext" value="/buat_laporan.php">
                         <div class="form-group">
                             <label for="m-nis">NIS / Username</label>
-                            <input type="text" id="m-nis" name="nis" required placeholder="Masukkan NIS Anda" autocomplete="username">
+                            <input type="text" id="m-nis" name="nis" required placeholder="Masukkan NIS Anda" autocomplete="username" aria-describedby="m-nis-help">
+                            <?= field_help('NIS yang terdaftar di SAPA, contoh <strong>2024001</strong>.', 'm-nis-help') ?>
                         </div>
                         <div class="form-group">
                             <label for="m-password">Password</label>
-                            <?= password_field('m-password', 'password', 'Masukkan password', 'required autocomplete="current-password"') ?>
+                            <?= password_field('m-password', 'password', 'Masukkan password', 'required autocomplete="current-password" aria-describedby="m-password-help"') ?>
+                            <?= field_help('Minimal 8 karakter. Huruf besar dan kecil dibedakan.', 'm-password-help') ?>
                         </div>
                         <div style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden" aria-hidden="true">
                             <label for="m-website-url">Jangan diisi</label>
@@ -53,9 +55,9 @@
                             <label for="m-botcheck">Verifikasi manusia <span style="color:var(--danger)">*</span></label>
                             <div style="display:flex;gap:10px;align-items:center">
                                 <span class="chip" id="authBotQuestion" style="font-family:monospace;font-size:1rem;white-space:nowrap">memuat…</span>
-                                <input type="text" id="m-botcheck" name="botcheck_jawab" required inputmode="numeric" autocomplete="off" placeholder="Jawab angka" style="max-width:160px">
+                                <input type="text" id="m-botcheck" name="botcheck_jawab" required inputmode="numeric" autocomplete="off" placeholder="Jawab angka" style="max-width:160px" aria-describedby="m-botcheck-help">
                             </div>
-                            <small class="meta">Isi hasil penjumlahan untuk membuktikan kamu bukan bot.</small>
+                            <?= field_help('Isi hasil penjumlahan untuk membuktikan kamu bukan bot. Contoh: 3 + 4 → isi <strong>7</strong>.', 'm-botcheck-help') ?>
                         </div>
                         <button type="submit" class="btn btn-primary btn-block">Login</button>
                     </form>
@@ -73,24 +75,29 @@
                         <input type="hidden" name="_modal" value="1">
                         <div class="form-group">
                             <label for="m-rnis">NIS</label>
-                            <input type="text" id="m-rnis" name="nis" required maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="Contoh: 2024001">
+                            <input type="text" id="m-rnis" name="nis" required maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="Contoh: 2024001" aria-describedby="m-rnis-help">
+                            <?= field_help('3–20 karakter, hanya huruf dan angka tanpa spasi.', 'm-rnis-help') ?>
                         </div>
                         <div class="form-group">
                             <label for="m-rnama">Nama Lengkap</label>
-                            <input type="text" id="m-rnama" name="nama" required maxlength="100" placeholder="Nama sesuai data sekolah">
+                            <input type="text" id="m-rnama" name="nama" required maxlength="100" placeholder="Nama sesuai data sekolah" aria-describedby="m-rnama-help">
+                            <?= field_help('3–100 karakter, sesuai nama di data sekolah.', 'm-rnama-help') ?>
                         </div>
                         <div class="form-group">
                             <label for="m-remail">Email</label>
-                            <input type="email" id="m-remail" name="email" required maxlength="100" placeholder="nama@email.com">
+                            <input type="email" id="m-remail" name="email" required maxlength="100" placeholder="nama@email.com" aria-describedby="m-remail-help">
+                            <?= field_help('Email aktif, maksimal 100 karakter. Dipakai untuk verifikasi akun.', 'm-remail-help') ?>
                         </div>
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="m-rpassword">Password</label>
-                                <?= password_field('m-rpassword', 'password', 'Min. 8 karakter, huruf+angka', 'required minlength="8"') ?>
+                                <?= password_field('m-rpassword', 'password', 'Min. 8 karakter, huruf+angka', 'required minlength="8" aria-describedby="m-rpassword-help"') ?>
+                                <?= field_help('Minimal 8 karakter, wajib ada huruf dan angka.', 'm-rpassword-help') ?>
                             </div>
                             <div class="form-group">
                                 <label for="m-rkonfirmasi">Konfirmasi</label>
-                                <?= password_field('m-rkonfirmasi', 'konfirmasi', 'Ulangi password', 'required') ?>
+                                <?= password_field('m-rkonfirmasi', 'konfirmasi', 'Ulangi password', 'required aria-describedby="m-rkonfirmasi-help"') ?>
+                                <?= field_help('Ketik ulang password yang sama.', 'm-rkonfirmasi-help') ?>
                             </div>
                         </div>
                         <button type="submit" class="btn btn-primary btn-block">Daftar Sekarang</button>

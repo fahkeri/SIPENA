@@ -104,7 +104,11 @@ require __DIR__.'/../includes/header.php';
         <h2><?= icon('plus',20) ?> Tambah Kategori</h2>
         <form method="POST" class="form">
             <?= csrf_field() ?><input type="hidden" name="aksi" value="tambah">
-            <div class="form-group"><label for="nama">Nama Kategori Baru</label><input type="text" id="nama" name="nama" required maxlength="60" placeholder="Contoh: Laboratorium"></div>
+            <div class="form-group">
+                <label for="nama">Nama Kategori Baru</label>
+                <input type="text" id="nama" name="nama" required maxlength="60" placeholder="Contoh: Laboratorium" aria-describedby="nama-kategori-help">
+                <?= field_help('3–60 karakter. Ikon menyesuaikan nama kategori secara otomatis.', 'nama-kategori-help') ?>
+            </div>
             <button type="submit" class="btn btn-primary">Tambah</button>
         </form>
         <p class="meta" style="margin-top:12px">Ikon kategori otomatis sesuai nama (akademik, kantin, kebersihan, dll).</p>

@@ -87,22 +87,27 @@ require __DIR__ . '/includes/header.php';
             <div class="form-row">
                 <div class="form-group">
                     <label for="q-kategori">Kategori <span style="color:var(--danger)">*</span></label>
-                    <select id="q-kategori" name="kategori_id" required>
+                    <select id="q-kategori" name="kategori_id" required aria-describedby="q-kategori-help">
                         <option value="">— Pilih kategori —</option>
                         <?php $kats = $koneksi->query("SELECT id, nama FROM kategori ORDER BY nama");
                         while ($k = $kats->fetch_assoc()): ?>
                             <option value="<?= (int)$k['id'] ?>"><?= e($k['nama']) ?></option>
                         <?php endwhile; ?>
                     </select>
+                    <?= field_help('Pilih yang paling dekat dengan isi laporan.', 'q-kategori-help') ?>
                 </div>
                 <div class="form-group">
-                    <label for="q-judul">Judul <span style="color:var(--danger)">*</span></label>
-                    <input type="text" id="q-judul" name="judul" required maxlength="150" placeholder="Contoh: Keran wastafel kantin bocor">
+                    <label for="q-judul"><span id="q-label-judul">Lokasi</span> <span style="color:var(--danger)">*</span></label>
+                    <input type="text" id="q-judul" name="judul" required maxlength="150"
+                           aria-describedby="q-judul-help"
+                           placeholder="Contoh: Kantin lantai 1, dekat wastafel">
+                    <?= field_help('<span id="q-judul-help">Tulis lokasi spesifik, 10–150 karakter.</span>', 'q-judul-help') ?>
                 </div>
             </div>
             <div class="form-group">
                 <label for="q-isi">Isi <span style="color:var(--danger)">*</span></label>
-                <textarea id="q-isi" name="isi" rows="4" required maxlength="3000" placeholder="Apa masalahnya? Di mana? Sejak kapan? Saran perbaikan?"></textarea>
+                <textarea id="q-isi" name="isi" rows="4" required maxlength="3000" aria-describedby="q-isi-help" placeholder="Apa masalahnya? Di mana? Sejak kapan? Saran perbaikan?"></textarea>
+                <?= field_help('20–3000 karakter. Jelaskan lokasi, waktu, kronologi, dan dampaknya.', 'q-isi-help') ?>
             </div>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
                 <button type="submit" class="btn btn-primary"><?= icon('arrow-right') ?> Lanjut Kirim Laporan</button>
@@ -180,6 +185,33 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <script>
+(function () {
+    // Label dinamis: Pengaduan = Lokasi, Kritik/Saran = Judul
+    var form = document.getElementById('quickReportForm');
+    if (!form) return;
+    var label = document.getElementById('q-label-judul');
+    var input = document.getElementById('q-judul');
+    var help = document.getElementById('q-judul-help');
+    if (!label || !input || !help) return;
+
+    function perbarui() {
+        var dipilih = form.querySelector('input[name="jenis"]:checked');
+        var pengaduan = !dipilih || dipilih.value === 'Pengaduan';
+        label.textContent = pengaduan ? 'Lokasi' : 'Judul';
+        input.placeholder = pengaduan
+            ? 'Contoh: Kantin lantai 1, dekat wastafel'
+            : 'Contoh: Pelayanan kantin perlu lebih cepat';
+        help.textContent = pengaduan
+            ? 'Tulis lokasi spesifik, 10–150 karakter.'
+            : 'Tulis judul singkat 10–150 karakter.';
+    }
+
+    form.querySelectorAll('input[name="jenis"]').forEach(function (r) {
+        r.addEventListener('change', perbarui);
+    });
+    perbarui();
+})();
+
 (function () {
     var form = document.getElementById('quickReportForm');
     if (!form) return;

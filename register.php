@@ -2,7 +2,7 @@
 require __DIR__ . '/config/koneksi.php';
 
 if (sudah_login()) {
-    header('Location: ' . BASE_URL . '/dashboard.php');
+    header('Location: ' . BASE_URL . halaman_utama_role());
     exit;
 }
 

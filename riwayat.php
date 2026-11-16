@@ -10,6 +10,21 @@ $filter_jenis = $_GET['jenis'] ?? '';
 $daftar_status = ['Menunggu Validasi', 'Diproses', 'Menunggu Konfirmasi', 'Selesai', 'Ditolak'];
 $daftar_jenis  = ['Pengaduan', 'Kritik', 'Saran'];
 
+// Ringkasan dashboard user (dulu ada di dashboard.php)
+$stmt = $koneksi->prepare("SELECT COUNT(*) AS total,
+    SUM(status='Menunggu Validasi') AS menunggu_validasi,
+    SUM(status='Diproses') AS diproses,
+    SUM(status='Menunggu Konfirmasi') AS menunggu_konfirmasi,
+    SUM(status='Selesai') AS selesai,
+    SUM(status='Ditolak') AS ditolak
+    FROM laporan WHERE user_id=?");
+$stmt->bind_param('i', $uid);
+$stmt->execute();
+$stat = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+$stat_total = (int)($stat['total'] ?? 0);
+$pct_selesai = $stat_total > 0 ? (int)round(((int)($stat['selesai'] ?? 0) / $stat_total) * 100) : 0;
+
 // Pagination + search
 $page = max(1, (int)($_GET['page'] ?? 1));
 $per_page = 5;
@@ -63,17 +78,42 @@ function page_url($p) {
     return '?' . http_build_query($qs);
 }
 
-$PAGE_TITLE  = 'Riwayat Laporan';
+$PAGE_TITLE  = 'Riwayat Saya';
 $ACTIVE_MENU = 'riwayat';
 require __DIR__ . '/includes/header.php';
 ?>
 
 <div class="page-head">
     <div>
-        <h1>Riwayat Laporan Saya</h1>
-        <p><?= (int)$total_rows ?> laporan ditemukan · Halaman <?= $page ?>/<?= $total_pages ?></p>
+        <h1>Riwayat Saya</h1>
+        <p>Halo, <strong><?= e($_SESSION['nama']) ?></strong> — ringkasan dan seluruh laporanmu ada di sini. <span class="meta">Update: <?= date('d M Y, H:i') ?></span></p>
     </div>
-    <a href="<?= BASE_URL ?>/buat_laporan.php" class="btn btn-primary"><?= icon('plus') ?> Buat Laporan</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a href="<?= BASE_URL ?>/buat_laporan.php" class="btn btn-primary"><?= icon('plus') ?> Buat Laporan</a>
+        <a href="<?= BASE_URL ?>/riwayat_publik.php" class="btn btn-outline"><?= icon('eye') ?> Riwayat Laporan Publik</a>
+    </div>
+</div>
+
+<div class="stat-grid dashboard-stats">
+    <div class="stat-card stat-menunggu"><span class="stat-icon"><?= icon('clock', 22) ?></span><span class="stat-num"><?= (int)($stat['menunggu_validasi'] ?? 0) ?></span><span class="stat-label">Menunggu Validasi</span></div>
+    <div class="stat-card stat-diproses"><span class="stat-icon"><?= icon('refresh-cw', 22) ?></span><span class="stat-num"><?= (int)($stat['diproses'] ?? 0) ?></span><span class="stat-label">Diproses</span></div>
+    <div class="stat-card stat-konfirmasi"><span class="stat-icon"><?= icon('shield', 22) ?></span><span class="stat-num"><?= (int)($stat['menunggu_konfirmasi'] ?? 0) ?></span><span class="stat-label">Menunggu Konfirmasi</span></div>
+    <div class="stat-card stat-selesai"><span class="stat-icon"><?= icon('check-circle', 22) ?></span><span class="stat-num"><?= (int)($stat['selesai'] ?? 0) ?></span><span class="stat-label">Selesai</span></div>
+</div>
+
+<div class="card" style="padding:16px 20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <strong>Progres penyelesaian</strong>
+        <span>
+            <span class="badge badge-secondary"><?= $stat_total ?> total</span>
+            <?php if ((int)($stat['ditolak'] ?? 0) > 0): ?>
+                <span class="badge badge-danger"><?= (int)$stat['ditolak'] ?> ditolak</span>
+            <?php endif; ?>
+            <span class="badge badge-success"><?= $pct_selesai ?>% selesai</span>
+        </span>
+    </div>
+    <div style="height:10px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:10px"><div style="height:100%;width:<?= $pct_selesai ?>%;background:linear-gradient(90deg,#16a34a,#4ade80);border-radius:999px;transition:width .6s"></div></div>
+    <p class="meta" style="margin-top:8px"><?= (int)($stat['selesai'] ?? 0) ?> dari <?= $stat_total ?> laporanmu sudah selesai ditangani.</p>
 </div>
 
 <div class="card">
@@ -87,7 +127,7 @@ require __DIR__ . '/includes/header.php';
         <form method="GET" class="search-form">
             <?php if ($filter): ?><input type="hidden" name="status" value="<?= e($filter) ?>"><?php endif; ?>
             <?php if ($filter_jenis): ?><input type="hidden" name="jenis" value="<?= e($filter_jenis) ?>"><?php endif; ?>
-            <input type="text" name="q" placeholder="Cari judul / tiket..." value="<?= e($q) ?>">
+            <input type="text" name="q" placeholder="Cari judul / lokasi / tiket..." value="<?= e($q) ?>">
             <button type="submit" class="btn btn-sm btn-primary"><?= icon('search',15) ?> Cari</button>
             <?php if ($q !== ''): ?><a href="?<?= http_build_query(array_filter(['status'=>$filter,'jenis'=>$filter_jenis])) ?>" class="btn btn-sm btn-outline">Reset</a><?php endif; ?>
         </form>
@@ -100,11 +140,18 @@ require __DIR__ . '/includes/header.php';
         <?php endforeach; ?>
     </div>
 
+    <p class="meta" style="margin:-2px 0 14px"><?= (int)$total_rows ?> laporan ditemukan · Halaman <?= $page ?>/<?= $total_pages ?></p>
+
     <?php if ($riwayat->num_rows === 0): ?>
         <div class="empty-state">
             <span><?= icon('inbox',44) ?></span>
-            <p>Tidak ada laporan yang cocok. Coba ubah filter atau kata kunci.</p>
-            <?php if ($q!==''||$filter!==''||$filter_jenis!==''): ?><a href="?" class="btn btn-outline btn-sm">Tampilkan semua</a><?php endif; ?>
+            <?php if ($stat_total === 0): ?>
+                <p>Belum ada laporan. Mulai dari keluhan kecil — itu berarti peduli.</p>
+                <a href="<?= BASE_URL ?>/buat_laporan.php" class="btn btn-primary">Buat Laporan Pertama</a>
+            <?php else: ?>
+                <p>Tidak ada laporan yang cocok. Coba ubah filter atau kata kunci.</p>
+                <?php if ($q!==''||$filter!==''||$filter_jenis!==''): ?><a href="?" class="btn btn-outline btn-sm">Tampilkan semua</a><?php endif; ?>
+            <?php endif; ?>
         </div>
     <?php else: ?>
         <div class="table-wrap">
@@ -112,7 +159,7 @@ require __DIR__ . '/includes/header.php';
                 <thead>
                     <tr>
                         <th>No. Tiket</th>
-                        <th>Judul</th>
+                        <th>Judul / Lokasi</th>
                         <th>Jenis</th>
                         <th>Kategori</th>
                         <th>Tanggal</th>

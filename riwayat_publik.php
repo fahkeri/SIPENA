@@ -85,7 +85,7 @@ require __DIR__ . '/includes/header.php';
         <form method="GET" class="search-form">
             <?php if ($filter): ?><input type="hidden" name="status" value="<?= e($filter) ?>"><?php endif; ?>
             <?php if ($filter_jenis): ?><input type="hidden" name="jenis" value="<?= e($filter_jenis) ?>"><?php endif; ?>
-            <input type="text" name="q" placeholder="Cari judul / tiket..." value="<?= e($q) ?>">
+            <input type="text" name="q" placeholder="Cari judul / lokasi / tiket..." value="<?= e($q) ?>">
             <button type="submit" class="btn btn-sm btn-primary"><?= icon('search',15) ?> Cari</button>
             <?php if ($q !== ''): ?><a href="?<?= http_build_query(array_filter(['status'=>$filter,'jenis'=>$filter_jenis])) ?>" class="btn btn-sm btn-outline">Reset</a><?php endif; ?>
         </form>
@@ -109,7 +109,7 @@ require __DIR__ . '/includes/header.php';
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Judul</th>
+                        <th>Judul / Lokasi</th>
                         <th>Jenis</th>
                         <th>Kategori</th>
                         <th>Pelapor</th>

@@ -38,14 +38,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nama_foto   = null;
 
     if (!in_array($jenis, ['Pengaduan', 'Kritik', 'Saran'], true)) $jenis = 'Pengaduan';
+    $label_judul = $jenis === 'Pengaduan' ? 'Lokasi' : 'Judul';
 
     // Validasi lebih ketat
     if ($kategori_id <= 0) {
         $error = 'Pilih kategori masalah terlebih dahulu.';
     } elseif (mb_strlen($judul) < 10) {
-        $error = 'Judul minimal 10 karakter agar jelas (mis: "AC ruang XII RPL 1 mati sejak kemarin").';
+        $error = $label_judul . ' minimal 10 karakter agar jelas (mis: "AC ruang XII RPL 1 mati sejak kemarin").';
     } elseif (mb_strlen($judul) > 150) {
-        $error = 'Judul maksimal 150 karakter.';
+        $error = $label_judul . ' maksimal 150 karakter.';
     } elseif (mb_strlen($isi) < 20) {
         $error = 'Isi laporan minimal 20 karakter — jelaskan lokasi, kronologi, dan dampaknya.';
     } elseif (mb_strlen($isi) > 3000) {
@@ -161,30 +162,41 @@ require __DIR__ . '/includes/header.php';
                             <span><strong>Saran</strong><small>Ide perbaikan untuk sekolah.</small></span>
                         </label>
                     </div>
+                    <?= field_help('Pengaduan untuk masalah nyata, Kritik untuk masukan, Saran untuk ide perbaikan.') ?>
                 </div>
 
                 <div class="form-group">
                     <label for="kategori_id">Kategori <span style="color:var(--danger)">*</span></label>
-                    <select id="kategori_id" name="kategori_id" required>
+                    <select id="kategori_id" name="kategori_id" required aria-describedby="kategori-help">
                         <option value="">— Pilih kategori —</option>
                         <?php $kategori_list2 = $koneksi->query("SELECT id, nama FROM kategori ORDER BY nama");
                         while ($k = $kategori_list2->fetch_assoc()): ?>
                             <option value="<?= (int)$k['id'] ?>" <?= ((string)$kat_pilih === (string)$k['id']) ? 'selected' : '' ?>><?= e($k['nama']) ?></option>
                         <?php endwhile; ?>
                     </select>
+                    <?= field_help('Pilih yang paling dekat dengan isi laporan.', 'kategori-help') ?>
                 </div>
 
                 <div class="form-group">
-                    <label for="judul">Judul <span style="color:var(--danger)">*</span> <small id="c-judul" class="meta">0 / 150</small></label>
+                    <label for="judul"><span id="label-judul-text"><?= $jenis_pilih === 'Pengaduan' ? 'Lokasi' : 'Judul' ?></span> <span style="color:var(--danger)">*</span> <small id="c-judul" class="meta">0 / 150</small></label>
                     <input type="text" id="judul" name="judul" required maxlength="150"
-                           placeholder="Contoh: Keran wastafel kantin bocor"
+                           aria-describedby="judul-help"
+                           placeholder="<?= $jenis_pilih === 'Pengaduan' ? 'Contoh: Kantin lantai 1, dekat wastafel' : 'Contoh: Pelayanan kantin perlu lebih cepat' ?>"
                            value="<?= e($_POST['judul'] ?? '') ?>">
+                    <?= field_help(
+                        '<span id="judul-help-text">' . ($jenis_pilih === 'Pengaduan'
+                            ? 'Tulis lokasi spesifik, 10–150 karakter. Contoh: <strong>AC ruang XII RPL 2</strong>.'
+                            : 'Tulis judul singkat 10–150 karakter yang menggambarkan masukanmu.') . '</span>',
+                        'judul-help'
+                    ) ?>
                 </div>
 
                 <div class="form-group">
                     <label for="isi">Isi Laporan <span style="color:var(--danger)">*</span> <small id="c-isi" class="meta">0 / 3000</small></label>
                     <textarea id="isi" name="isi" rows="5" required maxlength="3000"
+                              aria-describedby="isi-help"
                               placeholder="Apa masalahnya? Di mana? Sejak kapan? Saran perbaikan?"><?= e($_POST['isi'] ?? '') ?></textarea>
+                    <?= field_help('20–3000 karakter. Jelaskan lokasi, waktu, kronologi, dan dampaknya.', 'isi-help') ?>
                 </div>
 
                 <div class="form-group">
@@ -225,7 +237,7 @@ require __DIR__ . '/includes/header.php';
                 <h3><?= icon('help-circle',18) ?> Cara menulis laporan yang bagus</h3>
                 <ol class="guide-steps">
                     <li><span class="guide-num">1</span><span><strong>Pilih jenis &amp; kategori yang pas</strong><br>Supaya langsung ke petugas yang tepat.</span></li>
-                    <li><span class="guide-num">2</span><span><strong>Judul jelas &amp; spesifik</strong><br>Contoh: “AC XII RPL 1 mati” lebih baik dari “AC rusak”.</span></li>
+                    <li><span class="guide-num">2</span><span><strong>Lokasi / judul jelas &amp; spesifik</strong><br>Contoh: “AC XII RPL 1 mati” lebih baik dari “AC rusak”.</span></li>
                     <li><span class="guide-num">3</span><span><strong>Isi: lokasi + kronologi</strong><br>Di mana, sejak kapan, dampaknya apa.</span></li>
                     <li><span class="guide-num">4</span><span><strong>Lampirkan foto jika ada</strong><br>Bikin verifikasi 2× lebih cepat.</span></li>
                 </ol>
@@ -276,6 +288,34 @@ require __DIR__ . '/includes/header.php';
             if (is) is.value = d.isi;
         }
     } catch (e) {}
+})();
+
+// Label dinamis: Pengaduan = Lokasi, Kritik/Saran = Judul
+(function () {
+    var form = document.getElementById('form-laporan');
+    if (!form) return;
+    var label = document.getElementById('label-judul-text');
+    var input = document.getElementById('judul');
+    var help = document.getElementById('judul-help-text');
+    if (!label || !input || !help) return;
+
+    function perbarui() {
+        var dipilih = form.querySelector('input[name="jenis"]:checked');
+        var jenis = dipilih ? dipilih.value : 'Pengaduan';
+        var pengaduan = jenis === 'Pengaduan';
+        label.textContent = pengaduan ? 'Lokasi' : 'Judul';
+        input.placeholder = pengaduan
+            ? 'Contoh: Kantin lantai 1, dekat wastafel'
+            : 'Contoh: Pelayanan kantin perlu lebih cepat';
+        help.innerHTML = pengaduan
+            ? 'Tulis lokasi spesifik, 10–150 karakter. Contoh: <strong>AC ruang XII RPL 2</strong>.'
+            : 'Tulis judul singkat 10–150 karakter yang menggambarkan masukanmu.';
+    }
+
+    form.querySelectorAll('input[name="jenis"]').forEach(function (r) {
+        r.addEventListener('change', perbarui);
+    });
+    perbarui();
 })();
 </script>
 

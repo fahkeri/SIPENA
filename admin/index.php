@@ -139,7 +139,7 @@ require __DIR__ . '/../includes/header.php';
         <form method="GET" class="search-form">
             <?php if ($filter): ?><input type="hidden" name="status" value="<?= e($filter) ?>"><?php endif; ?>
             <?php if ($filter_jenis): ?><input type="hidden" name="jenis" value="<?= e($filter_jenis) ?>"><?php endif; ?>
-            <input type="text" name="q" placeholder="Cari judul / tiket / nama..." value="<?= e($cari) ?>">
+            <input type="text" name="q" placeholder="Cari judul / lokasi / tiket / nama..." value="<?= e($cari) ?>">
             <button type="submit" class="btn btn-sm btn-primary"><?= icon('search', 15) ?> Cari</button>
             <?php if ($cari !== ''): ?><a href="?<?= http_build_query(array_filter(['status' => $filter, 'jenis' => $filter_jenis])) ?>" class="btn btn-sm btn-outline">Reset</a><?php endif; ?>
         </form>
@@ -171,7 +171,7 @@ require __DIR__ . '/../includes/header.php';
     <?php else: ?>
         <div class="table-wrap">
             <table class="table" id="laporanTable">
-                <thead><tr><th style="width:38px"><input type="checkbox" id="bulkAll" title="Pilih semua di halaman ini"></th><th>No. Tiket</th><th>Judul</th><th>Pelapor</th><th>Kategori</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
+                <thead><tr><th style="width:38px"><input type="checkbox" id="bulkAll" title="Pilih semua di halaman ini"></th><th>No. Tiket</th><th>Judul / Lokasi</th><th>Pelapor</th><th>Kategori</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                     <?php while ($row = $laporan->fetch_assoc()): ?>
                     <tr>

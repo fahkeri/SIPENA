@@ -705,13 +705,16 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!angka.length) return;
 
         function hitung(el) {
-            if (el.dataset.countSelesai === '1') return;
+            if (el.dataset.countSelesai === '1') return true;
+            // Tab tak terlihat: requestAnimationFrame dijeda, jadi jangan ubah
+            // angka asli dulu (biar tidak mentok di 0). Coba lagi saat terlihat.
+            if (document.hidden) return false;
             el.dataset.countSelesai = '1';
             var teks = (el.textContent || '').trim();
             var cocok = teks.match(/^([0-9][0-9.,]*)([\s\S]*)$/);
-            if (!cocok) return;
+            if (!cocok) return true;
             var target = parseInt(cocok[1].replace(/[^0-9]/g, ''), 10);
-            if (!isFinite(target) || target <= 0) return;
+            if (!isFinite(target) || target <= 0) return true;
             var akhiran = cocok[2];
             var pakaiPemisah = cocok[1].indexOf('.') !== -1;
             function formatAngka(n) {
@@ -734,6 +737,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
             window.requestAnimationFrame(langkah);
+            // Jaring pengaman: pastikan angka akhir selalu benar walau
+            // requestAnimationFrame dijeda (tab/window tak terlihat).
+            window.setTimeout(function () {
+                if (!el.classList.contains('is-counting')) return;
+                el.textContent = formatAngka(target) + akhiran;
+                el.classList.remove('is-counting');
+            }, durasi + 400);
+            return true;
         }
 
         if (!('IntersectionObserver' in window)) {
@@ -744,8 +755,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var pengamat = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (!entry.isIntersecting) return;
-                hitung(entry.target);
-                pengamat.unobserve(entry.target);
+                if (hitung(entry.target)) pengamat.unobserve(entry.target);
             });
         }, { threshold: 0.35 });
 

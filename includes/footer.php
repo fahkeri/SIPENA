@@ -45,10 +45,9 @@
                     <li><a href="<?= BASE_URL ?>/notifikasi.php">Notifikasi</a></li>
                     <li><a href="<?= BASE_URL ?>/pengaturan.php">Pengaturan</a></li>
                 <?php elseif (sudah_login()): ?>
-                    <li><a href="<?= BASE_URL ?>/dashboard.php">Dashboard</a></li>
-                    <li><a href="<?= BASE_URL ?>/buat_laporan.php">Buat Laporan</a></li>
                     <li><a href="<?= BASE_URL ?>/riwayat.php">Riwayat Saya</a></li>
-                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
+                    <li><a href="<?= BASE_URL ?>/buat_laporan.php">Buat Laporan</a></li>
+                    <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan Publik</a></li>
                     <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                     <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
                     <li><a href="<?= BASE_URL ?>/notifikasi.php">Notifikasi</a></li>

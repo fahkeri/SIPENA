@@ -87,6 +87,7 @@ require __DIR__ . '/includes/header.php';
             </form>
         <?php endif; ?>
 
+        <p class="detail-kicker"><?= $laporan['jenis'] === 'Pengaduan' ? 'Lokasi' : 'Judul' ?></p>
         <h2><?= e($laporan['judul']) ?></h2>
         <p class="meta">
             Oleh <strong><?= (int)$laporan['anonim'] === 1 ? 'Anonim' : e($laporan['pelapor']) ?></strong>

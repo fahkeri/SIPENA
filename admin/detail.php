@@ -256,6 +256,7 @@ require __DIR__ . '/../includes/header.php';
             <?= badge_anonim($laporan['anonim']) ?>
         </div>
 
+        <p class="detail-kicker"><?= $laporan['jenis'] === 'Pengaduan' ? 'Lokasi' : 'Judul' ?></p>
         <h2><?= e($laporan['judul']) ?></h2>
         <p class="meta">
             Pelapor: <strong><?= e($nama_tampil) ?></strong>
@@ -337,7 +338,8 @@ require __DIR__ . '/../includes/header.php';
                     <input type="hidden" name="_aksi" value="validasi">
                     <div class="form-group">
                         <label for="catatan_validasi">Catatan validasi <small>(opsional)</small></label>
-                        <textarea id="catatan_validasi" name="catatan_validasi" rows="2" maxlength="500" placeholder="Mis: sudah dicek ke lokasi, sesuai fakta."></textarea>
+                        <textarea id="catatan_validasi" name="catatan_validasi" rows="2" maxlength="500" placeholder="Mis: sudah dicek ke lokasi, sesuai fakta." aria-describedby="catatan-validasi-help"></textarea>
+                        <?= field_help('Opsional, maksimal 500 karakter. Catatan ini terlihat di alur proses internal.', 'catatan-validasi-help') ?>
                     </div>
                     <button type="submit" class="btn btn-primary btn-block"><?= icon('check-circle') ?> Validasi &amp; Teruskan</button>
                 </form>
@@ -348,7 +350,8 @@ require __DIR__ . '/../includes/header.php';
                     <input type="hidden" name="_aksi" value="tolak">
                     <div class="form-group">
                         <label for="alasan_tolak">Alasan penolakan <span style="color:var(--danger)">*</span></label>
-                        <textarea id="alasan_tolak" name="alasan_tolak" rows="3" required minlength="10" maxlength="1000" placeholder="Jelaskan kenapa laporan tidak valid, mis: bukan kewenangan sekolah / informasi tidak jelas."></textarea>
+                        <textarea id="alasan_tolak" name="alasan_tolak" rows="3" required minlength="10" maxlength="1000" placeholder="Jelaskan kenapa laporan tidak valid, mis: bukan kewenangan sekolah / informasi tidak jelas." aria-describedby="alasan-tolak-help"></textarea>
+                        <?= field_help('10–1000 karakter. Alasan akan dikirim ke pelapor.', 'alasan-tolak-help') ?>
                     </div>
                     <button type="submit" class="btn btn-danger btn-block"><?= icon('x') ?> Tolak Laporan</button>
                 </form>
@@ -364,11 +367,13 @@ require __DIR__ . '/../includes/header.php';
                     <input type="hidden" name="_aksi" value="alur">
                     <div class="form-group">
                         <label for="isi_alur">Catatan proses <span style="color:var(--danger)">*</span></label>
-                        <textarea id="isi_alur" name="isi_alur" rows="4" required minlength="5" maxlength="2000" placeholder="Contoh: Sudah menghubungi wali kelas, jadwal perbaikan Senin."></textarea>
+                        <textarea id="isi_alur" name="isi_alur" rows="4" required minlength="5" maxlength="2000" placeholder="Contoh: Sudah menghubungi wali kelas, jadwal perbaikan Senin." aria-describedby="isi-alur-help"></textarea>
+                        <?= field_help('5–2000 karakter. Catatan ini internal, tidak tampil ke pelapor.', 'isi-alur-help') ?>
                     </div>
                     <div class="form-group">
-                        <label for="foto_alur">Foto bukti proses <small>(opsional, maks. 5 MB)</small></label>
-                        <input type="file" id="foto_alur" name="foto_alur" accept="image/jpeg,image/png,image/webp">
+                        <label for="foto_alur">Foto bukti proses <small>(opsional)</small></label>
+                        <input type="file" id="foto_alur" name="foto_alur" accept="image/jpeg,image/png,image/webp" aria-describedby="foto-alur-help">
+                        <?= field_help('JPG/PNG/WEBP, maksimal 5 MB.', 'foto-alur-help') ?>
                     </div>
                     <button type="submit" class="btn btn-primary btn-block"><?= icon('plus') ?> Simpan Catatan</button>
                 </form>
@@ -379,7 +384,8 @@ require __DIR__ . '/../includes/header.php';
                     <input type="hidden" name="_aksi" value="ajukan_selesai">
                     <div class="form-group">
                         <label for="catatan_selesai">Catatan pengajuan <small>(opsional)</small></label>
-                        <textarea id="catatan_selesai" name="catatan_selesai" rows="2" maxlength="1000" placeholder="Ringkasan hasil proses untuk admin."></textarea>
+                        <textarea id="catatan_selesai" name="catatan_selesai" rows="2" maxlength="1000" placeholder="Ringkasan hasil proses untuk admin." aria-describedby="catatan-selesai-help"></textarea>
+                        <?= field_help('Opsional, maksimal 1000 karakter.', 'catatan-selesai-help') ?>
                     </div>
                     <button type="submit" class="btn btn-outline btn-block"><?= icon('send') ?> Ajukan Selesai</button>
                 </form>
@@ -396,7 +402,8 @@ require __DIR__ . '/../includes/header.php';
                     <input type="hidden" name="_aksi" value="finalisasi">
                     <div class="form-group">
                         <label for="catatan_final">Catatan final <small>(opsional)</small></label>
-                        <textarea id="catatan_final" name="catatan_final" rows="2" maxlength="1000" placeholder="Mis: perbaikan sudah dicek dan berfungsi."></textarea>
+                        <textarea id="catatan_final" name="catatan_final" rows="2" maxlength="1000" placeholder="Mis: perbaikan sudah dicek dan berfungsi." aria-describedby="catatan-final-help"></textarea>
+                        <?= field_help('Opsional, maksimal 1000 karakter.', 'catatan-final-help') ?>
                     </div>
                     <button type="submit" class="btn btn-primary btn-block"><?= icon('check-circle') ?> Konfirmasi Selesai</button>
                 </form>
@@ -407,7 +414,8 @@ require __DIR__ . '/../includes/header.php';
                     <input type="hidden" name="_aksi" value="kembalikan">
                     <div class="form-group">
                         <label for="alasan_kembali">Alasan dikembalikan <span style="color:var(--danger)">*</span></label>
-                        <textarea id="alasan_kembali" name="alasan_kembali" rows="3" required minlength="10" maxlength="1000" placeholder="Jelaskan apa yang masih kurang."></textarea>
+                        <textarea id="alasan_kembali" name="alasan_kembali" rows="3" required minlength="10" maxlength="1000" placeholder="Jelaskan apa yang masih kurang." aria-describedby="alasan-kembali-help"></textarea>
+                        <?= field_help('10–1000 karakter. Alasan dikirim ke Petugas Proses.', 'alasan-kembali-help') ?>
                     </div>
                     <button type="submit" class="btn btn-danger btn-block"><?= icon('refresh-cw') ?> Kembalikan ke Proses</button>
                 </form>
@@ -445,7 +453,8 @@ require __DIR__ . '/../includes/header.php';
                 <input type="hidden" name="_aksi" value="tanggapan">
                 <div class="form-group">
                     <label for="isi">Kirim tanggapan ke pelapor <small id="c-tanggapan" class="meta">0 / 2000</small></label>
-                    <textarea id="isi" name="isi" rows="4" required minlength="10" maxlength="2000" placeholder="Tulis tindak lanjut atau penjelasan untuk pelapor..."></textarea>
+                    <textarea id="isi" name="isi" rows="4" required minlength="10" maxlength="2000" placeholder="Tulis tindak lanjut atau penjelasan untuk pelapor..." aria-describedby="tanggapan-help"></textarea>
+                    <?= field_help('10–2000 karakter. Tanggapan langsung tampil di halaman pelapor.', 'tanggapan-help') ?>
                 </div>
                 <button type="submit" class="btn btn-primary"><?= icon('send') ?> Kirim Tanggapan</button>
             </form>

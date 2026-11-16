@@ -74,8 +74,16 @@ require __DIR__.'/includes/header.php';
         </div>
         <form method="POST" class="form">
             <?= csrf_field() ?><input type="hidden" name="aksi" value="profil">
-            <div class="form-group"><label for="nama">Nama Lengkap</label><input type="text" id="nama" name="nama" required maxlength="100" value="<?= e($user['nama']) ?>"></div>
-            <div class="form-group"><label for="email">Email</label><input type="email" id="email" name="email" required value="<?= e($user['email']) ?>"></div>
+            <div class="form-group">
+                <label for="nama">Nama Lengkap</label>
+                <input type="text" id="nama" name="nama" required maxlength="100" value="<?= e($user['nama']) ?>" aria-describedby="nama-help">
+                <?= field_help('3–100 karakter. Nama ini tampil di laporan yang tidak anonim.', 'nama-help') ?>
+            </div>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required value="<?= e($user['email']) ?>" aria-describedby="email-help">
+                <?= field_help('Email aktif dan belum dipakai akun lain.', 'email-help') ?>
+            </div>
             <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
         </form>
     </div>
@@ -85,9 +93,21 @@ require __DIR__.'/includes/header.php';
         <p class="meta" style="margin-bottom:12px">Gunakan kombinasi huruf & angka minimal 8 karakter.</p>
         <form method="POST" class="form">
             <?= csrf_field() ?><input type="hidden" name="aksi" value="password">
-            <div class="form-group"><label for="password_lama">Password Lama</label><?= password_field('password_lama','password_lama','Masukkan password lama','required') ?></div>
-            <div class="form-group"><label for="password_baru">Password Baru <small id="pw-strength2" class="meta"></small></label><?= password_field('password_baru','password_baru','Masukkan password baru','required minlength="8"') ?></div>
-            <div class="form-group"><label for="password_ulang">Konfirmasi Password Baru</label><?= password_field('password_ulang','password_ulang','Konfirmasi password baru','required') ?></div>
+            <div class="form-group">
+                <label for="password_lama">Password Lama</label>
+                <?= password_field('password_lama','password_lama','Masukkan password lama','required aria-describedby="password-lama-help"') ?>
+                <?= field_help('Masukkan password yang sekarang kamu pakai.', 'password-lama-help') ?>
+            </div>
+            <div class="form-group">
+                <label for="password_baru">Password Baru <small id="pw-strength2" class="meta"></small></label>
+                <?= password_field('password_baru','password_baru','Masukkan password baru','required minlength="8" aria-describedby="password-baru-help"') ?>
+                <?= field_help('Minimal 8 karakter, wajib ada huruf dan angka.', 'password-baru-help') ?>
+            </div>
+            <div class="form-group">
+                <label for="password_ulang">Konfirmasi Password Baru</label>
+                <?= password_field('password_ulang','password_ulang','Konfirmasi password baru','required aria-describedby="password-ulang-help"') ?>
+                <?= field_help('Ketik ulang password baru yang sama.', 'password-ulang-help') ?>
+            </div>
             <div id="pw-bar2" class="pw-bar"><span></span></div>
             <button type="submit" class="btn btn-primary">Ganti Password</button>
         </form>

@@ -220,32 +220,36 @@ require __DIR__ . '/../includes/header.php';
         <div class="form-row">
             <div class="form-group">
                 <label for="s-nis">NIS / Username <span style="color:var(--danger)">*</span></label>
-                <input type="text" id="s-nis" name="nis" required maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="Contoh: petugas01">
+                <input type="text" id="s-nis" name="nis" required maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="Contoh: petugas01" aria-describedby="s-nis-help">
+                <?= field_help('3–20 karakter, hanya huruf dan angka tanpa spasi.', 's-nis-help') ?>
             </div>
             <div class="form-group">
                 <label for="s-nama">Nama Lengkap <span style="color:var(--danger)">*</span></label>
-                <input type="text" id="s-nama" name="nama" required maxlength="100" placeholder="Nama staf">
+                <input type="text" id="s-nama" name="nama" required maxlength="100" placeholder="Nama staf" aria-describedby="s-nama-help">
+                <?= field_help('3–100 karakter.', 's-nama-help') ?>
             </div>
         </div>
         <div class="form-row">
             <div class="form-group">
                 <label for="s-email">Email <span style="color:var(--danger)">*</span></label>
-                <input type="email" id="s-email" name="email" required maxlength="100" placeholder="staf@smkn7batam.sch.id">
+                <input type="email" id="s-email" name="email" required maxlength="100" placeholder="staf@smkn7batam.sch.id" aria-describedby="s-email-help">
+                <?= field_help('Email aktif dan belum dipakai akun lain.', 's-email-help') ?>
             </div>
             <div class="form-group">
                 <label for="s-password">Password Awal <span style="color:var(--danger)">*</span></label>
-                <input type="password" id="s-password" name="password" required minlength="8" autocomplete="new-password" placeholder="Min. 8 karakter">
+                <input type="password" id="s-password" name="password" required minlength="8" autocomplete="new-password" placeholder="Min. 8 karakter" aria-describedby="s-password-help">
+                <?= field_help('Minimal 8 karakter. Sampaikan ke staf setelah akun dibuat.', 's-password-help') ?>
             </div>
         </div>
         <div class="form-group">
             <label for="s-role">Role <span style="color:var(--danger)">*</span></label>
-            <select id="s-role" name="role" required>
+            <select id="s-role" name="role" required aria-describedby="s-role-help">
                 <option value="petugas_validasi">Petugas Validasi — cek &amp; validasi laporan</option>
                 <option value="petugas_proses">Petugas Proses — tindak lanjut &amp; ajukan selesai</option>
                 <option value="admin">Admin — konfirmasi akhir &amp; kelola siswa</option>
                 <option value="superadmin">Superadmin — kelola seluruh staf</option>
             </select>
-            <small class="meta">Akun staf langsung aktif (tanpa approval).</small>
+            <?= field_help('Akun staf langsung aktif tanpa approval. Pilih role sesuai tugasnya.', 's-role-help') ?>
         </div>
         <button type="submit" class="btn btn-primary"><?= icon('plus') ?> Buat Akun Staf</button>
     </form>
@@ -360,7 +364,8 @@ require __DIR__ . '/../includes/header.php';
             <input type="hidden" name="user_id" id="resetUid" value="">
             <div class="form-group">
                 <label for="resetPass">Password baru <span style="color:var(--danger)">*</span></label>
-                <input type="password" id="resetPass" name="password_baru" required minlength="8" autocomplete="new-password" placeholder="Min. 8 karakter">
+                <input type="password" id="resetPass" name="password_baru" required minlength="8" autocomplete="new-password" placeholder="Min. 8 karakter" aria-describedby="reset-pass-help">
+                <?= field_help('Minimal 8 karakter. Staf harus login ulang dengan password ini.', 'reset-pass-help') ?>
             </div>
             <div style="display:flex;gap:10px;justify-content:flex-end">
                 <button type="button" class="btn btn-outline" onclick="closeResetModal()">Batal</button>
@@ -381,8 +386,9 @@ require __DIR__ . '/../includes/header.php';
             <input type="hidden" name="_aksi" value="ban">
             <input type="hidden" name="user_id" id="banUid" value="">
             <div class="form-group">
-                <label for="banAlasan">Alasan ban <small>(opsional, maks 200 huruf)</small></label>
-                <textarea id="banAlasan" name="alasan" rows="3" maxlength="200" placeholder="Contoh: melanggar SOP / tidak aktif..."></textarea>
+                <label for="banAlasan">Alasan ban <small>(opsional)</small></label>
+                <textarea id="banAlasan" name="alasan" rows="3" maxlength="200" placeholder="Contoh: melanggar SOP / tidak aktif..." aria-describedby="ban-alasan-help"></textarea>
+                <?= field_help('Maksimal 200 karakter. Alasan dikirim ke akun yang dibanned.', 'ban-alasan-help') ?>
             </div>
             <div style="display:flex;gap:10px;justify-content:flex-end">
                 <button type="button" class="btn btn-outline" onclick="closeBanModal()">Batal</button>

@@ -9,7 +9,7 @@ if (isset($_GET['batal'])) {
 }
 
 if (sudah_login()) {
-    header('Location: ' . BASE_URL . '/dashboard.php');
+    header('Location: ' . BASE_URL . halaman_utama_role());
     exit;
 }
 
@@ -117,11 +117,13 @@ require __DIR__ . '/includes/header.php';
                 <input type="hidden" name="step" value="1">
                 <div class="form-group">
                     <label for="nis">NIS</label>
-                    <input type="text" id="nis" name="nis" required autofocus placeholder="Contoh: 2024001" value="<?= e($_POST['nis'] ?? '') ?>">
+                    <input type="text" id="nis" name="nis" required autofocus placeholder="Contoh: 2024001" value="<?= e($_POST['nis'] ?? '') ?>" aria-describedby="nis-help">
+                    <?= field_help('NIS yang terdaftar di SAPA, 3–20 karakter huruf/angka.', 'nis-help') ?>
                 </div>
                 <div class="form-group">
                     <label for="email">Email Terdaftar</label>
-                    <input type="email" id="email" name="email" required placeholder="nama@email.com" value="<?= e($_POST['email'] ?? '') ?>">
+                    <input type="email" id="email" name="email" required placeholder="nama@email.com" value="<?= e($_POST['email'] ?? '') ?>" aria-describedby="email-help">
+                    <?= field_help('Email yang kamu pakai saat mendaftar akun.', 'email-help') ?>
                 </div>
                 <button type="submit" class="btn btn-primary btn-block">Verifikasi</button>
             </form>
@@ -134,12 +136,14 @@ require __DIR__ . '/includes/header.php';
                 <input type="hidden" name="step" value="2">
                 <div class="form-group">
                     <label for="password_baru">Password Baru <small id="pw-strength" class="meta"></small></label>
-                    <?= password_field('password_baru', 'password_baru', 'Min. 8 karakter, huruf+angka', 'required minlength="8"') ?>
+                    <?= password_field('password_baru', 'password_baru', 'Min. 8 karakter, huruf+angka', 'required minlength="8" aria-describedby="password-baru-help"') ?>
+                    <?= field_help('Minimal 8 karakter, wajib ada huruf dan angka.', 'password-baru-help') ?>
                 </div>
                 <div id="pw-bar" class="pw-bar"><span></span></div>
                 <div class="form-group">
                     <label for="password_ulang">Konfirmasi Password Baru</label>
-                    <?= password_field('password_ulang', 'password_ulang', 'Ulangi password baru', 'required') ?>
+                    <?= password_field('password_ulang', 'password_ulang', 'Ulangi password baru', 'required aria-describedby="password-ulang-help"') ?>
+                    <?= field_help('Ketik ulang password baru yang sama.', 'password-ulang-help') ?>
                 </div>
                 <button type="submit" class="btn btn-primary btn-block">Reset Password</button>
             </form>

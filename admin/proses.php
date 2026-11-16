@@ -81,7 +81,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
         <form method="GET" class="search-form">
             <input type="hidden" name="status" value="<?= e($filter) ?>">
-            <input type="text" name="q" placeholder="Cari judul / tiket / nama..." value="<?= e($cari) ?>">
+            <input type="text" name="q" placeholder="Cari judul / lokasi / tiket / nama..." value="<?= e($cari) ?>">
             <button type="submit" class="btn btn-sm btn-primary"><?= icon('search', 15) ?> Cari</button>
             <?php if ($cari !== ''): ?><a href="?status=<?= urlencode($filter) ?>" class="btn btn-sm btn-outline">Reset</a><?php endif; ?>
         </form>
@@ -95,7 +95,7 @@ require __DIR__ . '/../includes/header.php';
     <?php else: ?>
         <div class="table-wrap">
             <table class="table">
-                <thead><tr><th>No. Tiket</th><th>Judul</th><th>Pelapor</th><th>Kategori</th><th>Status</th><th>Masuk</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>No. Tiket</th><th>Judul / Lokasi</th><th>Pelapor</th><th>Kategori</th><th>Status</th><th>Masuk</th><th>Aksi</th></tr></thead>
                 <tbody>
                     <?php while ($row = $daftar->fetch_assoc()): ?>
                     <tr>

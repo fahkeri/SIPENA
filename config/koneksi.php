@@ -162,7 +162,7 @@ function halaman_utama_role($role = null) {
     if ($role === 'superadmin' || $role === 'admin') return '/admin/index.php';
     if ($role === 'petugas_validasi') return '/admin/validasi.php';
     if ($role === 'petugas_proses') return '/admin/proses.php';
-    return '/dashboard.php';
+    return '/riwayat.php';
 }
 
 function label_role($role) {
@@ -387,6 +387,18 @@ function password_field($id, $name, $placeholder = '', $extra = '') {
         . '<span class="ic-off" hidden>' . icon('eye-off', 18) . '</span>'
         . '</button>'
         . '</div>';
+}
+
+// ------------------------------------------------------------
+// Helper teks bantuan di bawah input (biar pengguna tahu aturan
+// sebelum mengisi, bukan setelah error).
+// Pemakaian: field_help('Minimal 8 karakter, wajib huruf + angka.', 'pw-help')
+// ------------------------------------------------------------
+function field_help($text, $id = '') {
+    return '<small class="field-help"' . ($id !== '' ? ' id="' . e($id) . '"' : '') . '>'
+        . icon('help-circle', 14)
+        . '<span>' . $text . '</span>'
+        . '</small>';
 }
 
 // ------------------------------------------------------------
