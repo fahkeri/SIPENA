@@ -90,10 +90,38 @@ function tendang_jika_dibanned() {
     }
 }
 
+// ------------------------------------------------------------
+// Login & daftar kini lewat MODAL (halaman berdiri sendiri sudah dihapus).
+// Helper di bawah menyusun URL agar modal terbuka otomatis.
+// ------------------------------------------------------------
+function tujuan_aman($next) {
+    $next = trim((string)$next);
+    if ($next === '' || $next[0] !== '/' || str_starts_with($next, '//')) return '';
+    if (!preg_match('~^/[A-Za-z0-9_\-./?=&%]*$~', $next)) return '';
+    return $next;
+}
+
+function url_auth($mode, $next = '') {
+    $mode = $mode === 'register' ? 'register' : 'login';
+    $next = tujuan_aman($next);
+    return BASE_URL . '/index.php?auth=' . $mode . ($next !== '' ? '&next=' . rawurlencode($next) : '');
+}
+
+// Path halaman saat ini (relatif BASE_URL) supaya bisa kembali setelah login.
+function path_sekarang() {
+    $uri = (string)parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+    if (BASE_URL !== '' && str_starts_with($uri, BASE_URL)) {
+        $uri = substr($uri, strlen(BASE_URL));
+    }
+    $qs = $_SERVER['QUERY_STRING'] ?? '';
+    if ($qs !== '' && !str_contains($qs, 'auth=')) $uri .= '?' . $qs;
+    return tujuan_aman($uri);
+}
+
 function wajib_login() {
     if (!sudah_login()) {
         $_SESSION['flash_error'] = 'Silakan login terlebih dahulu untuk mengakses halaman ini.';
-        header('Location: ' . BASE_URL . '/login.php');
+        header('Location: ' . url_auth('login', path_sekarang()));
         exit;
     }
 }
@@ -122,7 +150,7 @@ function wajib_tidak_dibanned() {
         $_SESSION['flash_error'] = 'Akun kamu di-ban oleh admin'
             . ($info['banned_reason'] ? ' — alasan: ' . $info['banned_reason'] : '')
             . '. Hubungi admin untuk bantuan.';
-        header('Location: ' . BASE_URL . '/login.php');
+        header('Location: ' . url_auth('login'));
         exit;
     }
 }
@@ -143,7 +171,7 @@ function wajib_approved() {
         session_unset(); session_destroy();
         if (session_status() === PHP_SESSION_NONE) session_start();
         $_SESSION['flash_error'] = 'Akun kamu masih menunggu persetujuan admin. Belum bisa akses fitur ini.';
-        header('Location: ' . BASE_URL . '/login.php'); exit;
+        header('Location: ' . url_auth('login')); exit;
     }
 }
 

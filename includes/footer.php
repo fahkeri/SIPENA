@@ -57,8 +57,8 @@
                     <li><a href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
                     <li><a href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                     <li><a href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
-                    <li><a href="<?= BASE_URL ?>/login.php">Login</a></li>
-                    <li><a href="<?= BASE_URL ?>/register.php">Daftar</a></li>
+                    <li><a href="<?= e(url_auth('login', '/dashboard.php')) ?>" data-auth-open="login">Login</a></li>
+                    <li><a href="<?= e(url_auth('register', '/dashboard.php')) ?>" data-auth-open="register">Daftar</a></li>
                 <?php endif; ?>
             </ul>
         </div>

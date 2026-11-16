@@ -1,10 +1,27 @@
-<?php if (!sudah_login()): ?>
+<?php
+if (!sudah_login()):
+// Modal auth dibuka otomatis kalau halaman diakses dengan ?auth=login|register
+// (mis. setelah redirect wajib_login, setelah error, atau dari tautan lama).
+$auth_awal = in_array($_GET['auth'] ?? '', ['login', 'register'], true) ? $_GET['auth'] : '';
+
+// Cadangan tanpa JavaScript: siapkan soal verifikasi di server supaya form
+// tetap bisa dikirim walau fetch() tidak jalan.
+if ($auth_awal !== '' && (empty($_SESSION['botcheck_login_tanya']) || empty($_SESSION['botcheck_login_jawab']))) {
+    $a = random_int(1, 9);
+    $b = random_int(2, 9);
+    $_SESSION['botcheck_login_jawab'] = (string)($a + $b);
+    $_SESSION['botcheck_login_tanya'] = "$a + $b = ?";
+    $_SESSION['botcheck_login_time'] = time();
+}
+$botcheck_tanya = (string)($_SESSION['botcheck_login_tanya'] ?? '');
+$is_register = $auth_awal === 'register';
+?>
 <!-- ============ MODAL LOGIN / DAFTAR (sliding) ============ -->
-<div class="auth-modal" id="authModal" hidden>
+<div class="auth-modal" id="authModal"<?= $auth_awal === '' ? ' hidden' : '' ?>>
     <div class="auth-modal-backdrop" data-auth-close></div>
-    <div class="auth-modal-box" role="dialog" aria-modal="true" aria-label="Login atau daftar SAPA">
-        <button type="button" class="auth-modal-close" data-auth-close aria-label="Tutup">&times;</button>
-        <div class="auth-slider" id="authSlider">
+    <div class="auth-modal-box" role="dialog" aria-modal="true" aria-label="Login atau daftar SAPA" tabindex="-1">
+        <a class="auth-modal-close" href="<?= e(BASE_URL) ?>/index.php" data-auth-close aria-label="Tutup">&times;</a>
+        <div class="auth-slider<?= $is_register ? ' is-register' : '' ?>" id="authSlider">
             <aside class="auth-slide-visual auth-brand">
                 <div class="auth-pattern"></div>
                 <img src="<?= BASE_URL ?>/assets/img/logo-smkn7.png" alt="Logo SMKN 7 Batam" class="auth-brand-logo">
@@ -22,12 +39,12 @@
             </aside>
 
             <section class="auth-slide-forms">
-                <div class="auth-tabs" role="tablist" aria-label="Masuk atau daftar" id="authTabs">
-                    <button type="button" class="auth-tab" id="authTabLogin" role="tab" aria-selected="true" aria-controls="authPaneLogin" data-auth-switch="login">Masuk</button>
-                    <button type="button" class="auth-tab" id="authTabRegister" role="tab" aria-selected="false" aria-controls="authPaneRegister" tabindex="-1" data-auth-switch="register">Daftar</button>
+                <div class="auth-tabs<?= $is_register ? ' is-register' : '' ?>" role="tablist" aria-label="Masuk atau daftar" id="authTabs">
+                    <a class="auth-tab" id="authTabLogin" role="tab" href="<?= e(url_auth('login')) ?>" aria-selected="<?= $is_register ? 'false' : 'true' ?>" aria-controls="authPaneLogin" data-auth-switch="login"<?= $is_register ? ' tabindex="-1"' : '' ?>>Masuk</a>
+                    <a class="auth-tab" id="authTabRegister" role="tab" href="<?= e(url_auth('register')) ?>" aria-selected="<?= $is_register ? 'true' : 'false' ?>" aria-controls="authPaneRegister" data-auth-switch="register"<?= $is_register ? '' : ' tabindex="-1"' ?>>Daftar</a>
                 </div>
 
-                <div class="auth-pane" id="authPaneLogin" role="tabpanel" aria-labelledby="authTabLogin" data-auth-pane="login">
+                <div class="auth-pane" id="authPaneLogin" role="tabpanel" aria-labelledby="authTabLogin" data-auth-pane="login"<?= $is_register ? ' hidden' : '' ?>>
                     <div class="auth-header">
                         <span class="auth-icon"><?= icon('lock', 22) ?></span>
                         <h1>Masuk ke SAPA</h1>
@@ -35,7 +52,6 @@
                     </div>
                     <form method="POST" action="<?= BASE_URL ?>/login.php" class="form" id="authLoginForm" autocomplete="on">
                         <?= csrf_field() ?>
-                        <input type="hidden" name="_modal" value="1">
                         <input type="hidden" name="next" id="authNext" value="/buat_laporan.php">
                         <div class="form-group">
                             <label for="m-nis">NIS / Username</label>
@@ -54,7 +70,7 @@
                         <div class="form-group">
                             <label for="m-botcheck">Verifikasi manusia <span style="color:var(--danger)">*</span></label>
                             <div style="display:flex;gap:10px;align-items:center">
-                                <span class="chip" id="authBotQuestion" style="font-family:monospace;font-size:1rem;white-space:nowrap">memuat…</span>
+                                <span class="chip" id="authBotQuestion" style="font-family:monospace;font-size:1rem;white-space:nowrap"><?= $botcheck_tanya !== '' ? e($botcheck_tanya) : 'memuat...' ?></span>
                                 <input type="text" id="m-botcheck" name="botcheck_jawab" required inputmode="numeric" autocomplete="off" placeholder="Jawab angka" style="max-width:160px" aria-describedby="m-botcheck-help">
                             </div>
                             <?= field_help('Isi hasil penjumlahan untuk membuktikan kamu bukan bot. Contoh: 3 + 4 → isi <strong>7</strong>.', 'm-botcheck-help') ?>
@@ -64,7 +80,7 @@
                     <p class="auth-switch" style="margin-top:16px"><a href="<?= BASE_URL ?>/lupa_password.php">Lupa password?</a></p>
                 </div>
 
-                <div class="auth-pane" id="authPaneRegister" role="tabpanel" aria-labelledby="authTabRegister" data-auth-pane="register" hidden>
+                <div class="auth-pane" id="authPaneRegister" role="tabpanel" aria-labelledby="authTabRegister" data-auth-pane="register"<?= $is_register ? '' : ' hidden' ?>>
                     <div class="auth-header">
                         <span class="auth-icon"><?= icon('user-plus', 22) ?></span>
                         <h1>Buat Akun Baru</h1>
@@ -72,7 +88,7 @@
                     </div>
                     <form method="POST" action="<?= BASE_URL ?>/register.php" class="form" id="authRegisterForm">
                         <?= csrf_field() ?>
-                        <input type="hidden" name="_modal" value="1">
+                        <input type="hidden" name="next" value="/dashboard.php">
                         <div class="form-group">
                             <label for="m-rnis">NIS</label>
                             <input type="text" id="m-rnis" name="nis" required maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="Contoh: 2024001" aria-describedby="m-rnis-help">
@@ -113,14 +129,27 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
 (function () {
     var modal = document.getElementById('authModal');
     if (!modal) return;
+    var box = modal.querySelector('.auth-modal-box');
     var slider = document.getElementById('authSlider');
     var panes = {
         login: modal.querySelector('[data-auth-pane="login"]'),
         register: modal.querySelector('[data-auth-pane="register"]')
     };
+    var START = <?= json_encode($auth_awal !== '' ? $auth_awal : 'login') ?>;
     var current = 'login';
     var tabBar = modal.querySelector('.auth-tabs');
     var tabButtons = tabBar ? tabBar.querySelectorAll('.auth-tab') : [];
+    var fokusSebelumnya = null;
+    var latarInert = [];
+    var nextInput = document.getElementById('authNext');
+    var NEXT_DEFAULT = nextInput ? nextInput.value : '';
+
+    // ?next=/halaman -> dipakai setelah login berhasil.
+    try {
+        var qp = new URLSearchParams(window.location.search);
+        var qn = qp.get('next');
+        if (qn) { NEXT_DEFAULT = qn; if (nextInput) nextInput.value = qn; }
+    } catch (e) {}
 
     function sinkronTab() {
         if (tabBar) tabBar.classList.toggle('is-register', current === 'register');
@@ -134,11 +163,10 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
     function muatBotcheck() {
         var chip = document.getElementById('authBotQuestion');
         if (!chip) return;
-        chip.textContent = 'memuat…';
         fetch(window.SAPA_BASE + '/api/botcheck.php', { headers: { 'Accept': 'application/json' } })
             .then(function (r) { return r.json(); })
             .then(function (d) { chip.textContent = d.tanya || '—'; })
-            .catch(function () { chip.textContent = 'gagal memuat'; });
+            .catch(function () { /* biarkan soal dari server tetap tampil */ });
     }
 
     function setMode(mode) {
@@ -152,15 +180,46 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
         if (current === 'login') muatBotcheck();
     }
 
-    window.openAuthModal = function (mode) {
+    // Elemen latar dibuat inert supaya Tab tidak keluar dari modal.
+    function kunciLatar(on) {
+        var selektor = ['nav.navbar', 'main.main-content', 'footer.footer'];
+        if (!on) {
+            latarInert.forEach(function (el) { el.removeAttribute('inert'); });
+            latarInert = [];
+            return;
+        }
+        latarInert = [];
+        selektor.forEach(function (s) {
+            var el = document.querySelector(s);
+            if (el && !el.hasAttribute('inert')) { el.setAttribute('inert', ''); latarInert.push(el); }
+        });
+    }
+
+    function elemenFokusable() {
+        var kandidat = box.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled])');
+        return Array.prototype.filter.call(kandidat, function (el) {
+            return !el.closest('[hidden]') && el.offsetParent !== null;
+        });
+    }
+
+    function openAuthModal(mode) {
+        if (modal.hidden) fokusSebelumnya = document.activeElement;
         modal.hidden = false;
         document.body.classList.add('auth-modal-open');
+        kunciLatar(true);
         setMode(mode || 'login');
-    };
-    window.closeAuthModal = function () {
+        if (box) { try { box.focus({ preventScroll: true }); } catch (e) { box.focus(); } }
+    }
+    function closeAuthModal() {
         modal.hidden = true;
         document.body.classList.remove('auth-modal-open');
-    };
+        kunciLatar(false);
+        var balik = fokusSebelumnya;
+        fokusSebelumnya = null;
+        if (balik && document.contains(balik)) { try { balik.focus({ preventScroll: true }); } catch (e) {} }
+    }
+    window.openAuthModal  = openAuthModal;
+    window.closeAuthModal = closeAuthModal;
 
     if (tabBar) {
         tabBar.addEventListener('keydown', function (e) {
@@ -171,38 +230,61 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
             if (aktif) aktif.focus();
         });
     }
+
+    // Tab tidak boleh lari keluar modal.
+    box.addEventListener('keydown', function (e) {
+        if (e.key !== 'Tab' || modal.hidden) return;
+        var f = elemenFokusable();
+        if (!f.length) return;
+        var pertama = f[0], terakhir = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === pertama || document.activeElement === box)) {
+            e.preventDefault(); terakhir.focus();
+        } else if (!e.shiftKey && document.activeElement === terakhir) {
+            e.preventDefault(); pertama.focus();
+        }
+    });
+
     sinkronTab();
 
+    // Halaman dibuka langsung dengan ?auth=... -> modal sudah tampil dari server.
+    if (!modal.hidden) {
+        kunciLatar(true);
+        setMode(START);
+        if (box) { try { box.focus({ preventScroll: true }); } catch (e) { box.focus(); } }
+    }
+
     document.addEventListener('click', function (e) {
-        var opener = e.target.closest ? e.target.closest('[data-auth-open]') : null;
+        var target = e.target;
+        if (!target || !target.closest) return;
+        var opener = target.closest('[data-auth-open]');
         if (opener) {
             e.preventDefault();
+            // Tujuan setelah login: ambil ?next= dari link pembuka (kalau ada),
+            // kalau tidak ada pakai default (mis. dari tombol CTA).
+            var tujuan = NEXT_DEFAULT;
+            var href = opener.getAttribute('href');
+            if (href) {
+                try { tujuan = new URL(href, window.location.origin).searchParams.get('next') || NEXT_DEFAULT; } catch (err) {}
+            }
+            if (nextInput) nextInput.value = tujuan;
             openAuthModal(opener.getAttribute('data-auth-open') || 'login');
             return;
         }
-        if (e.target.closest && e.target.closest('[data-auth-close]')) {
+        if (target.closest('[data-auth-close]')) {
             e.preventDefault();
             closeAuthModal();
             return;
         }
-        var sw = e.target.closest ? e.target.closest('[data-auth-switch]') : null;
+        var sw = target.closest('[data-auth-switch]');
         if (sw) {
             e.preventDefault();
             setMode(sw.getAttribute('data-auth-switch'));
         }
     });
+
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && !modal.hidden) closeAuthModal();
     });
-
-    // Buka otomatis dari ?auth=login / ?auth=register (setelah error modal)
-    try {
-        var p = new URLSearchParams(window.location.search);
-        var n = p.get('next');
-        var nextInput = document.getElementById('authNext');
-        if (n && nextInput) nextInput.value = n;
-        if (p.get('auth')) openAuthModal(p.get('auth'));
-    } catch (e) {}
 })();
 </script>
 <?php endif; ?>

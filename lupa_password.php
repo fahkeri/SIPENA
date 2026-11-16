@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['step'] ?? '') === '2') {
             $stmt->close();
             unset($_SESSION['reset_uid'], $_SESSION['reset_nama'], $_SESSION['reset_exp']);
             set_flash('success', 'Password berhasil direset. Silakan login dengan password baru.');
-            header('Location: ' . BASE_URL . '/login.php');
+            header('Location: ' . url_auth('login'));
             exit;
         }
         // agar nama tetap tampil
@@ -127,7 +127,7 @@ require __DIR__ . '/includes/header.php';
                 </div>
                 <button type="submit" class="btn btn-primary btn-block">Verifikasi</button>
             </form>
-            <p class="auth-switch"><a href="<?= BASE_URL ?>/login.php"><?= icon('arrow-left',14) ?> Kembali ke Login</a></p>
+            <p class="auth-switch"><a href="<?= e(url_auth('login')) ?>"><?= icon('arrow-left',14) ?> Kembali ke Login</a></p>
             <p class="meta" style="text-align:center;margin-top:10px;font-size:.82rem">Tidak ingat email? Hubungi admin sekolah untuk reset manual.</p>
         <?php else: ?>
             <div class="alert alert-success" style="margin-bottom:16px"><?= icon('check-circle') ?> Identitas terverifikasi. Silakan buat password baru (berlaku 10 menit).</div>

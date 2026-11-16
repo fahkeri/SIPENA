@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $koneksi->prepare("UPDATE users SET status_ban='banned', banned_at=NOW(), banned_reason=? WHERE id=?");
         $stmt->bind_param('si', $alasan, $uid);
         $stmt->execute(); $stmt->close();
-        kirim_notifikasi($koneksi, $uid, 'Akun kamu diban oleh admin', $alasan !== '' ? $alasan : 'Hubungi admin untuk banding.', BASE_URL . '/login.php');
+        kirim_notifikasi($koneksi, $uid, 'Akun kamu diban oleh admin', $alasan !== '' ? $alasan : 'Hubungi admin untuk banding.', url_auth('login'));
         set_flash('success', 'Akun ' . $target['nama'] . ' (' . $target['nis'] . ') dibanned.');
         header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
 
@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $koneksi->prepare("UPDATE users SET status_ban='aktif', banned_at=NULL, banned_reason=NULL WHERE id=?");
         $stmt->bind_param('i', $uid);
         $stmt->execute(); $stmt->close();
-        kirim_notifikasi($koneksi, $uid, 'Ban dicabut — akun aktif lagi', 'Kamu sudah bisa login kembali.', BASE_URL . '/login.php');
+        kirim_notifikasi($koneksi, $uid, 'Ban dicabut — akun aktif lagi', 'Kamu sudah bisa login kembali.', url_auth('login'));
         set_flash('success', 'Ban dicabut. ' . $target['nama'] . ' sudah bisa login lagi.');
         header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
 
@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $stmt = $koneksi->prepare("UPDATE users SET status_akun='approved' WHERE id=?");
         $stmt->bind_param('i', $uid); $stmt->execute(); $stmt->close();
-        kirim_notifikasi($koneksi, $uid, 'Akun kamu di-approve!', 'Sekarang kamu bisa login dan membuat laporan.', BASE_URL . '/login.php');
+        kirim_notifikasi($koneksi, $uid, 'Akun kamu di-approve!', 'Sekarang kamu bisa login dan membuat laporan.', url_auth('login'));
         set_flash('success', 'Akun ' . $target['nama'] . ' (' . $target['nis'] . ') di-approve. User sudah bisa login.');
         header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
     } elseif ($aksi === 'reject') {
@@ -71,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         set_flash('success', 'Pendaftar ' . $target['nama'] . ' (' . $target['nis'] . ') di-reject & akun dihapus.');
         header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
     } elseif ($aksi === 'kick') {
-        kirim_notifikasi($koneksi, $uid, 'Kamu di-kick oleh admin', 'Sesi kamu dipaksa logout. Silakan login ulang.', BASE_URL . '/login.php');
+        kirim_notifikasi($koneksi, $uid, 'Kamu di-kick oleh admin', 'Sesi kamu dipaksa logout. Silakan login ulang.', url_auth('login'));
         set_flash('success', 'Kick terkirim ke ' . $target['nama'] . '. User akan dipaksa re-login di request berikutnya.');
         header('Location: ' . BASE_URL . '/admin/pengguna.php'); exit;
 

@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $up = $koneksi->prepare('UPDATE users SET password=? WHERE id=?');
             $up->bind_param('si', $hash, $uid); $up->execute(); $up->close();
             kirim_notifikasi($koneksi, $uid, 'Password akun kamu direset',
-                'Superadmin mereset password akunmu. Segera login dan ganti password.', BASE_URL . '/login.php');
+                'Superadmin mereset password akunmu. Segera login dan ganti password.', url_auth('login'));
             set_flash('success', 'Password ' . $target['nama'] . ' berhasil direset.');
         }
         header('Location: ' . BASE_URL . '/superadmin/index.php'); exit;
@@ -108,7 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $up = $koneksi->prepare("UPDATE users SET status_ban='banned', banned_at=NOW(), banned_reason=? WHERE id=?");
             $up->bind_param('si', $alasan, $uid); $up->execute(); $up->close();
             kirim_notifikasi($koneksi, $uid, 'Akun staf kamu dibanned',
-                $alasan !== '' ? $alasan : 'Hubungi superadmin untuk banding.', BASE_URL . '/login.php');
+                $alasan !== '' ? $alasan : 'Hubungi superadmin untuk banding.', url_auth('login'));
             set_flash('success', 'Akun ' . $target['nama'] . ' dibanned.');
         }
         header('Location: ' . BASE_URL . '/superadmin/index.php'); exit;
@@ -117,7 +117,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($aksi === 'unban') {
         $up = $koneksi->prepare("UPDATE users SET status_ban='aktif', banned_at=NULL, banned_reason=NULL WHERE id=?");
         $up->bind_param('i', $uid); $up->execute(); $up->close();
-        kirim_notifikasi($koneksi, $uid, 'Ban dicabut — akun aktif lagi', 'Kamu sudah bisa login kembali.', BASE_URL . '/login.php');
+        kirim_notifikasi($koneksi, $uid, 'Ban dicabut — akun aktif lagi', 'Kamu sudah bisa login kembali.', url_auth('login'));
         set_flash('success', 'Ban ' . $target['nama'] . ' dicabut.');
         header('Location: ' . BASE_URL . '/superadmin/index.php'); exit;
     }

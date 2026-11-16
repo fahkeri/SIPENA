@@ -3,6 +3,9 @@
 $PAGE_TITLE  = $PAGE_TITLE  ?? 'Sarana Pengaduan SMKN 7 Batam';
 $ACTIVE_MENU = $ACTIVE_MENU ?? '';
 
+// ?auth=login|register -> modal auth dibuka langsung (dipakai redirect & bookmark).
+$auth_intent = in_array($_GET['auth'] ?? '', ['login', 'register'], true) ? $_GET['auth'] : '';
+
 // Data navbar untuk user yang login (bell + avatar)
 $nav_unread = 0;
 $nav_notif  = [];
@@ -36,7 +39,7 @@ if (sudah_login()) {
         .chart-col-bar { height: var(--col-h); }
     </style></noscript>
 </head>
-<body>
+<body<?= $auth_intent !== '' ? ' class="auth-modal-open"' : '' ?>>
 <nav class="navbar">
     <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
     <div class="container nav-inner">
@@ -178,8 +181,8 @@ if (sudah_login()) {
                     </div>
                 </li>
             <?php else: ?>
-                <li><a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/login.php">Login</a></li>
-                <li><a class="btn btn-primary btn-sm" href="<?= BASE_URL ?>/register.php">Daftar</a></li>
+                <li><a class="btn btn-outline btn-sm" href="<?= e(url_auth('login', '/dashboard.php')) ?>" data-auth-open="login">Login</a></li>
+                <li><a class="btn btn-primary btn-sm" href="<?= e(url_auth('register', '/dashboard.php')) ?>" data-auth-open="register">Daftar</a></li>
             <?php endif; ?>
         </ul>
     </div>

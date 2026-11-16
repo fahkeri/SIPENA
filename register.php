@@ -1,13 +1,16 @@
 <?php
 require __DIR__ . '/config/koneksi.php';
 
+// Halaman daftar berdiri sendiri sudah dihapus.
+// Semua pendaftaran lewat MODAL di index.php (?auth=register); file ini hanya
+// memproses POST dari modal itu, dan mengalihkan kalau dibuka lewat GET.
+
 if (sudah_login()) {
     header('Location: ' . BASE_URL . halaman_utama_role());
     exit;
 }
 
 $error = '';
-$is_modal = !empty($_POST['_modal']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check_or_die();
@@ -60,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'NIS ' . $nis . ' — cek di Kelola Pengguna.',
                     BASE_URL . '/admin/pengguna.php');
                 set_flash('success', 'Pendaftaran terkirim! Akun kamu menunggu persetujuan admin sebelum bisa login. Hubungi admin jika lama.');
-                header('Location: ' . BASE_URL . ($is_modal ? '/index.php?auth=login' : '/login.php'));
+                header('Location: ' . url_auth('login'));
                 exit;
             }
             // tangkap duplicate dari DB race condition
@@ -71,18 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Error di modal: kembali ke landing + buka modal daftar otomatis
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error !== '' && $is_modal) {
-    set_flash('error', $error);
-    header('Location: ' . BASE_URL . '/index.php?auth=register');
-    exit;
-}
-
-$PAGE_TITLE = 'Daftar Akun';
-require __DIR__ . '/includes/header.php';
-
-$auth_mode      = 'register';
-$register_error = $error;
-require __DIR__ . '/includes/auth_page.php';
-
-require __DIR__ . '/includes/footer.php';
+// Gagal: balik ke halaman asal dengan modal daftar terbuka + pesan error.
+set_flash('error', $error);
+header('Location: ' . url_auth('register'), true, 302);
+exit;

@@ -1810,6 +1810,8 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
 
 @media (prefers-reduced-motion: reduce) {
     .brand-img, .footer-logo { animation: none; }
+    /* Modal auth: jangan beranimasi masuk kalau pengguna minta gerakan minimal */
+    .auth-modal-box { animation: none; }
 }
 
 /* ============================================================
@@ -2034,6 +2036,7 @@ body.auth-modal-open { overflow: hidden; }
     border: 1px solid var(--line);
     background: var(--card); color: var(--ink);
     font-size: 1.4rem; line-height: 1; cursor: pointer;
+    text-decoration: none;
     display: flex; align-items: center; justify-content: center;
     transition: background .15s, border-color .15s, transform .15s;
 }
