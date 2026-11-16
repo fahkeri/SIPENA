@@ -11,7 +11,7 @@ $faqs = [
     ['Siapa yang boleh menggunakan SAPA?',
      'Seluruh warga SMK Negeri 7 Batam (siswa, guru, dan staf) dapat menggunakan SAPA dengan mendaftar menggunakan NIS/NIP.'],
     ['Apa perbedaan Pengaduan, Kritik, dan Saran?',
-     'Pengaduan untuk masalah/fasilitas yang perlu ditindak (mis. AC rusak, wastafel bocor). Kritik untuk masukan terhadap kebijakan atau pelayanan. Saran untuk ide perbaikan agar sekolah lebih baik.'],
+     'Pengaduan untuk masalah yang perlu ditindaklanjuti, misalnya AC rusak, sampah menumpuk, atau kas kelas tidak dilaporkan. Kritik untuk penilaian terhadap hal yang menurutmu kurang pas, misalnya pelayanan kantin lambat. Saran untuk usulan perbaikan atau ide baru, misalnya menambah tempat sampah terpisah. Bidang masalahnya — kebersihan, fasilitas, keamanan, kantin, akademik — dipilih di kolom Kategori.'],
     ['Apakah laporan saya bisa anonim?',
      'Bisa. Centang "Kirim sebagai anonim" saat membuat laporan — namamu tidak ditampilkan di Riwayat Laporan. Admin dan Petugas Validasi tetap bisa melihat identitas asli untuk verifikasi.'],
     ['Apakah semua laporan tampil di Riwayat Laporan?',

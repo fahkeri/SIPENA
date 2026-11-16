@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nama_foto   = null;
 
     if (!in_array($jenis, ['Pengaduan', 'Kritik', 'Saran'], true)) $jenis = 'Pengaduan';
-    $label_judul = $jenis === 'Pengaduan' ? 'Lokasi' : 'Judul';
+    $label_judul = $jenis === 'Pengaduan' ? 'Lokasi / Judul' : 'Judul';
 
     // Validasi lebih ketat
     if ($kategori_id <= 0) {
@@ -146,11 +146,11 @@ require __DIR__ . '/includes/header.php';
                 <div class="form-group">
                     <label for="jenis">Jenis laporan <span style="color:var(--danger)">*</span></label>
                     <select id="jenis" name="jenis" required aria-describedby="jenis-help">
-                        <option value="Pengaduan" <?= $jenis_pilih === 'Pengaduan' ? 'selected' : '' ?>>Pengaduan — masalah fasilitas</option>
-                        <option value="Kritik" <?= $jenis_pilih === 'Kritik' ? 'selected' : '' ?>>Kritik — masukan pelayanan</option>
-                        <option value="Saran" <?= $jenis_pilih === 'Saran' ? 'selected' : '' ?>>Saran — ide perbaikan</option>
+                        <option value="Pengaduan" <?= $jenis_pilih === 'Pengaduan' ? 'selected' : '' ?>>Pengaduan — ada masalah yang perlu ditangani</option>
+                        <option value="Kritik" <?= $jenis_pilih === 'Kritik' ? 'selected' : '' ?>>Kritik — penilaian terhadap hal yang kurang pas</option>
+                        <option value="Saran" <?= $jenis_pilih === 'Saran' ? 'selected' : '' ?>>Saran — usulan perbaikan atau ide baru</option>
                     </select>
-                    <?= field_help('Pengaduan untuk masalah nyata, Kritik untuk masukan, Saran untuk ide perbaikan.', 'jenis-help') ?>
+                    <?= field_help('Pengaduan = ada masalah yang perlu ditangani. Kritik = penilaian terhadap hal yang kurang pas. Saran = usulan perbaikan atau ide baru. Bidang masalahnya — kebersihan, fasilitas, keamanan, kantin, akademik — dipilih di kolom <strong>Kategori</strong> di bawah.', 'jenis-help') ?>
                 </div>
 
                 <div class="form-group">
@@ -166,14 +166,14 @@ require __DIR__ . '/includes/header.php';
                 </div>
 
                 <div class="form-group">
-                    <label for="judul"><span id="label-judul-text"><?= $jenis_pilih === 'Pengaduan' ? 'Lokasi' : 'Judul' ?></span> <span style="color:var(--danger)">*</span> <small id="c-judul" class="meta">0 / 150</small></label>
+                    <label for="judul"><span id="label-judul-text"><?= $jenis_pilih === 'Pengaduan' ? 'Lokasi / Judul' : 'Judul' ?></span> <span style="color:var(--danger)">*</span> <small id="c-judul" class="meta">0 / 150</small></label>
                     <input type="text" id="judul" name="judul" required maxlength="150"
                            aria-describedby="judul-help"
-                           placeholder="<?= $jenis_pilih === 'Pengaduan' ? 'Contoh: Kantin lantai 1, dekat wastafel' : 'Contoh: Pelayanan kantin perlu lebih cepat' ?>"
+                           placeholder="<?= $jenis_pilih === 'Pengaduan' ? 'Contoh: AC ruang XII RPL 2 mati sejak kemarin' : 'Contoh: Pelayanan kantin perlu lebih cepat' ?>"
                            value="<?= e($_POST['judul'] ?? '') ?>">
                     <?= field_help(
                         '<span id="judul-help-text">' . ($jenis_pilih === 'Pengaduan'
-                            ? 'Tulis lokasi spesifik, 10–150 karakter. Contoh: <strong>AC ruang XII RPL 2</strong>.'
+                            ? 'Tulis lokasi kejadian (contoh: <strong>AC ruang XII RPL 2</strong>). Kalau pengaduanmu bukan soal tempat, tulis pokok masalahnya (contoh: <strong>Kas kelas tidak dilaporkan</strong>). 10–150 karakter.'
                             : 'Tulis judul singkat 10–150 karakter yang menggambarkan masukanmu.') . '</span>',
                         'judul-help'
                     ) ?>
@@ -278,7 +278,7 @@ require __DIR__ . '/includes/header.php';
     } catch (e) {}
 })();
 
-// Label dinamis: Pengaduan = Lokasi, Kritik/Saran = Judul
+// Label dinamis: Pengaduan biasanya menunjuk tempat, Kritik/Saran berupa judul
 (function () {
     var form = document.getElementById('form-laporan');
     if (!form) return;
@@ -291,12 +291,12 @@ require __DIR__ . '/includes/header.php';
         var select = form.querySelector('[name="jenis"]');
         var jenis = select ? select.value : 'Pengaduan';
         var pengaduan = jenis === 'Pengaduan';
-        label.textContent = pengaduan ? 'Lokasi' : 'Judul';
+        label.textContent = pengaduan ? 'Lokasi / Judul' : 'Judul';
         input.placeholder = pengaduan
-            ? 'Contoh: Kantin lantai 1, dekat wastafel'
+            ? 'Contoh: AC ruang XII RPL 2 mati sejak kemarin'
             : 'Contoh: Pelayanan kantin perlu lebih cepat';
         help.innerHTML = pengaduan
-            ? 'Tulis lokasi spesifik, 10–150 karakter. Contoh: <strong>AC ruang XII RPL 2</strong>.'
+            ? 'Tulis lokasi kejadian (contoh: <strong>AC ruang XII RPL 2</strong>). Kalau pengaduanmu bukan soal tempat, tulis pokok masalahnya (contoh: <strong>Kas kelas tidak dilaporkan</strong>). 10–150 karakter.'
             : 'Tulis judul singkat 10–150 karakter yang menggambarkan masukanmu.';
     }
 

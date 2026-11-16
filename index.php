@@ -67,11 +67,11 @@ require __DIR__ . '/includes/header.php';
             <div class="form-group">
                 <label for="q-jenis">Jenis laporan <span style="color:var(--danger)">*</span></label>
                 <select id="q-jenis" name="jenis" required aria-describedby="q-jenis-help">
-                    <option value="Pengaduan">Pengaduan — masalah fasilitas</option>
-                    <option value="Kritik">Kritik — masukan pelayanan</option>
-                    <option value="Saran">Saran — ide perbaikan</option>
+                    <option value="Pengaduan">Pengaduan — ada masalah yang perlu ditangani</option>
+                    <option value="Kritik">Kritik — penilaian terhadap hal yang kurang pas</option>
+                    <option value="Saran">Saran — usulan perbaikan atau ide baru</option>
                 </select>
-                <?= field_help('Pengaduan untuk masalah nyata, Kritik untuk masukan, Saran untuk ide perbaikan.', 'q-jenis-help') ?>
+                <?= field_help('Pengaduan = ada masalah yang perlu ditangani. Kritik = penilaian terhadap hal yang kurang pas. Saran = usulan perbaikan atau ide baru. Bidang masalahnya — kebersihan, fasilitas, keamanan, kantin, akademik — dipilih di kolom <strong>Kategori</strong>.', 'q-jenis-help') ?>
             </div>
             <div class="form-row">
                 <div class="form-group">
@@ -86,11 +86,11 @@ require __DIR__ . '/includes/header.php';
                     <?= field_help('Pilih yang paling dekat dengan isi laporan.', 'q-kategori-help') ?>
                 </div>
                 <div class="form-group">
-                    <label for="q-judul"><span id="q-label-judul">Lokasi</span> <span style="color:var(--danger)">*</span></label>
+                    <label for="q-judul"><span id="q-label-judul">Lokasi / Judul</span> <span style="color:var(--danger)">*</span></label>
                     <input type="text" id="q-judul" name="judul" required maxlength="150"
                            aria-describedby="q-judul-help"
                            placeholder="Contoh: Kantin lantai 1, dekat wastafel">
-                    <?= field_help('<span id="q-judul-help">Tulis lokasi spesifik, 10–150 karakter.</span>', 'q-judul-help') ?>
+                    <?= field_help('<span id="q-judul-help-text">Tulis lokasi kejadian — kalau bukan soal tempat, tulis pokok masalahnya. 10–150 karakter.</span>', 'q-judul-help') ?>
                 </div>
             </div>
             <div class="form-group">
@@ -175,23 +175,23 @@ require __DIR__ . '/includes/header.php';
 
 <script>
 (function () {
-    // Label dinamis: Pengaduan = Lokasi, Kritik/Saran = Judul
+    // Label dinamis: Pengaduan biasanya menunjuk tempat, Kritik/Saran berupa judul
     var form = document.getElementById('quickReportForm');
     if (!form) return;
     var label = document.getElementById('q-label-judul');
     var input = document.getElementById('q-judul');
-    var help = document.getElementById('q-judul-help');
+    var help = document.getElementById('q-judul-help-text');
     if (!label || !input || !help) return;
 
     function perbarui() {
         var sel = form.querySelector('[name="jenis"]');
         var pengaduan = !sel || sel.value === 'Pengaduan';
-        label.textContent = pengaduan ? 'Lokasi' : 'Judul';
+        label.textContent = pengaduan ? 'Lokasi / Judul' : 'Judul';
         input.placeholder = pengaduan
             ? 'Contoh: Kantin lantai 1, dekat wastafel'
             : 'Contoh: Pelayanan kantin perlu lebih cepat';
         help.textContent = pengaduan
-            ? 'Tulis lokasi spesifik, 10–150 karakter.'
+            ? 'Tulis lokasi kejadian — kalau bukan soal tempat, tulis pokok masalahnya. 10–150 karakter.'
             : 'Tulis judul singkat 10–150 karakter.';
     }
 

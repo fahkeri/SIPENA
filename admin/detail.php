@@ -256,7 +256,7 @@ require __DIR__ . '/../includes/header.php';
             <?= badge_anonim($laporan['anonim']) ?>
         </div>
 
-        <p class="detail-kicker"><?= $laporan['jenis'] === 'Pengaduan' ? 'Lokasi' : 'Judul' ?></p>
+        <p class="detail-kicker"><?= $laporan['jenis'] === 'Pengaduan' ? 'Lokasi / Judul' : 'Judul' ?></p>
         <h2><?= e($laporan['judul']) ?></h2>
         <p class="meta">
             Pelapor: <strong><?= e($nama_tampil) ?></strong>
