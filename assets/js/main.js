@@ -145,23 +145,53 @@ document.addEventListener('DOMContentLoaded', function(){
     attach('password','pw-bar','pw-strength');
     attach('password_baru','pw-bar2','pw-strength2');
 
-    // loading state pada tombol submit (khusus form POST yang benar-benar dikirim)
+    // Loading state pada tombol submit (khusus form POST yang benar-benar dikirim).
+    // Tiga hal yang dijaga di sini:
+    // 1) Pakai e.submitter kalau ada. Sebagian form punya DUA tombol submit
+    //    (mis. "Tampilkan nama" / "Sembunyikan nama" di detail laporan).
+    //    Tanpa ini, yang berputar selalu tombol pertama.
+    // 2) Form dikunci sementara, jadi klik ganda atau Enter dua kali tidak
+    //    menghasilkan dua laporan.
+    // 3) Tombol TIDAK diaktifkan lagi pakai timer. Dulu ada timer 4 detik; kalau
+    //    server lambat, tombolnya aktif lagi dan laporan bisa masuk dua kali.
+    //    Pemulihan hanya saat halaman kembali dari cache browser (pageshow).
     document.addEventListener('submit', function (e) {
         var f = e.target;
         if (!(f instanceof HTMLFormElement)) return;
         if (e.defaultPrevented) return;
-            if ((f.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
-            const btn=f.querySelector('button[type="submit"]');
-            if(!btn || btn.classList.contains('is-loading')) return;
-            btn.dataset.orig=btn.innerHTML;
+        if ((f.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+
+        var kirimPada = parseInt(f.dataset.kirimPada || '0', 10);
+        if (kirimPada > 0 && (Date.now() - kirimPada) < 10000) { e.preventDefault(); return; }
+        f.dataset.kirimPada = String(Date.now());
+
+        var btn = (e.submitter && e.submitter.type === 'submit')
+            ? e.submitter
+            : f.querySelector('button[type="submit"]');
+        if (!btn) return;
+        if (btn.dataset.orig === undefined) btn.dataset.orig = btn.innerHTML;
+
+        // Tunda satu tick supaya nilai tombol yang diklik tetap ikut terkirim
+        // walau browser mengumpulkan data form setelah event ini selesai.
+        window.setTimeout(function () {
             btn.classList.add('is-loading');
-            btn.disabled=true;
-            btn.innerHTML='<span class="btn-spinner" aria-hidden="true"></span> Memproses…';
-        setTimeout(function () {
-            btn.classList.remove('is-loading');
-            btn.disabled = false;
-            if (btn.dataset.orig) btn.innerHTML = btn.dataset.orig;
-        }, 4000);
+            btn.disabled = true;
+            btn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span> Memproses…';
+        }, 0);
+    });
+});
+
+// Halaman dipulihkan dari cache browser (tombol Back/Forward): tombol submit
+// terakhir bisa menggantung sebagai "Memproses…". Kembalikan ke keadaan semula.
+window.addEventListener('pageshow', function (e) {
+    if (!e.persisted && !document.querySelector('button.is-loading')) return;
+    document.querySelectorAll('form[data-kirim-pada]').forEach(function (f) {
+        f.removeAttribute('data-kirim-pada');
+    });
+    document.querySelectorAll('button.is-loading').forEach(function (btn) {
+        btn.classList.remove('is-loading');
+        btn.disabled = false;
+        if (btn.dataset.orig !== undefined) btn.innerHTML = btn.dataset.orig;
     });
 });
 
@@ -233,14 +263,20 @@ document.addEventListener('submit', function (e) {
     // ambil pesan dari onsubmit="return confirm('...')"
     const m = attr.match(/confirm\s*\(\s*(['"])(.*?)\1\s*\)/);
     const msg = m ? m[2].replace(/\\'/g, "'").replace(/\\"/g, '"') : 'Yakin lanjutkan?';
+    // Simpan tombol yang benar-benar diklik. requestSubmit() TANPA argumen
+    // tidak mengirim name/value tombol sama sekali, jadi form yang nilainya
+    // dibawa <button name="..." value="..."> (mis. tombol Anonim di detail
+    // laporan) akan terkirim tanpa nilai itu -> server tidak melakukan apa-apa
+    // dan pengguna tidak melihat pesan apa pun.
+    const submitter = (e.submitter && e.submitter.type === 'submit') ? e.submitter : null;
     // cegah submit asli + matikan confirm() browser
     e.preventDefault();
     form.removeAttribute('onsubmit');
     form.setAttribute('data-confirm-bound', '1');
     showConfirm(msg, { okLabel: 'Ya', cancelLabel: 'Batal', type: 'error' }).then(function (ok) {
         if (ok) {
-            // kirim ulang tanpa handler confirm (hindari loop)
-            if (typeof form.requestSubmit === 'function') form.requestSubmit();
+            // kirim ulang tanpa handler confirm (hindari loop), bawa tombolnya
+            if (typeof form.requestSubmit === 'function') form.requestSubmit(submitter || undefined);
             else form.submit();
         } else {
             // kembalikan handler kalau dibatalkan (supaya klik kedua tetap konfirmasi)

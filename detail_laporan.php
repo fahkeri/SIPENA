@@ -29,9 +29,12 @@ if (!$laporan || (int)$laporan['user_id'] !== $uid) {
 $is_owner = true;
 
 // Pemilik boleh ubah status anonim kapan saja (selama belum Ditolak)
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['anonim'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check_or_die();
-    if ($laporan['status'] === 'Ditolak') {
+    if (!isset($_POST['anonim'])) {
+        // Jangan diam-diam tidak melakukan apa-apa kalau nilainya tidak terkirim.
+        set_flash('error', 'Pengaturan identitas tidak terkirim. Coba klik tombolnya lagi.');
+    } elseif ($laporan['status'] === 'Ditolak') {
         set_flash('error', 'Laporan yang sudah ditolak tidak bisa diubah lagi.');
     } else {
         $anonim_baru = ((int)$_POST['anonim'] === 1) ? 1 : 0;
