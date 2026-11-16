@@ -58,6 +58,7 @@ $tim = [
     </div>
 </div>
 
+<div class="about-page">
 <section class="card about-hero">
     <div class="about-hero-text">
         <h2>Kenapa SAPA dibuat?</h2>
@@ -134,6 +135,7 @@ $tim = [
     <?php if (sudah_login() && !is_staff()): ?>
         <a href="<?= BASE_URL ?>/dashboard.php" class="btn btn-primary"><?= icon('grid', 16) ?> Buka Dashboard</a>
     <?php endif; ?>
+</div>
 </div>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>
