@@ -27,7 +27,7 @@ $tim = [
         'nama'   => 'Syabila Munawadri',
         'panggil'=> 'Syabila',
         'peran'  => 'UI/UX Designer & Front-End Contributor',
-        'foto'   => null,
+        'foto'   => 'syabila.jpg',
         'bio'    => 'Membantu desain antarmuka dan menjaga konsistensi tata letak, menyiapkan presentasi Canva, serta ikut menyesuaikan kode PHP agar tampilan sesuai rancangan.',
         'tools'  => ['Canva', 'UI Design', 'Layout', 'PHP'],
     ],
