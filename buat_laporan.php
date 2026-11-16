@@ -144,25 +144,13 @@ require __DIR__ . '/includes/header.php';
                 <?= csrf_field() ?>
 
                 <div class="form-group">
-                    <label>Jenis laporan <span style="color:var(--danger)">*</span></label>
-                    <div class="jenis-opts">
-                        <label class="vis-opt">
-                            <input type="radio" name="jenis" value="Pengaduan" <?= $jenis_pilih === 'Pengaduan' ? 'checked' : '' ?>>
-                            <span class="vis-ic"><?= icon('alert-triangle', 20) ?></span>
-                            <span><strong>Pengaduan</strong><small>Masalah/fasilitas yang perlu ditindak.</small></span>
-                        </label>
-                        <label class="vis-opt">
-                            <input type="radio" name="jenis" value="Kritik" <?= $jenis_pilih === 'Kritik' ? 'checked' : '' ?>>
-                            <span class="vis-ic"><?= icon('message-circle', 20) ?></span>
-                            <span><strong>Kritik</strong><small>Masukan terhadap kebijakan/pelayanan.</small></span>
-                        </label>
-                        <label class="vis-opt">
-                            <input type="radio" name="jenis" value="Saran" <?= $jenis_pilih === 'Saran' ? 'checked' : '' ?>>
-                            <span class="vis-ic"><?= icon('pen', 20) ?></span>
-                            <span><strong>Saran</strong><small>Ide perbaikan untuk sekolah.</small></span>
-                        </label>
-                    </div>
-                    <?= field_help('Pengaduan untuk masalah nyata, Kritik untuk masukan, Saran untuk ide perbaikan.') ?>
+                    <label for="jenis">Jenis laporan <span style="color:var(--danger)">*</span></label>
+                    <select id="jenis" name="jenis" required aria-describedby="jenis-help">
+                        <option value="Pengaduan" <?= $jenis_pilih === 'Pengaduan' ? 'selected' : '' ?>>Pengaduan — masalah fasilitas</option>
+                        <option value="Kritik" <?= $jenis_pilih === 'Kritik' ? 'selected' : '' ?>>Kritik — masukan pelayanan</option>
+                        <option value="Saran" <?= $jenis_pilih === 'Saran' ? 'selected' : '' ?>>Saran — ide perbaikan</option>
+                    </select>
+                    <?= field_help('Pengaduan untuk masalah nyata, Kritik untuk masukan, Saran untuk ide perbaikan.', 'jenis-help') ?>
                 </div>
 
                 <div class="form-group">
@@ -272,8 +260,8 @@ require __DIR__ . '/includes/header.php';
         sessionStorage.removeItem('sapa_draft');
         var d = JSON.parse(raw);
         if (d.jenis) {
-            var j = document.querySelector('input[name="jenis"][value="' + d.jenis + '"]');
-            if (j) j.checked = true;
+            var j = document.getElementById('jenis');
+            if (j) j.value = d.jenis;
         }
         if (d.kategori_id) {
             var k = document.getElementById('kategori_id');
@@ -300,8 +288,8 @@ require __DIR__ . '/includes/header.php';
     if (!label || !input || !help) return;
 
     function perbarui() {
-        var dipilih = form.querySelector('input[name="jenis"]:checked');
-        var jenis = dipilih ? dipilih.value : 'Pengaduan';
+        var select = form.querySelector('[name="jenis"]');
+        var jenis = select ? select.value : 'Pengaduan';
         var pengaduan = jenis === 'Pengaduan';
         label.textContent = pengaduan ? 'Lokasi' : 'Judul';
         input.placeholder = pengaduan
@@ -312,9 +300,8 @@ require __DIR__ . '/includes/header.php';
             : 'Tulis judul singkat 10–150 karakter yang menggambarkan masukanmu.';
     }
 
-    form.querySelectorAll('input[name="jenis"]').forEach(function (r) {
-        r.addEventListener('change', perbarui);
-    });
+    var pilihJenis = form.querySelector('[name="jenis"]');
+    if (pilihJenis) pilihJenis.addEventListener('change', perbarui);
     perbarui();
 })();
 </script>

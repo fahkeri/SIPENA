@@ -257,12 +257,19 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="card">
     <div class="card-head wrap">
-        <div class="filter-tabs">
-            <a href="?" class="tab <?= $filter_role === '' ? 'active' : '' ?>">Semua Staf</a>
-            <?php foreach ($staff_roles as $r): ?>
-                <a href="?role=<?= urlencode($r) ?>" class="tab <?= $filter_role === $r ? 'active' : '' ?>"><?= e(label_role($r)) ?></a>
-            <?php endforeach; ?>
-        </div>
+        <form method="GET" class="filter-form" aria-label="Filter akun staf">
+            <?php if ($q !== ''): ?><input type="hidden" name="q" value="<?= e($q) ?>"><?php endif; ?>
+            <label class="filter-field">
+                <span>Role</span>
+                <select name="role" onchange="this.form.submit()">
+                    <option value="">Semua staf</option>
+                    <?php foreach ($staff_roles as $r): ?>
+                        <option value="<?= e($r) ?>" <?= $filter_role === $r ? 'selected' : '' ?>><?= e(label_role($r)) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <noscript><button type="submit" class="btn btn-sm btn-outline">Terapkan</button></noscript>
+        </form>
         <form method="GET" class="search-form">
             <?php if ($filter_role): ?><input type="hidden" name="role" value="<?= e($filter_role) ?>"><?php endif; ?>
             <input type="text" name="q" placeholder="Cari NIS / nama / email..." value="<?= e($q) ?>">

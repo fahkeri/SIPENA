@@ -74,11 +74,18 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="card">
     <div class="card-head wrap">
-        <div class="filter-tabs">
-            <?php foreach ($daftar_status as $s): ?>
-                <a href="?<?= http_build_query(array_merge($_GET, ['status' => $s, 'page' => 1])) ?>" class="tab <?= $filter === $s ? 'active' : '' ?>"><?= e($s) ?></a>
-            <?php endforeach; ?>
-        </div>
+        <form method="GET" class="filter-form" aria-label="Filter status laporan">
+            <?php if ($cari !== ''): ?><input type="hidden" name="q" value="<?= e($cari) ?>"><?php endif; ?>
+            <label class="filter-field">
+                <span>Status</span>
+                <select name="status" onchange="this.form.submit()">
+                    <?php foreach ($daftar_status as $s): ?>
+                        <option value="<?= e($s) ?>" <?= $filter === $s ? 'selected' : '' ?>><?= e($s) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <noscript><button type="submit" class="btn btn-sm btn-outline">Terapkan</button></noscript>
+        </form>
         <form method="GET" class="search-form">
             <input type="hidden" name="status" value="<?= e($filter) ?>">
             <input type="text" name="q" placeholder="Cari judul / lokasi / tiket / nama..." value="<?= e($cari) ?>">

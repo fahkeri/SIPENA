@@ -76,12 +76,28 @@ require __DIR__ . '/includes/header.php';
 
 <div class="card">
     <div class="card-head wrap">
-        <div class="filter-tabs">
-            <a href="?<?= http_build_query(array_merge($_GET, ['status'=>'','jenis'=>'','page'=>1])) ?>" class="tab <?= $filter === '' && $filter_jenis === '' ? 'active' : '' ?>">Semua</a>
-            <?php foreach ($daftar_status as $s): ?>
-                <a href="?<?= http_build_query(array_merge($_GET, ['status'=>$s,'page'=>1])) ?>" class="tab <?= $filter === $s ? 'active' : '' ?>"><?= e($s) ?></a>
-            <?php endforeach; ?>
-        </div>
+        <form method="GET" class="filter-form" aria-label="Filter laporan">
+            <?php if ($q !== ''): ?><input type="hidden" name="q" value="<?= e($q) ?>"><?php endif; ?>
+            <label class="filter-field">
+                <span>Status</span>
+                <select name="status" onchange="this.form.submit()">
+                    <option value="">Semua status</option>
+                    <?php foreach ($daftar_status as $s): ?>
+                        <option value="<?= e($s) ?>" <?= $filter === $s ? 'selected' : '' ?>><?= e($s) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label class="filter-field">
+                <span>Jenis</span>
+                <select name="jenis" onchange="this.form.submit()">
+                    <option value="">Semua jenis</option>
+                    <?php foreach ($daftar_jenis as $j): ?>
+                        <option value="<?= e($j) ?>" <?= $filter_jenis === $j ? 'selected' : '' ?>><?= e($j) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <noscript><button type="submit" class="btn btn-sm btn-outline">Terapkan</button></noscript>
+        </form>
         <form method="GET" class="search-form">
             <?php if ($filter): ?><input type="hidden" name="status" value="<?= e($filter) ?>"><?php endif; ?>
             <?php if ($filter_jenis): ?><input type="hidden" name="jenis" value="<?= e($filter_jenis) ?>"><?php endif; ?>
@@ -89,13 +105,6 @@ require __DIR__ . '/includes/header.php';
             <button type="submit" class="btn btn-sm btn-primary"><?= icon('search',15) ?> Cari</button>
             <?php if ($q !== ''): ?><a href="?<?= http_build_query(array_filter(['status'=>$filter,'jenis'=>$filter_jenis])) ?>" class="btn btn-sm btn-outline">Reset</a><?php endif; ?>
         </form>
-    </div>
-
-    <div class="filter-tabs" style="margin:0 0 14px">
-        <a href="?<?= http_build_query(array_merge($_GET, ['jenis'=>'','page'=>1])) ?>" class="tab <?= $filter_jenis === '' ? 'active' : '' ?>">Semua Jenis</a>
-        <?php foreach ($daftar_jenis as $j): ?>
-            <a href="?<?= http_build_query(array_merge($_GET, ['jenis'=>$j,'page'=>1])) ?>" class="tab <?= $filter_jenis === $j ? 'active' : '' ?>"><?= e($j) ?></a>
-        <?php endforeach; ?>
     </div>
 
     <?php if ($riwayat->num_rows === 0): ?>

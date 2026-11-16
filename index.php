@@ -65,24 +65,13 @@ require __DIR__ . '/includes/header.php';
     <div class="card quick-report-card">
         <form id="quickReportForm" class="form" data-logged-in="<?= sudah_login() ? '1' : '0' ?>">
             <div class="form-group">
-                <label>Jenis laporan <span style="color:var(--danger)">*</span></label>
-                <div class="jenis-opts">
-                    <label class="vis-opt">
-                        <input type="radio" name="jenis" value="Pengaduan" checked>
-                        <span class="vis-ic"><?= icon('alert-triangle', 20) ?></span>
-                        <span><strong>Pengaduan</strong><small>Ada masalah/fasilitas yang perlu ditindak.</small></span>
-                    </label>
-                    <label class="vis-opt">
-                        <input type="radio" name="jenis" value="Kritik">
-                        <span class="vis-ic"><?= icon('message-circle', 20) ?></span>
-                        <span><strong>Kritik</strong><small>Masukan terhadap kebijakan atau pelayanan.</small></span>
-                    </label>
-                    <label class="vis-opt">
-                        <input type="radio" name="jenis" value="Saran">
-                        <span class="vis-ic"><?= icon('pen', 20) ?></span>
-                        <span><strong>Saran</strong><small>Ide perbaikan untuk sekolah yang lebih baik.</small></span>
-                    </label>
-                </div>
+                <label for="q-jenis">Jenis laporan <span style="color:var(--danger)">*</span></label>
+                <select id="q-jenis" name="jenis" required aria-describedby="q-jenis-help">
+                    <option value="Pengaduan">Pengaduan — masalah fasilitas</option>
+                    <option value="Kritik">Kritik — masukan pelayanan</option>
+                    <option value="Saran">Saran — ide perbaikan</option>
+                </select>
+                <?= field_help('Pengaduan untuk masalah nyata, Kritik untuk masukan, Saran untuk ide perbaikan.', 'q-jenis-help') ?>
             </div>
             <div class="form-row">
                 <div class="form-group">
@@ -195,8 +184,8 @@ require __DIR__ . '/includes/header.php';
     if (!label || !input || !help) return;
 
     function perbarui() {
-        var dipilih = form.querySelector('input[name="jenis"]:checked');
-        var pengaduan = !dipilih || dipilih.value === 'Pengaduan';
+        var sel = form.querySelector('[name="jenis"]');
+        var pengaduan = !sel || sel.value === 'Pengaduan';
         label.textContent = pengaduan ? 'Lokasi' : 'Judul';
         input.placeholder = pengaduan
             ? 'Contoh: Kantin lantai 1, dekat wastafel'
@@ -206,9 +195,8 @@ require __DIR__ . '/includes/header.php';
             : 'Tulis judul singkat 10–150 karakter.';
     }
 
-    form.querySelectorAll('input[name="jenis"]').forEach(function (r) {
-        r.addEventListener('change', perbarui);
-    });
+    var pilihJenis = form.querySelector('[name="jenis"]');
+    if (pilihJenis) pilihJenis.addEventListener('change', perbarui);
     perbarui();
 })();
 
@@ -218,7 +206,7 @@ require __DIR__ . '/includes/header.php';
     form.addEventListener('submit', function (e) {
         e.preventDefault();
         var data = {
-            jenis: (form.querySelector('input[name="jenis"]:checked') || {}).value || 'Pengaduan',
+            jenis: (form.querySelector('[name="jenis"]') || {}).value || 'Pengaduan',
             kategori_id: form.kategori_id.value,
             judul: form.judul.value.trim(),
             isi: form.isi.value.trim()

@@ -158,12 +158,19 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="card">
     <div class="card-head wrap">
-        <div class="filter-tabs">
-            <a href="?<?= http_build_query(array_merge($_GET,['ban'=>''])) ?>" class="tab <?= $filter_ban===''?'active':'' ?>">Semua</a>
-            <a href="?<?= http_build_query(array_merge($_GET,['ban'=>'pending'])) ?>" class="tab <?= $filter_ban==='pending'?'active':'' ?>">Menunggu Approval</a>
-            <a href="?<?= http_build_query(array_merge($_GET,['ban'=>'aktif'])) ?>" class="tab <?= $filter_ban==='aktif'?'active':'' ?>">Aktif</a>
-            <a href="?<?= http_build_query(array_merge($_GET,['ban'=>'banned'])) ?>" class="tab <?= $filter_ban==='banned'?'active':'' ?>">Banned</a>
-        </div>
+        <form method="GET" class="filter-form" aria-label="Filter pengguna">
+            <?php if ($q !== ''): ?><input type="hidden" name="q" value="<?= e($q) ?>"><?php endif; ?>
+            <label class="filter-field">
+                <span>Status akun</span>
+                <select name="ban" onchange="this.form.submit()">
+                    <option value="" <?= $filter_ban === '' ? 'selected' : '' ?>>Semua</option>
+                    <option value="pending" <?= $filter_ban === 'pending' ? 'selected' : '' ?>>Menunggu Approval</option>
+                    <option value="aktif" <?= $filter_ban === 'aktif' ? 'selected' : '' ?>>Aktif</option>
+                    <option value="banned" <?= $filter_ban === 'banned' ? 'selected' : '' ?>>Banned</option>
+                </select>
+            </label>
+            <noscript><button type="submit" class="btn btn-sm btn-outline">Terapkan</button></noscript>
+        </form>
         <form method="GET" class="search-form">
             <?php if ($filter_ban !== ''): ?><input type="hidden" name="ban" value="<?= e($filter_ban) ?>"><?php endif; ?>
             <input type="text" name="q" placeholder="Cari NIS / nama / email..." value="<?= e($q) ?>">

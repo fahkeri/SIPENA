@@ -1365,6 +1365,39 @@ tr.row-selected td { background: #fffbeb !important; }
 .tab:hover { border-color: var(--primary-dark); color: var(--primary-dark); text-decoration: none; }
 .tab.active { background: #111111; border-color: #111111; color: var(--primary); }
 
+/* Filter dropdown — lebih ringkas daripada deretan tombol */
+.filter-form { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.filter-field select {
+    min-width: 158px;
+    padding: 8px 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: .88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.filter-field select:hover { border-color: var(--primary-dark); }
+.filter-field select:focus {
+    outline: none;
+    border-color: var(--primary-dark);
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, .35);
+}
+.filter-form noscript button { margin-bottom: 1px; }
+
 .search-form { display: flex; gap: 8px; }
 .search-form input {
     padding: 8px 14px;
@@ -1874,8 +1907,7 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
 .theme-opt .theme-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
 .theme-opt.active .theme-ic { background: var(--primary); color: #111111; border-color: var(--primary); }
 
-/* Pilihan jenis laporan (Pengaduan / Kritik / Saran) */
-.jenis-opts { display: grid; gap: 12px; }
+/* Pilihan identitas pelapor (anonim) */
 .vis-opt { border: 2px solid var(--line); background: var(--card); border-radius: 14px; padding: 14px; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; color: var(--ink); transition: border-color .15s, background .15s; }
 .vis-opt:hover { border-color: var(--primary); }
 .vis-opt:has(input:checked), .vis-opt.active { border-color: var(--primary-dark); background: var(--primary-soft); }
@@ -2055,12 +2087,8 @@ body.auth-modal-open { overflow: hidden; }
 }
 
 /* ============================================================
-   JENIS LAPORAN (3 opsi: Pengaduan / Kritik / Saran)
+   JENIS LAPORAN kini memakai dropdown (lihat .form select)
    ============================================================ */
-.jenis-opts { grid-template-columns: repeat(3, 1fr); }
-.jenis-opts .vis-opt { padding: 12px; }
-.jenis-opts .vis-opt small { font-size: .74rem; }
-@media (max-width: 900px) { .jenis-opts { grid-template-columns: 1fr; } }
 
 /* ============================================================
    TIMELINE ALUR PROSES INTERNAL
@@ -2506,6 +2534,9 @@ body.auth-modal-open { overflow: hidden; }
 
     .filter-tabs { gap: 6px; }
     .tab { padding: 7px 13px; font-size: .82rem; }
+    .filter-form { width: 100%; }
+    .filter-field { flex: 1 1 140px; }
+    .filter-field select { width: 100%; min-width: 0; }
 
     .stat-grid { gap: 10px; }
     .stat-item, .stat-card { padding: 15px 14px; }
