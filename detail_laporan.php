@@ -22,7 +22,7 @@ $stmt->close();
 // Hanya pemilik laporan yang boleh membuka halaman ini
 if (!$laporan || (int)$laporan['user_id'] !== $uid) {
     set_flash('error', 'Laporan tidak ditemukan atau bukan milikmu.');
-    header('Location: ' . BASE_URL . '/riwayat.php');
+    header('Location: ' . BASE_URL . '/dashboard.php');
     exit;
 }
 
@@ -63,7 +63,7 @@ require __DIR__ . '/includes/header.php';
             <button type="button" class="btn btn-sm btn-outline" onclick="salinTiket('tiket-detail')" style="margin-left:6px"><?= icon('file-text', 13) ?> Salin</button>
             · <?= e(waktu_lalu($laporan['created_at'])) ?></p>
     </div>
-    <a href="<?= BASE_URL ?>/riwayat.php" class="btn btn-outline"><?= icon('arrow-left', 16) ?> Kembali</a>
+    <a href="<?= BASE_URL ?>/dashboard.php" class="btn btn-outline"><?= icon('arrow-left', 16) ?> Kembali</a>
 </div>
 
 <div class="detail-grid">

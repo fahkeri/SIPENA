@@ -54,7 +54,7 @@ require __DIR__.'/includes/header.php';
     <?php if (is_staff()): ?>
         <a href="<?= BASE_URL . halaman_utama_role() ?>" class="btn btn-outline"><?= icon('grid',16) ?> Buka Panel</a>
     <?php else: ?>
-        <a href="<?= BASE_URL ?>/riwayat.php" class="btn btn-outline"><?= icon('file-text',16) ?> Lihat Riwayat</a>
+        <a href="<?= BASE_URL ?>/dashboard.php" class="btn btn-outline"><?= icon('file-text',16) ?> Lihat Riwayat</a>
     <?php endif; ?>
 </div>
 

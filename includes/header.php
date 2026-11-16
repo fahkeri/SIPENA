@@ -77,9 +77,10 @@ if (sudah_login()) {
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
             <?php elseif (sudah_login()): ?>
-                <!-- Siswa: ringkasan + riwayat jadi satu → aksi utama → bantuan -->
-                <li><a class="<?= $ACTIVE_MENU === 'riwayat' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat.php">Riwayat Saya</a></li>
+                <!-- Siswa: dashboard → aksi utama → transparansi → bantuan -->
+                <li><a class="<?= $ACTIVE_MENU === 'dashboard' ? 'active' : '' ?>" href="<?= BASE_URL ?>/dashboard.php">Dashboard</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lapor' ? 'active' : '' ?>" href="<?= BASE_URL ?>/buat_laporan.php">Buat Laporan</a></li>
+                <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
             <?php else: ?>
@@ -163,7 +164,7 @@ if (sudah_login()) {
                         <?php elseif (is_processor()): ?>
                             <a href="<?= BASE_URL ?>/admin/proses.php" class="dropdown-item"><?= icon('tool', 17) ?> Proses Laporan</a>
                         <?php else: ?>
-                            <a href="<?= BASE_URL ?>/riwayat.php" class="dropdown-item"><?= icon('grid', 17) ?> Riwayat Saya</a>
+                            <a href="<?= BASE_URL ?>/dashboard.php" class="dropdown-item"><?= icon('grid', 17) ?> Dashboard</a>
                             <a href="<?= BASE_URL ?>/riwayat_publik.php" class="dropdown-item"><?= icon('eye', 17) ?> Riwayat Laporan Publik</a>
                         <?php endif; ?>
                         <a href="<?= BASE_URL ?>/notifikasi.php" class="dropdown-item">

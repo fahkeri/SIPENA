@@ -162,7 +162,7 @@ function halaman_utama_role($role = null) {
     if ($role === 'superadmin' || $role === 'admin') return '/admin/index.php';
     if ($role === 'petugas_validasi') return '/admin/validasi.php';
     if ($role === 'petugas_proses') return '/admin/proses.php';
-    return '/riwayat.php';
+    return '/dashboard.php';
 }
 
 function label_role($role) {
