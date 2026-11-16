@@ -165,17 +165,12 @@ document.addEventListener('DOMContentLoaded', function(){
     });
 });
 
-// Hilangkan alert otomatis setelah 5 detik + animasi
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.alert').forEach(function (el) {
-        setTimeout(function () {
-            el.style.transition = 'opacity .5s ease, transform .5s ease';
-            el.style.opacity = '0';
-            el.style.transform = 'translateY(-6px)';
-            setTimeout(function () { el.remove(); }, 500);
-        }, 5000);
-    });
-});
+// CATATAN: .alert di aplikasi ini SELALU konten tetap yang harus bisa dibaca
+// kapan saja — alasan penolakan laporan, pesan error validasi form, peringatan
+// hapus akun, dan instruksi petugas. Dulu ada kode yang menghapus semua .alert
+// setelah 5 detik (mirip toast); itu salah, karena informasinya jadi hilang
+// sebelum dibaca. Pesan sementara (flash) sudah ditangani showToast(), jadi
+// blok auto-hide itu dihapus.
 
 // Helper global salin tiket pakai toast (dipakai di buat_laporan & detail)
 function salinTiket(id = 'ticket-num') {
