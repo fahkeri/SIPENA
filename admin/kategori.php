@@ -64,7 +64,7 @@ require __DIR__.'/../includes/header.php';
 
 <?php if($error): ?><div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div><?php endif; ?>
 
-<div class="detail-grid">
+<div class="detail-grid kategori-admin-grid">
     <div class="card">
         <h2>Daftar Kategori</h2>
         <p class="meta" style="margin-bottom:12px"><?= $total_rows ?> kategori · Halaman <?= $page ?>/<?= $total_pages ?></p>
@@ -76,8 +76,8 @@ require __DIR__.'/../includes/header.php';
                     <tr>
                         <td><span class="kategori-mini-icon"><?= icon(kategori_icon($k['nama']),16) ?></span> <strong><?= e($k['nama']) ?></strong></td>
                         <td><span class="badge badge-secondary"><?= (int)$k['jumlah'] ?> laporan</span></td>
-                        <td style="display:flex;gap:6px;flex-wrap:wrap">
-                            <form method="POST" class="inline-form" onsubmit="const n=prompt('Nama baru kategori:', '<?= e($k['nama']) ?>'); if(n===null) return false; this.querySelector('[name=nama]').value=n; return n.trim()!=='';">
+                        <td class="aksi-inline">
+                            <form method="POST" class="inline-form js-ubah-kategori" data-nama="<?= e($k['nama']) ?>">
                                 <?= csrf_field() ?><input type="hidden" name="aksi" value="edit"><input type="hidden" name="id" value="<?= (int)$k['id'] ?>"><input type="hidden" name="nama" value=""><button type="submit" class="btn btn-sm btn-outline">Ubah</button>
                             </form>
                             <form method="POST" class="inline-form" onsubmit="return confirm('Hapus kategori &quot;<?= e($k['nama']) ?>&quot;?')">

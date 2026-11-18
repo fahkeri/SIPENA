@@ -33,6 +33,7 @@ if (sudah_login()) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css?v=<?= @filemtime(__DIR__ . '/../assets/css/style.css') ?: 1 ?>">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/glass.css?v=<?= @filemtime(__DIR__ . '/../assets/css/glass.css') ?: 1 ?>">
     <noscript><style>
         .donut-seg { stroke-dasharray: var(--seg-len) var(--circ); }
         .bar-fill { width: var(--bar-w); }
@@ -40,6 +41,16 @@ if (sudah_login()) {
     </style></noscript>
 </head>
 <body<?= $auth_intent !== '' ? ' class="auth-modal-open"' : '' ?>>
+<!-- Latar glassmorphism: gradasi hangat + pita cahaya. Murni dekoratif. -->
+<div class="glass-bg" aria-hidden="true">
+    <span class="gb-a"></span>
+    <span class="gb-b"></span>
+    <span class="gb-c"></span>
+    <span class="gb-bubble gb-bubble-1"></span>
+    <span class="gb-bubble gb-bubble-2"></span>
+    <span class="gb-ribbon"></span>
+    <span class="gb-ring-1"></span>
+</div>
 <nav class="navbar">
     <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
     <div class="container nav-inner">

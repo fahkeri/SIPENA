@@ -253,6 +253,83 @@ function showConfirm(msg, opts) {
     });
 }
 
+// Dialog isian teks — pengganti prompt() bawaan browser.
+// Mengembalikan Promise<string|null>. Fokus terkurung di dalam dialog,
+// Esc = batal, Enter = simpan.
+function showPrompt(judul, nilaiAwal, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+        const wrap = document.createElement('div');
+        wrap.className = 'prompt-modal';
+        wrap.innerHTML =
+            '<div class="prompt-modal-backdrop" data-prompt-batal></div>' +
+            '<div class="prompt-modal-box" role="dialog" aria-modal="true" aria-labelledby="prompt-judul">' +
+                '<h3 class="prompt-modal-title" id="prompt-judul"></h3>' +
+                '<input type="text" class="prompt-modal-input" autocomplete="off" maxlength="' + (Number(opts.maxlength) || 60) + '">' +
+                '<div class="prompt-modal-actions">' +
+                    '<button type="button" class="btn btn-outline btn-sm" data-prompt-batal>' + (opts.cancelLabel || 'Batal') + '</button>' +
+                    '<button type="button" class="btn btn-primary btn-sm" data-prompt-ok>' + (opts.okLabel || 'Simpan') + '</button>' +
+                '</div>' +
+            '</div>';
+
+        const box = wrap.querySelector('.prompt-modal-box');
+        const input = wrap.querySelector('.prompt-modal-input');
+        wrap.querySelector('.prompt-modal-title').textContent = judul;
+        input.value = nilaiAwal == null ? '' : String(nilaiAwal);
+
+        const fokusAwal = document.activeElement;
+        let selesai = false;
+
+        function tutup(hasil) {
+            if (selesai) return;
+            selesai = true;
+            document.removeEventListener('keydown', onKey, true);
+            wrap.remove();
+            if (fokusAwal && typeof fokusAwal.focus === 'function') fokusAwal.focus();
+            resolve(hasil);
+        }
+        function simpan() {
+            const v = input.value.trim();
+            if (v === '') { input.focus(); return; }
+            tutup(v);
+        }
+        function onKey(e) {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tutup(null); return; }
+            if (e.key === 'Enter' && e.target === input) { e.preventDefault(); simpan(); return; }
+            if (e.key === 'Tab') {
+                const f = box.querySelectorAll('input, button');
+                const pertama = f[0], terakhir = f[f.length - 1];
+                if (e.shiftKey && document.activeElement === pertama) { e.preventDefault(); terakhir.focus(); }
+                else if (!e.shiftKey && document.activeElement === terakhir) { e.preventDefault(); pertama.focus(); }
+            }
+        }
+        wrap.addEventListener('click', function (e) {
+            if (e.target.closest('[data-prompt-ok]')) simpan();
+            else if (e.target.closest('[data-prompt-batal]')) tutup(null);
+        });
+        document.addEventListener('keydown', onKey, true);
+        document.body.appendChild(wrap);
+        input.focus();
+        input.select();
+    });
+}
+
+// Form "Ubah" kategori: dulu memakai prompt() bawaan browser.
+document.addEventListener('submit', function (e) {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement) || !form.classList.contains('js-ubah-kategori')) return;
+    e.preventDefault();
+    const inputNama = form.querySelector('[name="nama"]');
+    if (!inputNama) return;
+    showPrompt('Nama kategori baru', form.getAttribute('data-nama') || '', { maxlength: 60 }).then(function (nama) {
+        if (nama === null) return;
+        inputNama.value = nama;
+        form.classList.remove('js-ubah-kategori');
+        if (typeof form.requestSubmit === 'function') form.requestSubmit();
+        else form.submit();
+    });
+}, true);
+
 // Ubah semua form pakai onsubmit="return confirm(...)" jadi toast-confirm tanpa reload kode HTML:
 // Form ditandai otomatis: tidak perlu ubah PHP, cukup tangkap submit event.
 document.addEventListener('submit', function (e) {

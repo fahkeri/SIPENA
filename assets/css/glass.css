@@ -1,0 +1,941 @@
+/* ============================================================
+   SAPA — LAPISAN GLASSMORPHISM
+   ------------------------------------------------------------
+   Dimuat SETELAH style.css, jadi semua aturan di sini menimpa
+   tampilan dasar tanpa mengubah struktur HTML atau warna brand.
+
+   Palet tetap: kuning #facc15, hitam #111111, putih/ krem.
+   Yang berubah hanya "bahan" permukaannya: kaca buram
+   (translucent + blur), sudut lebih membulat, garis tepi tipis
+   yang memantulkan cahaya, dan bayangan hangat yang lembut.
+
+   File ini bisa dihapus + tautannya dicabut dari includes/header.php
+   untuk kembali 100% ke tampilan lama (ada juga backup ZIP).
+   ============================================================ */
+
+:root {
+    /* Permukaan kaca */
+    --g-surface:        rgba(255, 253, 248, .32);
+    --g-surface-strong: rgba(255, 253, 248, .60);
+    --g-surface-soft:   rgba(255, 253, 248, .20);
+    --g-tint:           linear-gradient(150deg, rgba(255, 255, 255, .62) 0%, rgba(254, 236, 175, .42) 100%);
+    --g-sheen:          linear-gradient(135deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .08) 34%, rgba(255, 255, 255, 0) 48%);
+
+    /* Garis tepi & cahaya */
+    --g-border:         rgba(255, 255, 255, .88);
+    --g-border-soft:    rgba(17, 17, 17, .07);
+    --g-edge:           rgba(255, 255, 255, 1);
+    --g-hairline:       rgba(120, 84, 0, .14);
+
+    /* Bayangan hangat (bukan abu-abu netral) */
+    --g-shadow:         0 22px 50px -24px rgba(120, 84, 0, .42), 0 2px 12px rgba(17, 17, 17, .06);
+    --g-shadow-hover:   0 30px 68px -26px rgba(120, 84, 0, .52), 0 4px 18px rgba(17, 17, 17, .08);
+
+    /* Ukuran */
+    --g-blur:           28px;
+    --g-radius:         20px;
+    --g-radius-sm:      14px;
+}
+
+[data-theme="dark"] {
+    --g-surface:        rgba(31, 29, 25, .52);
+    --g-surface-strong: rgba(31, 29, 25, .76);
+    --g-surface-soft:   rgba(31, 29, 25, .36);
+    --g-tint:           linear-gradient(150deg, rgba(250, 204, 21, .07) 0%, rgba(31, 29, 25, .58) 100%);
+    --g-sheen:          linear-gradient(135deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 46%);
+    --g-border:         rgba(255, 255, 255, .10);
+    --g-border-soft:    rgba(255, 255, 255, .07);
+    --g-edge:           rgba(255, 255, 255, .07);
+    --g-hairline:       rgba(0, 0, 0, .4);
+    --g-shadow:         0 18px 44px -22px rgba(0, 0, 0, .7), 0 2px 10px rgba(0, 0, 0, .35);
+    --g-shadow-hover:   0 26px 60px -24px rgba(0, 0, 0, .8), 0 4px 16px rgba(0, 0, 0, .4);
+}
+
+/* ============================================================
+   1. LATAR — gradasi hangat + pita cahaya (dekoratif, statis)
+   ============================================================ */
+.glass-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background:
+        radial-gradient(760px 560px at 88% -4%, rgba(250, 204, 21, .44) 0%, rgba(250, 204, 21, 0) 62%),
+        radial-gradient(620px 520px at 4% 8%, rgba(253, 224, 71, .34) 0%, rgba(253, 224, 71, 0) 60%),
+        radial-gradient(700px 600px at 100% 46%, rgba(245, 158, 11, .30) 0%, rgba(245, 158, 11, 0) 64%),
+        radial-gradient(720px 640px at -6% 72%, rgba(180, 140, 60, .26) 0%, rgba(180, 140, 60, 0) 62%),
+        radial-gradient(900px 520px at 68% 82%, rgba(120, 84, 0, .20) 0%, rgba(120, 84, 0, 0) 68%),
+        linear-gradient(168deg, #fffdf4 0%, #fdf3d9 44%, #f8ebcb 70%, #fdf6e8 100%);
+}
+
+/* Pita kedua yang melintas di area konten bawah.
+   Dibuat lewat pseudo-element supaya tidak perlu ubah HTML. */
+.glass-bg::before {
+    content: "";
+    position: absolute;
+    width: 62vmax;
+    height: 10vmax;
+    left: -20vmax;
+    bottom: 4vh;
+    border-radius: 999px;
+    transform: rotate(12deg);
+    background: linear-gradient(90deg,
+        rgba(245, 158, 11, 0) 0%,
+        rgba(245, 158, 11, .30) 40%,
+        rgba(250, 204, 21, .24) 62%,
+        rgba(245, 158, 11, 0) 100%);
+    filter: blur(34px);
+}
+
+/* Butiran halus supaya kaca terasa seperti bahan, bukan warna datar */
+.glass-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    opacity: .045;
+    mix-blend-mode: multiply;
+}
+
+.glass-bg span {
+    position: absolute;
+    display: block;
+    border-radius: 50%;
+    will-change: auto;
+}
+
+/* Glow besar */
+.glass-bg .gb-a {
+    width: 44vmax;
+    height: 44vmax;
+    right: -14vmax;
+    top: -18vmax;
+    background: radial-gradient(closest-side, rgba(250, 204, 21, .36), rgba(250, 204, 21, 0) 72%);
+}
+.glass-bg .gb-b {
+    width: 38vmax;
+    height: 38vmax;
+    left: -18vmax;
+    top: 38vh;
+    background: radial-gradient(closest-side, rgba(245, 158, 11, .28), rgba(245, 158, 11, 0) 70%);
+}
+.glass-bg .gb-c {
+    width: 42vmax;
+    height: 42vmax;
+    right: -16vmax;
+    bottom: -18vmax;
+    background: radial-gradient(closest-side, rgba(234, 179, 8, .26), rgba(234, 179, 8, 0) 70%);
+}
+
+/* Gelembung kaca — meniru kaca pada referensi. Sebagian tertutup kartu,
+   jadi tepinya terlihat menembus permukaan kaca. */
+.glass-bg .gb-bubble {
+    background:
+        radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .20) 24%, rgba(255, 255, 255, .04) 48%, rgba(255, 255, 255, 0) 58%),
+        radial-gradient(circle at 70% 78%, rgba(250, 204, 21, .16), rgba(250, 204, 21, 0) 60%);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, .7),
+        inset 0 22px 50px rgba(255, 255, 255, .20),
+        inset 0 -30px 70px rgba(120, 84, 0, .10),
+        0 30px 80px -46px rgba(120, 84, 0, .38);
+}
+.glass-bg .gb-bubble-1 {
+    width: 30vmax;
+    height: 30vmax;
+    right: -2vmax;
+    top: 4vh;
+}
+.glass-bg .gb-bubble-2 {
+    width: 20vmax;
+    height: 20vmax;
+    left: -8vmax;
+    bottom: 2vh;
+    opacity: .7;
+}
+
+/* Pita cahaya di belakang kartu hero — ini yang membuat kaca terlihat.
+   Tepinya sengaja agak tegas: di luar kartu terlihat sebagai pita,
+   di dalam kartu jadi lembut karena di-blur oleh kaca. */
+.glass-bg .gb-ribbon {
+    width: 52vmax;
+    height: 12vmax;
+    right: -12vmax;
+    top: 24vh;
+    border-radius: 999px;
+    transform: rotate(-18deg);
+    background: linear-gradient(90deg,
+        rgba(250, 204, 21, 0) 0%,
+        rgba(250, 204, 21, .64) 32%,
+        rgba(245, 158, 11, .48) 64%,
+        rgba(250, 204, 21, 0) 100%);
+    filter: blur(26px);
+    opacity: .95;
+}
+
+/* Busur tipis untuk kedalaman */
+.glass-bg .gb-ring-1 {
+    width: 110vmax;
+    height: 110vmax;
+    left: -40vmax;
+    top: -55vmax;
+    background: radial-gradient(closest-side,
+        rgba(250, 204, 21, 0) 64%,
+        rgba(250, 204, 21, .10) 67%,
+        rgba(245, 158, 11, .06) 70%,
+        rgba(250, 204, 21, 0) 75%);
+}
+
+/* Konten di atas latar dekoratif */
+.main-content,
+.footer {
+    position: relative;
+    z-index: 1;
+}
+
+[data-theme="dark"] .glass-bg {
+    background:
+        radial-gradient(900px 700px at 88% -8%, #2a2204 0%, rgba(42, 34, 4, 0) 62%),
+        radial-gradient(800px 620px at -10% 6%, #221c06 0%, rgba(34, 28, 6, 0) 60%),
+        linear-gradient(180deg, #131210 0%, #100f0d 52%, #141311 100%);
+}
+[data-theme="dark"] .glass-bg .gb-a {
+    background: radial-gradient(closest-side, rgba(250, 204, 21, .12), rgba(250, 204, 21, 0) 72%);
+}
+[data-theme="dark"] .glass-bg .gb-b {
+    background: radial-gradient(closest-side, rgba(245, 158, 11, .08), rgba(245, 158, 11, 0) 70%);
+}
+[data-theme="dark"] .glass-bg .gb-c {
+    background: radial-gradient(closest-side, rgba(250, 204, 21, .10), rgba(250, 204, 21, 0) 70%);
+}
+[data-theme="dark"] .glass-bg .gb-bubble {
+    background:
+        radial-gradient(circle at 32% 26%, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, .03) 30%, rgba(255, 255, 255, 0) 58%),
+        radial-gradient(circle at 70% 78%, rgba(250, 204, 21, .07), rgba(250, 204, 21, 0) 60%);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, .10),
+        inset 0 22px 50px rgba(255, 255, 255, .04),
+        inset 0 -30px 70px rgba(0, 0, 0, .35);
+}
+[data-theme="dark"] .glass-bg .gb-ribbon {
+    background: linear-gradient(90deg,
+        rgba(250, 204, 21, 0) 0%,
+        rgba(250, 204, 21, .18) 38%,
+        rgba(245, 158, 11, .13) 70%,
+        rgba(250, 204, 21, 0) 100%);
+}
+[data-theme="dark"] .glass-bg::before {
+    background: linear-gradient(90deg,
+        rgba(245, 158, 11, 0) 0%,
+        rgba(245, 158, 11, .14) 40%,
+        rgba(250, 204, 21, .10) 62%,
+        rgba(245, 158, 11, 0) 100%);
+}
+[data-theme="dark"] .glass-bg::after {
+    opacity: .07;
+    mix-blend-mode: overlay;
+}
+[data-theme="dark"] .glass-bg .gb-ring-1 {
+    background: radial-gradient(closest-side,
+        rgba(250, 204, 21, 0) 64%,
+        rgba(250, 204, 21, .06) 67%,
+        rgba(245, 158, 11, .04) 70%,
+        rgba(250, 204, 21, 0) 75%);
+}
+
+/* ============================================================
+   2. NAVBAR — kaca tipis yang menempel di atas
+   ============================================================ */
+.navbar {
+    background: rgba(255, 253, 245, .52);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    backdrop-filter: blur(26px) saturate(180%);
+    border-bottom: 1px solid rgba(255, 255, 255, .7);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85);
+}
+.navbar.is-scrolled {
+    background: rgba(255, 253, 245, .82);
+    box-shadow: 0 14px 36px -22px rgba(17, 17, 17, .35), inset 0 1px 0 rgba(255, 255, 255, .8);
+}
+[data-theme="dark"] .navbar {
+    background: rgba(19, 18, 16, .66);
+    border-bottom-color: rgba(255, 255, 255, .07);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+[data-theme="dark"] .navbar.is-scrolled {
+    background: rgba(19, 18, 16, .88);
+    box-shadow: 0 14px 36px -22px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+
+/* ============================================================
+   3. PERMUKAAN KACA — kartu, panel, langkah, kategori
+   ============================================================ */
+.card,
+.hero-card,
+.guide-card,
+.step-card,
+.kategori-card,
+.faq-item,
+.user-card,
+.notif-card,
+.team-card,
+.stat-card {
+    background: var(--g-sheen), var(--g-surface);
+    -webkit-backdrop-filter: blur(var(--g-blur)) saturate(180%);
+    backdrop-filter: blur(var(--g-blur)) saturate(180%);
+    border: 1px solid var(--g-border);
+    border-radius: var(--g-radius);
+    box-shadow:
+        0 0 0 1px var(--g-hairline),
+        var(--g-shadow),
+        inset 0 1px 0 var(--g-edge),
+        inset 0 -1px 0 rgba(120, 84, 0, .05);
+}
+
+.card {
+    margin-bottom: 22px;
+}
+
+/* Kartu hero dapat tint kuning lebih hangat + pendar */
+.hero-card {
+    background: var(--g-sheen), var(--g-tint);
+    border-radius: 24px;
+    box-shadow: 0 0 0 1px var(--g-hairline), 0 30px 70px -34px rgba(161, 98, 7, .55), inset 0 1px 0 var(--g-edge);
+}
+[data-theme="dark"] .hero-card,
+[data-theme="dark"] .guide-card {
+    background: var(--g-sheen), var(--g-tint);
+}
+
+/* Kartu di dalam kartu: jangan blur dua lapis (berat & keruh) */
+.hero-card .stat-item {
+    background: rgba(255, 255, 255, .48);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid rgba(255, 255, 255, .7);
+    border-radius: 16px;
+    box-shadow: 0 8px 22px -16px rgba(120, 84, 0, .45);
+}
+[data-theme="dark"] .hero-card .stat-item {
+    background: rgba(255, 255, 255, .05);
+    border-color: rgba(255, 255, 255, .08);
+    box-shadow: 0 8px 22px -16px rgba(0, 0, 0, .7);
+}
+
+/* Kartu statistik dashboard */
+.stat-card {
+    border-radius: 18px;
+    overflow: hidden;
+}
+.stat-item::after,
+.stat-card::after {
+    opacity: .32;
+}
+.stat-item:hover,
+.stat-card:hover {
+    box-shadow: 0 0 0 1px var(--g-hairline), var(--g-shadow-hover), inset 0 1px 0 var(--g-edge);
+}
+
+/* Kartu kategori & langkah tetap punya aksen kuning saat disentuh */
+.kategori-card:hover,
+.step-card:hover,
+.team-card:hover,
+.user-card:hover,
+.notif-card:hover {
+    border-color: rgba(250, 204, 21, .65);
+    box-shadow: 0 0 0 1px rgba(250, 204, 21, .22), var(--g-shadow-hover), inset 0 1px 0 var(--g-edge);
+}
+
+/* Akun dibanned tetap merah, tapi tetap kaca */
+.user-card.banned {
+    background: linear-gradient(135deg, rgba(255, 255, 255, .58) 55%, rgba(254, 226, 226, .48) 100%);
+    border-color: rgba(220, 38, 38, .28);
+}
+[data-theme="dark"] .user-card.banned {
+    background: linear-gradient(135deg, rgba(31, 29, 25, .72) 55%, rgba(127, 29, 29, .30) 100%);
+    border-color: rgba(248, 113, 113, .3);
+}
+
+/* Panel kecil di dalam kartu — tanpa blur tambahan */
+.preview-box,
+.chat-item,
+.timeline-body,
+.notif-item.unread,
+.kategori-jml {
+    background: rgba(255, 255, 255, .42);
+    border-color: rgba(17, 17, 17, .08);
+}
+[data-theme="dark"] .preview-box,
+[data-theme="dark"] .timeline-body,
+[data-theme="dark"] .kategori-jml {
+    background: rgba(255, 255, 255, .04);
+    border-color: rgba(255, 255, 255, .08);
+}
+[data-theme="dark"] .chat-item {
+    background: rgba(250, 204, 21, .09);
+    border-left-color: var(--primary);
+}
+[data-theme="dark"] .notif-item.unread {
+    background: rgba(250, 204, 21, .10);
+}
+
+/* ============================================================
+   4. TOMBOL
+   ============================================================ */
+.btn-primary {
+    background: linear-gradient(135deg, #fde047 0%, #facc15 55%, #eab308 100%);
+    box-shadow: 0 8px 22px -10px rgba(234, 179, 8, .65), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+.btn-primary:hover {
+    box-shadow: 0 12px 28px -10px rgba(234, 179, 8, .75), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+
+.btn-outline {
+    background: rgba(255, 255, 255, .52);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1.5px solid rgba(17, 17, 17, .12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
+}
+.btn-outline:hover {
+    background: rgba(255, 255, 255, .78);
+    border-color: #111111;
+}
+[data-theme="dark"] .btn-outline {
+    background: rgba(255, 255, 255, .06);
+    border-color: rgba(255, 255, 255, .16);
+    color: var(--ink);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+[data-theme="dark"] .btn-outline:hover {
+    background: rgba(250, 204, 21, .12);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.btn-danger {
+    box-shadow: 0 8px 22px -10px rgba(220, 38, 38, .7), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+
+/* ============================================================
+   5. FORM — kolom isian semi-transparan
+   ============================================================ */
+.form input[type="text"],
+.form input[type="email"],
+.form input[type="password"],
+.form input[type="file"],
+.form select,
+.form textarea,
+.search-form input,
+.track-input,
+.inline-form select {
+    background: rgba(255, 255, 255, .62);
+    border-color: rgba(17, 17, 17, .10);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75);
+}
+.form input:focus,
+.form select:focus,
+.form textarea:focus,
+.search-form input:focus,
+.track-input:focus {
+    background: rgba(255, 255, 255, .82);
+    border-color: var(--primary-dark);
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, .32), inset 0 1px 0 rgba(255, 255, 255, .8);
+}
+[data-theme="dark"] .form input[type="text"],
+[data-theme="dark"] .form input[type="email"],
+[data-theme="dark"] .form input[type="password"],
+[data-theme="dark"] .form input[type="file"],
+[data-theme="dark"] .form select,
+[data-theme="dark"] .form textarea,
+[data-theme="dark"] .search-form input,
+[data-theme="dark"] .track-input,
+[data-theme="dark"] .inline-form select {
+    background: rgba(255, 255, 255, .05);
+    border-color: rgba(255, 255, 255, .12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+[data-theme="dark"] .form input:focus,
+[data-theme="dark"] .form select:focus,
+[data-theme="dark"] .form textarea:focus,
+[data-theme="dark"] .search-form input:focus,
+[data-theme="dark"] .track-input:focus {
+    background: rgba(255, 255, 255, .08);
+}
+
+/* ============================================================
+   6. TABEL
+   ============================================================ */
+.table th {
+    background: rgba(255, 255, 255, .34);
+    border-bottom-color: rgba(17, 17, 17, .08);
+}
+.table td {
+    border-bottom-color: rgba(17, 17, 17, .07);
+}
+.table tr:hover td {
+    background: rgba(250, 204, 21, .10);
+}
+[data-theme="dark"] .table th {
+    background: rgba(255, 255, 255, .03);
+    border-bottom-color: rgba(255, 255, 255, .08);
+}
+[data-theme="dark"] .table td {
+    border-bottom-color: rgba(255, 255, 255, .07);
+}
+[data-theme="dark"] .table tr:hover td {
+    background: rgba(250, 204, 21, .07);
+}
+
+/* ============================================================
+   7. TAB, PAGINASI, FILTER
+   ============================================================ */
+.tab,
+.page-num {
+    background: rgba(255, 255, 255, .5);
+    border-color: rgba(17, 17, 17, .10);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+.tab.active,
+.page-num.active {
+    background: #111111;
+    border-color: #111111;
+    color: var(--primary);
+}
+[data-theme="dark"] .tab,
+[data-theme="dark"] .page-num {
+    background: rgba(255, 255, 255, .05);
+    border-color: rgba(255, 255, 255, .12);
+}
+[data-theme="dark"] .tab.active,
+[data-theme="dark"] .page-num.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #111111;
+}
+
+.filter-form select {
+    background: rgba(255, 255, 255, .55);
+    border-color: rgba(17, 17, 17, .10);
+}
+[data-theme="dark"] .filter-form select {
+    background: rgba(255, 255, 255, .05);
+    border-color: rgba(255, 255, 255, .12);
+}
+
+/* ============================================================
+   8. CHIP, BADGE, TRUST
+   ============================================================ */
+.hero-tag,
+.chip {
+    background: rgba(254, 249, 199, .72);
+    border: 1px solid rgba(250, 204, 21, .35);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+[data-theme="dark"] .hero-tag,
+[data-theme="dark"] .chip {
+    background: rgba(250, 204, 21, .12);
+    border-color: rgba(250, 204, 21, .22);
+    color: var(--primary);
+}
+
+.trust-badge {
+    background: rgba(255, 255, 255, .5);
+    border-color: rgba(255, 255, 255, .7);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 6px 18px -14px rgba(120, 84, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .8);
+}
+[data-theme="dark"] .trust-badge {
+    background: rgba(255, 255, 255, .05);
+    border-color: rgba(255, 255, 255, .10);
+}
+
+/* Badge status tetap pekat supaya teks kecil tetap terbaca jelas */
+.badge {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+}
+
+/* ============================================================
+   9. ALERT — tetap informatif, tidak boleh pudar
+   ============================================================ */
+.alert {
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+.alert-success {
+    background: rgba(220, 252, 231, .78);
+    border-color: rgba(22, 163, 74, .22);
+}
+.alert-error {
+    background: rgba(254, 226, 226, .82);
+    border-color: rgba(220, 38, 38, .22);
+}
+[data-theme="dark"] .alert-success {
+    background: rgba(12, 43, 24, .78);
+    border-color: rgba(74, 222, 128, .25);
+}
+[data-theme="dark"] .alert-error {
+    background: rgba(42, 20, 20, .82);
+    border-color: rgba(248, 113, 113, .25);
+}
+
+/* ============================================================
+   10. TOAST & DIALOG KONFIRMASI
+   ============================================================ */
+.toast {
+    background: var(--g-surface-strong);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--g-border);
+    border-radius: 16px;
+    box-shadow: 0 20px 46px -20px rgba(17, 17, 17, .45), inset 0 1px 0 var(--g-edge);
+}
+.toast-success {
+    background: rgba(240, 253, 244, .88);
+    border-color: rgba(22, 163, 74, .28);
+    color: #166534;
+}
+.toast-error {
+    background: rgba(254, 242, 242, .9);
+    border-color: rgba(220, 38, 38, .28);
+    color: #991b1b;
+}
+.toast-info {
+    background: rgba(239, 246, 255, .9);
+    border-color: rgba(2, 132, 199, .25);
+    color: #1e40af;
+}
+[data-theme="dark"] .toast {
+    background: var(--g-surface-strong);
+}
+[data-theme="dark"] .toast-success {
+    background: rgba(12, 43, 24, .9);
+    border-color: rgba(74, 222, 128, .25);
+    color: #86efac;
+}
+[data-theme="dark"] .toast-error {
+    background: rgba(42, 20, 20, .92);
+    border-color: rgba(248, 113, 113, .25);
+    color: #fca5a5;
+}
+[data-theme="dark"] .toast-info {
+    background: rgba(10, 37, 51, .92);
+    border-color: rgba(56, 189, 248, .25);
+    color: #7dd3fc;
+}
+
+/* ============================================================
+   11. MODAL & DROPDOWN
+   ============================================================ */
+.modal-backdrop {
+    background: rgba(17, 17, 17, .42);
+    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    backdrop-filter: blur(10px) saturate(120%);
+}
+.modal-box {
+    background: var(--g-sheen), var(--g-surface-strong);
+    -webkit-backdrop-filter: blur(26px) saturate(150%);
+    backdrop-filter: blur(26px) saturate(150%);
+    border: 1px solid var(--g-border);
+    border-radius: 22px;
+    box-shadow: 0 34px 80px -30px rgba(17, 17, 17, .55), inset 0 1px 0 var(--g-edge);
+}
+
+.dropdown-menu {
+    background: var(--g-surface-strong);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid var(--g-border);
+    border-radius: 16px;
+    box-shadow: 0 24px 56px -24px rgba(17, 17, 17, .45), inset 0 1px 0 var(--g-edge);
+}
+[data-theme="dark"] .dropdown-menu {
+    background: rgba(31, 29, 25, .9);
+    border-color: rgba(255, 255, 255, .10);
+}
+
+/* Dialog isian teks */
+.prompt-modal-backdrop {
+    background: rgba(17, 17, 17, .42);
+    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    backdrop-filter: blur(10px) saturate(120%);
+}
+.prompt-modal-box {
+    background: var(--g-sheen), var(--g-surface-strong);
+    -webkit-backdrop-filter: blur(26px) saturate(150%);
+    backdrop-filter: blur(26px) saturate(150%);
+    border: 1px solid var(--g-border);
+    border-radius: 22px;
+    box-shadow: 0 34px 80px -30px rgba(17, 17, 17, .55), inset 0 1px 0 var(--g-edge);
+}
+.prompt-modal-input {
+    background: rgba(255, 255, 255, .62);
+    border-color: rgba(17, 17, 17, .10);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75);
+}
+.prompt-modal-input:focus {
+    background: rgba(255, 255, 255, .82);
+    border-color: var(--primary-dark);
+}
+[data-theme="dark"] .prompt-modal-input {
+    background: rgba(255, 255, 255, .05);
+    border-color: rgba(255, 255, 255, .12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+[data-theme="dark"] .prompt-modal-input:focus {
+    background: rgba(255, 255, 255, .08);
+}
+
+/* ============================================================
+   12. MODAL LOGIN / DAFTAR
+   ============================================================ */
+.auth-modal-backdrop {
+    background: rgba(17, 17, 17, .45);
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    backdrop-filter: blur(14px) saturate(120%);
+}
+.auth-modal-box {
+    background: var(--g-surface-strong);
+    -webkit-backdrop-filter: blur(28px) saturate(150%);
+    backdrop-filter: blur(28px) saturate(150%);
+    border: 1px solid var(--g-border);
+    box-shadow: 0 40px 90px -34px rgba(17, 17, 17, .6), inset 0 1px 0 var(--g-edge);
+}
+.auth-slide-forms {
+    background: rgba(255, 253, 245, .62);
+}
+[data-theme="dark"] .auth-slide-forms {
+    background: rgba(19, 18, 16, .66);
+}
+.auth-tabs {
+    background: rgba(255, 255, 255, .45);
+    border-color: rgba(255, 255, 255, .6);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 24px -16px rgba(17, 17, 17, .35), inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+.auth-slide-forms .auth-tabs {
+    background: rgba(255, 255, 255, .5);
+}
+[data-theme="dark"] .auth-tabs,
+[data-theme="dark"] .auth-slide-forms .auth-tabs {
+    background: rgba(255, 255, 255, .05);
+    border-color: rgba(255, 255, 255, .10);
+}
+
+/* ============================================================
+   13. TIMELINE, PROGRESS, NOTIFIKASI
+   ============================================================ */
+.timeline-dot {
+    background: rgba(255, 255, 255, .7);
+    border-color: rgba(17, 17, 17, .12);
+}
+[data-theme="dark"] .timeline-dot {
+    background: rgba(255, 255, 255, .05);
+    border-color: rgba(255, 255, 255, .12);
+}
+
+.progress-step .dot {
+    background: rgba(255, 255, 255, .82);
+}
+[data-theme="dark"] .progress-step .dot {
+    background: rgba(31, 29, 25, .9);
+}
+
+.notif-item.unread {
+    background: rgba(250, 204, 21, .13);
+}
+.notif-item:hover {
+    background: rgba(250, 204, 21, .16);
+}
+[data-theme="dark"] .notif-item:hover {
+    background: rgba(250, 204, 21, .10);
+}
+
+.theme-opt .theme-ic {
+    background: rgba(255, 255, 255, .45);
+    border-color: rgba(17, 17, 17, .08);
+}
+[data-theme="dark"] .theme-opt .theme-ic {
+    background: rgba(255, 255, 255, .05);
+    border-color: rgba(255, 255, 255, .10);
+}
+
+/* ============================================================
+   14. KARTU PRIVASI (blok hitam) — kaca gelap beraksen kuning
+   ============================================================ */
+.privasi-card {
+    background: linear-gradient(135deg, rgba(17, 17, 17, .94) 0%, rgba(42, 34, 0, .92) 100%);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(250, 204, 21, .22);
+    box-shadow: 0 20px 46px -26px rgba(17, 17, 17, .7), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+
+/* ============================================================
+   15. FOOTER — tetap hitam, diberi pendar kuning tipis
+   ============================================================ */
+.footer {
+    background:
+        radial-gradient(900px 300px at 12% 0%, rgba(250, 204, 21, .10), rgba(250, 204, 21, 0) 70%),
+        linear-gradient(180deg, #141310 0%, #0b0a08 100%);
+    border-top: 4px solid var(--primary);
+}
+
+/* ============================================================
+   16. PENYESUAIAN LAYAR KECIL
+   ============================================================ */
+@media (max-width: 720px) {
+    :root {
+        --g-blur: 14px;
+        --g-radius: 18px;
+    }
+    .card {
+        padding: 20px;
+    }
+    .glass-bg .gb-a {
+        width: 90vmax;
+        height: 90vmax;
+        left: -40vmax;
+        top: -36vmax;
+    }
+    .glass-bg .gb-ring-1 {
+        width: 150vmax;
+        height: 150vmax;
+        left: -60vmax;
+        top: -70vmax;
+    }
+    .glass-bg .gb-bubble-1 {
+        width: 70vmax;
+        height: 70vmax;
+        right: -26vmax;
+        top: -6vh;
+    }
+    .glass-bg .gb-bubble-2 {
+        width: 52vmax;
+        height: 52vmax;
+        left: -22vmax;
+        bottom: 12vh;
+    }
+    .glass-bg .gb-ribbon {
+        width: 120vmax;
+        height: 16vmax;
+        right: -40vmax;
+        top: 30vh;
+        filter: blur(22px);
+    }
+    .glass-bg::before {
+        filter: blur(26px);
+    }
+    .nav-menu {
+        /* Menu turun menutupi konten; dibuat pekat supaya teks menu tidak
+           bercampur dengan judul halaman di belakangnya. Kesan kaca tetap
+           ada lewat navbar di atasnya. */
+        background: #fffdf8;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        border-bottom: 1px solid var(--g-border);
+        box-shadow: 0 20px 40px -22px rgba(17, 17, 17, .35);
+    }
+    [data-theme="dark"] .nav-menu {
+        background: #141311;
+        box-shadow: 0 20px 40px -22px rgba(0, 0, 0, .8);
+    }
+}
+
+/* ============================================================
+   17. FALLBACK — perangkat tanpa backdrop-filter / minta kurang transparan
+   ============================================================ */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .card,
+    .hero-card,
+    .guide-card,
+    .step-card,
+    .kategori-card,
+    .faq-item,
+    .user-card,
+    .notif-card,
+    .team-card,
+    .stat-card,
+    .modal-box,
+    .prompt-modal-box,
+    .auth-modal-box,
+    .dropdown-menu,
+    .toast,
+    .navbar,
+    .nav-menu {
+        background: #fffdf5;
+    }
+    [data-theme="dark"] .card,
+    [data-theme="dark"] .hero-card,
+    [data-theme="dark"] .guide-card,
+    [data-theme="dark"] .step-card,
+    [data-theme="dark"] .kategori-card,
+    [data-theme="dark"] .faq-item,
+    [data-theme="dark"] .user-card,
+    [data-theme="dark"] .notif-card,
+    [data-theme="dark"] .team-card,
+    [data-theme="dark"] .stat-card,
+    [data-theme="dark"] .modal-box,
+    [data-theme="dark"] .prompt-modal-box,
+    [data-theme="dark"] .auth-modal-box,
+    [data-theme="dark"] .dropdown-menu,
+    [data-theme="dark"] .toast,
+    [data-theme="dark"] .navbar,
+    [data-theme="dark"] .nav-menu {
+        background: #1d1c19;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .card,
+    .hero-card,
+    .guide-card,
+    .step-card,
+    .kategori-card,
+    .faq-item,
+    .user-card,
+    .notif-card,
+    .team-card,
+    .stat-card,
+    .modal-box,
+    .auth-modal-box,
+    .dropdown-menu,
+    .toast,
+    .navbar,
+    .nav-menu,
+    .auth-slide-forms {
+        background: #fffdf5;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    [data-theme="dark"] .card,
+    [data-theme="dark"] .hero-card,
+    [data-theme="dark"] .guide-card,
+    [data-theme="dark"] .step-card,
+    [data-theme="dark"] .kategori-card,
+    [data-theme="dark"] .faq-item,
+    [data-theme="dark"] .user-card,
+    [data-theme="dark"] .notif-card,
+    [data-theme="dark"] .team-card,
+    [data-theme="dark"] .stat-card,
+    [data-theme="dark"] .modal-box,
+    [data-theme="dark"] .auth-modal-box,
+    [data-theme="dark"] .dropdown-menu,
+    [data-theme="dark"] .toast,
+    [data-theme="dark"] .navbar,
+    [data-theme="dark"] .nav-menu,
+    [data-theme="dark"] .auth-slide-forms {
+        background: #1d1c19;
+    }
+    .glass-bg {
+        display: none;
+    }
+    body {
+        background: var(--bg);
+    }
+}

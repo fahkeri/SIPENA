@@ -179,7 +179,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="empty-state"><span><?= icon('inbox', 44) ?></span><p>Belum ada laporan yang cocok.</p></div>
     <?php else: ?>
         <div class="table-wrap">
-            <table class="table" id="laporanTable">
+            <table class="table table-laporan" id="laporanTable">
                 <thead><tr><th style="width:38px"><input type="checkbox" id="bulkAll" title="Pilih semua di halaman ini"></th><th>No. Tiket</th><th>Judul / Lokasi</th><th>Pelapor</th><th>Kategori</th><th>Tanggal</th><th>Status</th><th>Aksi</th></tr></thead>
                 <tbody>
                     <?php while ($row = $laporan->fetch_assoc()): ?>

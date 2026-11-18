@@ -189,8 +189,13 @@ tr.row-selected td { background: #fffbeb !important; }
 
 /* Tabel rapi: cegah pecah & lari */
 .table th, .table td { white-space: nowrap; }
+/* Kolom pertama sering berisi judul laporan (mis. Riwayat Publik),
+   jadi harus boleh membungkus — kalau tidak, tabel melebar keluar kartu. */
+.table td:first-child { white-space: normal; max-width: 260px; word-break: break-word; }
 .table td:nth-child(2) { white-space: normal; max-width: 280px; word-break: break-word; }
 .table td:nth-child(3) { white-space: normal; }
+/* Nomor tiket tidak boleh patah jadi 3 baris (kolom sempit di panel admin) */
+.table code { white-space: nowrap; }
 .aksi-stack { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .aksi-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .table-wrap { border-radius: var(--radius); overflow: auto; }
@@ -245,6 +250,45 @@ tr.row-selected td { background: #fffbeb !important; }
 .modal-danger { border-color: #fecaca; }
 [data-theme="dark"] .modal-danger { border-color: #7f1d1d; }
 
+/* Dialog isian teks — pengganti prompt() bawaan browser */
+.prompt-modal {
+    position: fixed; inset: 0; z-index: 10001;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+}
+.prompt-modal-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(17, 17, 17, .55);
+    backdrop-filter: blur(4px);
+}
+.prompt-modal-box {
+    position: relative;
+    width: min(420px, 100%);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+    animation: toast-in .22s ease;
+}
+.prompt-modal-title { font-size: 1.02rem; margin-bottom: 14px; }
+.prompt-modal-input {
+    width: 100%;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: .95rem;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+}
+.prompt-modal-input:focus {
+    outline: none;
+    border-color: var(--primary-dark);
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, .28);
+}
+.prompt-modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
 @media (max-width: 900px) {
     .user-grid { grid-template-columns: minmax(0, 1fr); }
     .table { font-size: .85rem; }
@@ -269,6 +313,7 @@ tr.row-selected td { background: #fffbeb !important; }
     font-size: .93rem;
     font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
     transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
 }
 
@@ -998,7 +1043,7 @@ tr.row-selected td { background: #fffbeb !important; }
 .table tr:hover td { background: #fffbeb; }
 
 .aksi-cell { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.inline-form { display: inline-flex; gap: 6px; }
+.inline-form { display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; max-width: 100%; }
 .inline-form select {
     padding: 6px 10px;
     border: 1.5px solid var(--line);
@@ -1633,6 +1678,62 @@ tr.row-selected td { background: #fffbeb !important; }
     .kategori-grid { grid-template-columns: repeat(2, 1fr); }
     .stat-grid { grid-template-columns: repeat(2, 1fr); }
     .detail-grid { grid-template-columns: 1fr; }
+}
+
+/* Kelola Kategori: tabel butuh ruang lebih, form tambah cukup 340px.
+   Tanpa ini, kolom "Aksi" terpotong di lebar 900-1150px. */
+.kategori-admin-grid { grid-template-columns: minmax(0, 1fr) 340px; }
+@media (max-width: 900px) {
+    .kategori-admin-grid { grid-template-columns: 1fr; }
+}
+
+/* Sel aksi sejajar; baru turun baris kalau layar benar-benar sempit */
+.aksi-inline { display: flex; gap: 6px; flex-wrap: nowrap; }
+@media (max-width: 560px) {
+    .aksi-inline { flex-wrap: wrap; }
+}
+
+/* Di lebar sedang, biarkan nama kategori membungkus supaya tombol aksi
+   tidak terdorong keluar kartu (dulu kolom "Aksi" terpotong). */
+@media (max-width: 1200px) {
+    .kategori-admin-grid .table th,
+    .kategori-admin-grid .table td { white-space: normal; }
+}
+
+/* Tabel admin punya 7-8 kolom; di lebar 900-1150px kolom terakhir
+   terdorong keluar kartu. Rapatkan sedikit, lalu sembunyikan kolom
+   tanggal absolut pada daftar laporan admin — tiap tiket sudah
+   menampilkan waktu relatif ("8 hari lalu"). Kembali muncul >1150px. */
+@media (max-width: 1150px) {
+    .table { font-size: .8rem; }
+    .table th, .table td { padding: 9px 8px; }
+    .table code { font-size: .76rem; }
+    .table-laporan th:nth-child(6),
+    .table-laporan td:nth-child(6) { display: none; }
+}
+@media (max-width: 1050px) {
+    .table { font-size: .78rem; }
+    .table th, .table td { padding: 8px 6px; }
+    .table .badge, .table .chip { font-size: .68rem; }
+    .table .badge { padding: 4px 9px; }
+    .table .chip { padding: 4px 10px; }
+    /* Sel isi boleh membungkus supaya tabel tidak melebar keluar kartu.
+       Nomor tiket tetap utuh (.table code nowrap) dan kolom aksi
+       tetap satu baris supaya tombol tidak terpotong. */
+    .table td { white-space: normal; word-break: break-word; }
+    .table td:last-child { white-space: nowrap; }
+    .table th:last-child, .table td:last-child { padding-right: 4px; }
+}
+@media (max-width: 860px) {
+    .table { font-size: .76rem; }
+    .table th, .table td { padding: 7px 5px; }
+    .table .btn { padding: 5px 9px; font-size: .76rem; }
+    .table code { font-size: .72rem; }
+    .table .badge { font-size: .65rem; padding: 3px 8px; }
+    .table .chip { font-size: .64rem; padding: 4px 8px; }
+}
+@media (max-width: 800px) {
+    .table th, .table td { padding: 6px 5px; }
 }
 
 @media (max-width: 720px) {
