@@ -226,7 +226,7 @@ function showConfirm(msg, opts) {
         const el = document.createElement('div');
         el.className = 'toast toast-' + type + ' toast-confirm';
         el.innerHTML = '<span>' + msg + '</span><span class="toast-confirm-actions">'
-            + '<button type="button" class="btn btn-sm btn-danger toast-confirm-cancel">' + cancelLabel + '</button>'
+            + '<button type="button" class="btn btn-sm btn-outline toast-confirm-cancel">' + cancelLabel + '</button>'
             + '<button type="button" class="btn btn-sm btn-primary toast-confirm-ok">' + okLabel + '</button>'
             + '</span>';
         const okBtn = el.querySelector('.toast-confirm-ok');

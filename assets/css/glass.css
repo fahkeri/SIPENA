@@ -18,6 +18,11 @@
     --g-surface:        rgba(255, 253, 248, .32);
     --g-surface-strong: rgba(255, 253, 248, .60);
     --g-surface-soft:   rgba(255, 253, 248, .20);
+    /* Panel mengambang (dropdown, modal, toast) harus pekat:
+       kalau tembus pandang, teks di dalamnya bercampur dengan
+       konten halaman di belakangnya. Efek kaca tetap ada lewat
+       lapisan sheen + backdrop-filter di belakangnya. */
+    --g-panel:          #fffdf8;
     --g-tint:           linear-gradient(150deg, rgba(255, 255, 255, .62) 0%, rgba(254, 236, 175, .42) 100%);
     --g-sheen:          linear-gradient(135deg, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .08) 34%, rgba(255, 255, 255, 0) 48%);
 
@@ -41,6 +46,7 @@
     --g-surface:        rgba(31, 29, 25, .52);
     --g-surface-strong: rgba(31, 29, 25, .76);
     --g-surface-soft:   rgba(31, 29, 25, .36);
+    --g-panel:          #191814;
     --g-tint:           linear-gradient(150deg, rgba(250, 204, 21, .07) 0%, rgba(31, 29, 25, .58) 100%);
     --g-sheen:          linear-gradient(135deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, 0) 46%);
     --g-border:         rgba(255, 255, 255, .10);
@@ -587,7 +593,7 @@
    10. TOAST & DIALOG KONFIRMASI
    ============================================================ */
 .toast {
-    background: var(--g-surface-strong);
+    background: var(--g-sheen), var(--g-panel);
     -webkit-backdrop-filter: blur(22px) saturate(160%);
     backdrop-filter: blur(22px) saturate(160%);
     border: 1px solid var(--g-border);
@@ -595,35 +601,35 @@
     box-shadow: 0 20px 46px -20px rgba(17, 17, 17, .45), inset 0 1px 0 var(--g-edge);
 }
 .toast-success {
-    background: rgba(240, 253, 244, .88);
+    background: var(--g-sheen), #f0fdf4;
     border-color: rgba(22, 163, 74, .28);
     color: #166534;
 }
 .toast-error {
-    background: rgba(254, 242, 242, .9);
+    background: var(--g-sheen), #fef2f2;
     border-color: rgba(220, 38, 38, .28);
     color: #991b1b;
 }
 .toast-info {
-    background: rgba(239, 246, 255, .9);
+    background: var(--g-sheen), #eff6ff;
     border-color: rgba(2, 132, 199, .25);
     color: #1e40af;
 }
 [data-theme="dark"] .toast {
-    background: var(--g-surface-strong);
+    background: var(--g-sheen), var(--g-panel);
 }
 [data-theme="dark"] .toast-success {
-    background: rgba(12, 43, 24, .9);
+    background: var(--g-sheen), #0d2a19;
     border-color: rgba(74, 222, 128, .25);
     color: #86efac;
 }
 [data-theme="dark"] .toast-error {
-    background: rgba(42, 20, 20, .92);
+    background: var(--g-sheen), #2a1414;
     border-color: rgba(248, 113, 113, .25);
     color: #fca5a5;
 }
 [data-theme="dark"] .toast-info {
-    background: rgba(10, 37, 51, .92);
+    background: var(--g-sheen), #0a2533;
     border-color: rgba(56, 189, 248, .25);
     color: #7dd3fc;
 }
@@ -637,7 +643,7 @@
     backdrop-filter: blur(10px) saturate(120%);
 }
 .modal-box {
-    background: var(--g-sheen), var(--g-surface-strong);
+    background: var(--g-sheen), var(--g-panel);
     -webkit-backdrop-filter: blur(26px) saturate(150%);
     backdrop-filter: blur(26px) saturate(150%);
     border: 1px solid var(--g-border);
@@ -646,7 +652,7 @@
 }
 
 .dropdown-menu {
-    background: var(--g-surface-strong);
+    background: var(--g-sheen), var(--g-panel);
     -webkit-backdrop-filter: blur(22px) saturate(160%);
     backdrop-filter: blur(22px) saturate(160%);
     border: 1px solid var(--g-border);
@@ -654,8 +660,20 @@
     box-shadow: 0 24px 56px -24px rgba(17, 17, 17, .45), inset 0 1px 0 var(--g-edge);
 }
 [data-theme="dark"] .dropdown-menu {
-    background: rgba(31, 29, 25, .9);
+    background: var(--g-sheen), var(--g-panel);
     border-color: rgba(255, 255, 255, .10);
+}
+
+/* Toast konfirmasi = keputusan, bukan info. Pakai panel netral
+   supaya seragam dengan palet kuning–hitam dan tidak bentrok
+   dengan tombol di dalamnya. */
+.toast.toast-confirm {
+    background: var(--g-sheen), var(--g-panel);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    border-color: var(--g-border);
+    color: var(--ink);
+    box-shadow: 0 24px 56px -24px rgba(17, 17, 17, .45), inset 0 1px 0 var(--g-edge);
 }
 
 /* Dialog isian teks */
@@ -665,7 +683,7 @@
     backdrop-filter: blur(10px) saturate(120%);
 }
 .prompt-modal-box {
-    background: var(--g-sheen), var(--g-surface-strong);
+    background: var(--g-sheen), var(--g-panel);
     -webkit-backdrop-filter: blur(26px) saturate(150%);
     backdrop-filter: blur(26px) saturate(150%);
     border: 1px solid var(--g-border);
@@ -699,17 +717,17 @@
     backdrop-filter: blur(14px) saturate(120%);
 }
 .auth-modal-box {
-    background: var(--g-surface-strong);
+    background: var(--g-sheen), var(--g-panel);
     -webkit-backdrop-filter: blur(28px) saturate(150%);
     backdrop-filter: blur(28px) saturate(150%);
     border: 1px solid var(--g-border);
     box-shadow: 0 40px 90px -34px rgba(17, 17, 17, .6), inset 0 1px 0 var(--g-edge);
 }
 .auth-slide-forms {
-    background: rgba(255, 253, 245, .62);
+    background: rgba(255, 253, 245, .55);
 }
 [data-theme="dark"] .auth-slide-forms {
-    background: rgba(19, 18, 16, .66);
+    background: rgba(19, 18, 16, .55);
 }
 .auth-tabs {
     background: rgba(255, 255, 255, .45);
