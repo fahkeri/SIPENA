@@ -452,14 +452,24 @@
 [data-theme="dark"] .form input[type="email"],
 [data-theme="dark"] .form input[type="password"],
 [data-theme="dark"] .form input[type="file"],
-[data-theme="dark"] .form select,
 [data-theme="dark"] .form textarea,
 [data-theme="dark"] .search-form input,
-[data-theme="dark"] .track-input,
-[data-theme="dark"] .inline-form select {
+[data-theme="dark"] .track-input {
     background: rgba(255, 255, 255, .05);
     border-color: rgba(255, 255, 255, .12);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+/* Popup <select> memakai latar elemennya sebagai alas daftar. Kalau alasnya
+   transparan, daftar tampil nyaris putih padahal teksnya terang. Jadi select
+   di tema gelap diberi alas pekat; efek kaca tetap ada di kartu sekitarnya. */
+[data-theme="dark"] .form select,
+[data-theme="dark"] .inline-form select,
+[data-theme="dark"] .filter-form select,
+[data-theme="dark"] .filter-field select,
+[data-theme="dark"] .bulk-actions select {
+    background: rgba(23, 22, 19, .94);
+    border-color: rgba(255, 255, 255, .14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
 }
 [data-theme="dark"] .form input:focus,
 [data-theme="dark"] .form select:focus,
@@ -526,8 +536,8 @@
     border-color: rgba(17, 17, 17, .10);
 }
 [data-theme="dark"] .filter-form select {
-    background: rgba(255, 255, 255, .05);
-    border-color: rgba(255, 255, 255, .12);
+    background: rgba(23, 22, 19, .94);
+    border-color: rgba(255, 255, 255, .14);
 }
 
 /* ============================================================

@@ -1081,6 +1081,28 @@ tr.row-selected td { background: #fffbeb !important; }
     box-shadow: 0 0 0 4px rgba(250, 204, 21, .35);
 }
 
+/* Daftar pilihan <select> digambar oleh browser, bukan oleh kartu kita,
+   jadi warnanya harus ditulis eksplisit. Kalau tidak, di tema gelap
+   daftar bisa muncul putih dengan teks terang dan tidak terbaca. */
+select option,
+select optgroup {
+    background-color: #fffdf8;
+    color: #17160f;
+}
+select option:checked {
+    background-color: #facc15;
+    color: #1a1500;
+}
+[data-theme="dark"] select option,
+[data-theme="dark"] select optgroup {
+    background-color: #1d1c19;
+    color: #f4f1e8;
+}
+[data-theme="dark"] select option:checked {
+    background-color: #facc15;
+    color: #1a1500;
+}
+
 .form textarea { resize: vertical; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .form-card { max-width: 720px; }
@@ -2448,6 +2470,15 @@ body.auth-modal-open { overflow: hidden; }
 [data-theme="dark"] .kategori-icon.tone-3 { background: #0c2b18; color: #4ade80; }
 [data-theme="dark"] .kategori-icon.tone-4 { background: #0a2533; color: #38bdf8; }
 [data-theme="dark"] .stat-total::after { background: #2b2403; }
+/* Track diagram batang: --primary-soft (#2b2403) terlalu pekat di tema gelap,
+   sehingga bagian kosong tampak seperti balok hitam menempel di atas batang.
+   Batang horizontal dapat jalur kaca tipis; batang vertikal dibiarkan tanpa
+   jalur supaya batang kuningnya yang menonjol. */
+[data-theme="dark"] .bar-track {
+    background: rgba(255, 255, 255, .09);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+}
+[data-theme="dark"] .chart-col-track { background: transparent; box-shadow: none; }
 [data-theme="dark"] .alert-success { background: #0c2b18; color: #86efac; border-color: #14532d; }
 [data-theme="dark"] .alert-error { background: #2a1414; color: #fca5a5; border-color: #7f1d1d; }
 [data-theme="dark"] .badge-warning { color: #fcd34d; }
