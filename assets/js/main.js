@@ -1218,3 +1218,382 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 })();
 
+/* ============================================================
+   DROPDOWN KACA UNTUK <select>
+   ------------------------------------------------------------
+   Popup <select> bawaan browser tidak bisa digayakan dan di tema
+   gelap sering tampil putih dengan teks terang. Kontrol aslinya
+   tetap dipakai untuk pengiriman form + validasi; daftar pilihannya
+   kita gambar sendiri supaya ikut bahasa visual kaca.
+   ============================================================ */
+(function () {
+    'use strict';
+
+    var idUrut = 0;
+    var terbuka = null;   // instance yang panelnya sedang terbuka
+
+    var SVG_CHEVRON = '<svg class="gs-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    var SVG_CHECK = '<svg class="gs-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg>';
+
+    function rapikan(teks) {
+        return (teks || '').replace(/\s+/g, ' ').trim();
+    }
+
+    /* Teks label field, tanpa ikut membaca isi <select> di dalamnya */
+    function namaField(sel) {
+        var label = sel.labels && sel.labels[0];
+        if (!label) return rapikan(sel.getAttribute('aria-label'));
+        var salin = label.cloneNode(true);
+        var buang = salin.querySelectorAll('select, button, .gs-err');
+        for (var i = 0; i < buang.length; i++) buang[i].remove();
+        return rapikan(salin.textContent).replace(/\s*\*+\s*$/, '');
+    }
+
+    function teksNilai(sel) {
+        var opsi = sel.options[sel.selectedIndex];
+        return opsi ? rapikan(opsi.textContent) : '';
+    }
+
+    function buatPanel(inst) {
+        var sel = inst.sel;
+        var panel = document.createElement('div');
+        panel.className = 'gs-panel';
+        panel.id = 'gs-panel-' + inst.id;
+        panel.setAttribute('role', 'listbox');
+
+        function tambahOpsi(opsi) {
+            var i = opsi.index;
+            var baris = document.createElement('div');
+            baris.className = 'gs-opt';
+            baris.id = panel.id + '-o' + i;
+            baris.setAttribute('role', 'option');
+            baris.setAttribute('data-idx', String(i));
+            baris.setAttribute('aria-selected', i === sel.selectedIndex ? 'true' : 'false');
+            if (opsi.disabled) baris.setAttribute('aria-disabled', 'true');
+            var teks = document.createElement('span');
+            teks.className = 'gs-opt-text';
+            teks.textContent = rapikan(opsi.textContent);
+            baris.appendChild(teks);
+            baris.insertAdjacentHTML('beforeend', SVG_CHECK);
+            panel.appendChild(baris);
+        }
+
+        var anak = sel.children;
+        for (var i = 0; i < anak.length; i++) {
+            var node = anak[i];
+            if (node.tagName === 'OPTGROUP') {
+                var grup = document.createElement('div');
+                grup.className = 'gs-group';
+                grup.textContent = rapikan(node.label);
+                panel.appendChild(grup);
+                for (var j = 0; j < node.children.length; j++) {
+                    if (node.children[j].tagName === 'OPTION') tambahOpsi(node.children[j]);
+                }
+            } else if (node.tagName === 'OPTION') {
+                tambahOpsi(node);
+            }
+        }
+
+        panel.addEventListener('click', function (e) {
+            var baris = e.target.closest ? e.target.closest('.gs-opt') : null;
+            if (!baris || baris.getAttribute('aria-disabled') === 'true') return;
+            pilih(inst, parseInt(baris.getAttribute('data-idx'), 10));
+        });
+        panel.addEventListener('mousemove', function (e) {
+            var baris = e.target.closest ? e.target.closest('.gs-opt') : null;
+            if (!baris || baris.getAttribute('aria-disabled') === 'true') return;
+            var i = parseInt(baris.getAttribute('data-idx'), 10);
+            if (i === inst.aktifIdx) return;
+            inst.aktifIdx = i;
+            tandaiAktif(inst);
+        });
+
+        return panel;
+    }
+
+    function tandaiAktif(inst) {
+        var baris = inst.panel.querySelectorAll('.gs-opt');
+        var aktifEl = null;
+        for (var i = 0; i < baris.length; i++) {
+            var cocok = parseInt(baris[i].getAttribute('data-idx'), 10) === inst.aktifIdx;
+            baris[i].classList.toggle('is-active', cocok);
+            if (cocok) aktifEl = baris[i];
+        }
+        if (aktifEl) {
+            inst.face.setAttribute('aria-activedescendant', aktifEl.id);
+            if (aktifEl.scrollIntoView) aktifEl.scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    function letakPanel(inst) {
+        var r = inst.face.getBoundingClientRect();
+        var panel = inst.panel;
+        var lebar = Math.round(Math.min(Math.max(r.width, 200), window.innerWidth - 16));
+        panel.style.width = lebar + 'px';
+        panel.style.maxHeight = Math.min(320, window.innerHeight - 24) + 'px';
+        panel.style.top = '0px';
+        panel.style.left = Math.round(Math.max(8, Math.min(r.left, window.innerWidth - lebar - 8))) + 'px';
+        var tinggi = panel.offsetHeight;
+        var atas = r.bottom + 6;
+        if (atas + tinggi > window.innerHeight - 8 && r.top - tinggi - 6 >= 8) {
+            atas = r.top - tinggi - 6;
+        }
+        // Kalau bawah dan atas sama-sama tidak cukup (viewport pendek /
+        // keyboard ponsel terbuka), jepit panel ke dalam layar.
+        atas = Math.max(8, Math.min(atas, window.innerHeight - tinggi - 8));
+        panel.style.top = Math.round(atas) + 'px';
+    }
+
+    function bukaPanel(inst) {
+        if (inst.sel.disabled) return;
+        if (terbuka && terbuka !== inst) tutupPanel(terbuka);
+        inst.panel = buatPanel(inst);
+        document.body.appendChild(inst.panel);
+        letakPanel(inst);
+        inst.face.setAttribute('aria-expanded', 'true');
+        inst.face.setAttribute('aria-controls', inst.panel.id);
+        inst.wrap.classList.add('is-open');
+        inst.aktifIdx = inst.sel.selectedIndex > -1 ? inst.sel.selectedIndex : 0;
+        tandaiAktif(inst);
+        terbuka = inst;
+    }
+
+    function tutupPanel(inst) {
+        if (!inst) return;
+        if (inst.panel && inst.panel.parentNode) inst.panel.parentNode.removeChild(inst.panel);
+        inst.panel = null;
+        inst.face.setAttribute('aria-expanded', 'false');
+        inst.face.removeAttribute('aria-controls');
+        inst.face.removeAttribute('aria-activedescendant');
+        inst.wrap.classList.remove('is-open');
+        if (terbuka === inst) terbuka = null;
+    }
+
+    function pilih(inst, i) {
+        var sel = inst.sel;
+        if (!sel.options[i] || sel.options[i].disabled) return;
+        var berubah = sel.selectedIndex !== i;
+        if (berubah) sel.selectedIndex = i;
+        inst.sinkron();
+        tutupPanel(inst);
+        inst.face.focus();
+        if (berubah) sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function gerak(inst, arah) {
+        var total = inst.sel.options.length;
+        if (!total) return;
+        var i = inst.aktifIdx;
+        for (var n = 0; n < total; n++) {
+            i = (i + arah + total) % total;
+            if (!inst.sel.options[i].disabled) {
+                inst.aktifIdx = i;
+                tandaiAktif(inst);
+                return;
+            }
+        }
+    }
+
+    function keUjung(inst, idx) {
+        var total = inst.sel.options.length;
+        if (!total) return;
+        var arah = idx > inst.aktifIdx ? 1 : -1;
+        inst.aktifIdx = idx;
+        if (inst.sel.options[idx].disabled) {
+            for (var n = 0; n < total; n++) {
+                idx = (idx + arah + total) % total;
+                if (!inst.sel.options[idx].disabled) break;
+            }
+            inst.aktifIdx = idx;
+        }
+        tandaiAktif(inst);
+    }
+
+    function adaInvalidSebelum(inst) {
+        var form = inst.sel.form;
+        if (!form) return false;
+        var kontrol = form.querySelectorAll('input, select, textarea');
+        for (var i = 0; i < kontrol.length; i++) {
+            var el = kontrol[i];
+            if (el === inst.sel) return false;
+            if (el.willValidate && !el.validity.valid) return true;
+        }
+        return false;
+    }
+
+    function mulai(sel) {
+        if (!sel || sel.dataset.gs === '1') return;
+        if (sel.multiple || sel.size > 1) return;
+        sel.dataset.gs = '1';
+
+        var cs = getComputedStyle(sel);
+        var warna = cs.color;
+
+        var wrap = document.createElement('span');
+        wrap.className = 'gs';
+        sel.parentNode.insertBefore(wrap, sel);
+        wrap.appendChild(sel);
+
+        var face = document.createElement('button');
+        face.type = 'button';
+        face.className = 'gs-face';
+        face.setAttribute('role', 'combobox');
+        face.setAttribute('aria-haspopup', 'listbox');
+        face.setAttribute('aria-expanded', 'false');
+        face.innerHTML = '<span class="gs-label"></span>' + SVG_CHEVRON;
+        face.style.fontFamily = cs.fontFamily;
+        face.style.fontSize = cs.fontSize;
+        face.style.fontWeight = cs.fontWeight;
+        face.style.lineHeight = cs.lineHeight;
+        face.style.letterSpacing = cs.letterSpacing;
+        face.style.padding = '0 ' + cs.paddingRight + ' 0 ' + cs.paddingLeft;
+        face.style.borderRadius = cs.borderRadius;
+        face.style.setProperty('--gs-ink', warna);
+        wrap.appendChild(face);
+
+        var err = document.createElement('div');
+        err.className = 'gs-err';
+        err.id = 'gs-err-' + (++idUrut);
+        wrap.appendChild(err);
+
+        var inst = {
+            id: idUrut,
+            sel: sel,
+            wrap: wrap,
+            face: face,
+            err: err,
+            label: face.querySelector('.gs-label'),
+            panel: null,
+            aktifIdx: -1,
+            nama: namaField(sel)
+        };
+
+        inst.sinkron = function () {
+            var teks = teksNilai(sel);
+            inst.label.textContent = teks;
+            wrap.classList.toggle('is-placeholder', sel.value === '' && teks !== '');
+            if (inst.nama) {
+                face.setAttribute('aria-label', teks ? inst.nama + ': ' + teks : inst.nama);
+            }
+            if (sel.value !== '') {
+                wrap.classList.remove('is-invalid');
+                face.removeAttribute('aria-invalid');
+                face.removeAttribute('aria-describedby');
+            }
+            if (sel.disabled) {
+                wrap.classList.add('is-disabled');
+                face.disabled = true;
+            }
+        };
+        inst.sinkron();
+
+        /* Sembunyikan teks + panah bawaan; kotak select tetap jadi latarnya */
+        sel.style.color = 'transparent';
+        sel.style.webkitTextFillColor = 'transparent';
+        sel.style.appearance = 'none';
+        sel.style.webkitAppearance = 'none';
+        sel.style.backgroundImage = 'none';
+        sel.style.width = '100%';
+        sel.style.cursor = 'pointer';
+        sel.tabIndex = -1;
+        sel.setAttribute('aria-hidden', 'true');
+
+        sel.addEventListener('change', function () { inst.sinkron(); });
+
+        sel.addEventListener('invalid', function (e) {
+            e.preventDefault();
+            if (wrap.classList.contains('is-invalid')) return;
+            wrap.classList.add('is-invalid');
+            face.setAttribute('aria-invalid', 'true');
+            face.setAttribute('aria-describedby', err.id);
+            err.textContent = inst.nama ? ('Pilih ' + inst.nama.toLowerCase() + ' dulu.') : 'Pilih salah satu dulu.';
+            /* Tiru perilaku browser: fokus ke kontrol tidak valid pertama */
+            if (!adaInvalidSebelum(inst)) {
+                window.setTimeout(function () {
+                    if (document.contains(face)) face.focus();
+                }, 0);
+            }
+        });
+
+        face.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.detail === 0) return;   /* klik dari keyboard sudah ditangani keydown */
+            if (terbuka === inst) tutupPanel(inst);
+            else bukaPanel(inst);
+        });
+
+        var ketikan = '';
+        var waktuKetikan = 0;
+
+        face.addEventListener('keydown', function (e) {
+            var sedangTerbuka = !!inst.panel;
+
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (!sedangTerbuka) bukaPanel(inst);
+                else gerak(inst, e.key === 'ArrowDown' ? 1 : -1);
+            } else if (e.key === 'Home' || e.key === 'End') {
+                if (!sedangTerbuka) return;
+                e.preventDefault();
+                keUjung(inst, e.key === 'Home' ? 0 : sel.options.length - 1);
+            } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                e.preventDefault();
+                if (!sedangTerbuka) bukaPanel(inst);
+                else if (inst.aktifIdx > -1) pilih(inst, inst.aktifIdx);
+            } else if (e.key === 'Escape' || e.key === 'Esc') {
+                if (sedangTerbuka) {
+                    e.preventDefault();
+                    tutupPanel(inst);
+                }
+            } else if (e.key === 'Tab') {
+                if (sedangTerbuka) tutupPanel(inst);
+            } else if (sedangTerbuka && e.key.length === 1 && e.key.trim() !== '') {
+                var sekarang = Date.now();
+                if (sekarang - waktuKetikan > 700) ketikan = '';
+                ketikan += e.key.toLowerCase();
+                waktuKetikan = sekarang;
+                for (var i = 0; i < sel.options.length; i++) {
+                    if (rapikan(sel.options[i].textContent).toLowerCase().indexOf(ketikan) === 0) {
+                        keUjung(inst, i);
+                        break;
+                    }
+                }
+            }
+        });
+
+        sel.addEventListener('focus', function () {
+            /* fokus bisa datang dari klik pada teks <label> */
+            if (document.activeElement === sel) face.focus();
+        });
+    }
+
+    function init() {
+        var daftar = document.querySelectorAll('select');
+        for (var i = 0; i < daftar.length; i++) mulai(daftar[i]);
+    }
+
+    document.addEventListener('pointerdown', function (e) {
+        if (!terbuka) return;
+        if (terbuka.panel && terbuka.panel.contains(e.target)) return;
+        if (terbuka.face.contains(e.target)) return;
+        tutupPanel(terbuka);
+    }, true);
+
+    window.addEventListener('resize', function () {
+        if (terbuka) tutupPanel(terbuka);
+    });
+
+    window.addEventListener('scroll', function (e) {
+        if (!terbuka) return;
+        if (terbuka.panel && e.target && terbuka.panel.contains(e.target)) return;
+        tutupPanel(terbuka);
+    }, true);
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init, { once: true });
+    } else {
+        init();
+    }
+})();
+

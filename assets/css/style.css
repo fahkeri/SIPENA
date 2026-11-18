@@ -1103,6 +1103,130 @@ select option:checked {
     color: #1a1500;
 }
 
+/* ---------------- Dropdown kaca untuk <select> ----------------
+   Popup <select> bawaan browser tidak bisa digayakan. Kontrol aslinya
+   tetap dipakai (kirim form + validasi); daftar pilihannya digambar
+   sendiri lewat .gs-panel supaya ikut gaya kaca dan selalu terbaca. */
+.gs {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+}
+.gs-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--gs-ink, var(--ink));
+    text-align: left;
+    cursor: pointer;
+    border-radius: 10px;
+    -webkit-tap-highlight-color: transparent;
+}
+.gs-face:focus { outline: none; }
+.gs-face:focus-visible {
+    outline: 2.5px solid var(--primary-dark);
+    outline-offset: 2px;
+}
+.gs-face:hover { background: rgba(250, 204, 21, .09); }
+[data-theme="dark"] .gs-face:hover { background: rgba(250, 204, 21, .11); }
+.gs-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.gs-chevron {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    opacity: .7;
+    transition: transform .2s var(--ease-out, ease);
+}
+.gs.is-open .gs-chevron { transform: rotate(180deg); }
+.gs.is-placeholder .gs-face { color: var(--muted); }
+.gs.is-disabled .gs-face { cursor: not-allowed; opacity: .55; }
+.gs.is-invalid > select:not(:disabled) {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, .15);
+}
+.gs.is-invalid .gs-face { color: var(--danger); }
+.gs-err {
+    display: none;
+    margin-top: 6px;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--danger);
+}
+.gs.is-invalid .gs-err { display: block; }
+
+.gs-panel {
+    position: fixed;
+    z-index: 10045;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fffdf8;
+    box-shadow: 0 26px 60px -24px rgba(17, 17, 17, .45);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation: gs-muncul .16s var(--ease-out, ease);
+}
+[data-theme="dark"] .gs-panel {
+    background: #191814;
+    border-color: #35322b;
+    box-shadow: 0 26px 60px -24px rgba(0, 0, 0, .75);
+}
+@keyframes gs-muncul {
+    from { opacity: 0; transform: translateY(-6px) scale(.985); }
+    to { opacity: 1; transform: none; }
+}
+.gs-group {
+    padding: 8px 11px 4px;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.gs-opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    font-size: .9rem;
+    line-height: 1.45;
+    color: var(--ink);
+    cursor: pointer;
+    scroll-margin: 6px;
+}
+.gs-opt.is-active { background: rgba(250, 204, 21, .2); }
+[data-theme="dark"] .gs-opt.is-active { background: rgba(250, 204, 21, .16); }
+.gs-opt[aria-selected="true"] { font-weight: 700; }
+.gs-opt[aria-disabled="true"] { opacity: .45; cursor: default; }
+.gs-opt-text { flex: 1; min-width: 0; }
+.gs-opt-check {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    color: var(--primary-dark);
+    opacity: 0;
+}
+.gs-opt[aria-selected="true"] .gs-opt-check { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+    .gs-panel { animation: none; }
+    .gs-chevron { transition: none; }
+}
+
 .form textarea { resize: vertical; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .form-card { max-width: 720px; }
@@ -1372,7 +1496,7 @@ select option:checked {
     white-space: pre-wrap;
 }
 
-.meta { font-size: .83rem; color: var(--muted); }
+.meta { font-size: .83rem; color: var(--muted); overflow-wrap: anywhere; }
 
 .foto-bukti {
     max-width: 100%;
@@ -2196,6 +2320,13 @@ h1 .icon, h2 .icon { color: var(--primary-dark); vertical-align: -0.12em; margin
 .vis-opt:has(input:checked) .vis-ic, .vis-opt.active .vis-ic { background: var(--primary); color: #111111; border-color: var(--primary); }
 .vis-opt strong { display: block; font-size: .92rem; }
 .vis-opt small { color: var(--muted); font-size: .78rem; line-height: 1.4; display: block; margin-top: 2px; }
+/* .form label memakai display:block dan spesifisitasnya lebih tinggi;
+   tanpa aturan ini kartu "Kirim sebagai anonim" pecah jadi tiga baris. */
+.form label.vis-opt {
+    display: flex;
+    margin-bottom: 0;
+    font-weight: 400;
+}
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .set-row:last-child { border-bottom: none; }
 .set-row .set-text strong { display: block; font-size: .93rem; }
@@ -2478,7 +2609,10 @@ body.auth-modal-open { overflow: hidden; }
     background: rgba(255, 255, 255, .09);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
 }
-[data-theme="dark"] .chart-col-track { background: transparent; box-shadow: none; }
+[data-theme="dark"] .chart-col-track {
+    background: rgba(255, 255, 255, .07);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
+}
 [data-theme="dark"] .alert-success { background: #0c2b18; color: #86efac; border-color: #14532d; }
 [data-theme="dark"] .alert-error { background: #2a1414; color: #fca5a5; border-color: #7f1d1d; }
 [data-theme="dark"] .badge-warning { color: #fcd34d; }

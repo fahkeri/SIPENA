@@ -277,6 +277,7 @@
    3. PERMUKAAN KACA — kartu, panel, langkah, kategori
    ============================================================ */
 .card,
+.chart-card,
 .hero-card,
 .guide-card,
 .step-card,
@@ -300,6 +301,14 @@
 
 .card {
     margin-bottom: 22px;
+}
+
+/* Chip jumlah di kepala diagram: di tema gelap --primary-soft terlalu
+   cokelat pekat, jadi pakai kaca kuning tipis. */
+[data-theme="dark"] .chart-total {
+    background: rgba(250, 204, 21, .14);
+    border: 1px solid rgba(250, 204, 21, .28);
+    color: var(--primary-dark);
 }
 
 /* Kartu hero dapat tint kuning lebih hangat + pendar */
@@ -452,25 +461,23 @@
 [data-theme="dark"] .form input[type="email"],
 [data-theme="dark"] .form input[type="password"],
 [data-theme="dark"] .form input[type="file"],
+[data-theme="dark"] .form select,
 [data-theme="dark"] .form textarea,
 [data-theme="dark"] .search-form input,
-[data-theme="dark"] .track-input {
+[data-theme="dark"] .track-input,
+[data-theme="dark"] .inline-form select {
     background: rgba(255, 255, 255, .05);
     border-color: rgba(255, 255, 255, .12);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
 }
-/* Popup <select> memakai latar elemennya sebagai alas daftar. Kalau alasnya
-   transparan, daftar tampil nyaris putih padahal teksnya terang. Jadi select
-   di tema gelap diberi alas pekat; efek kaca tetap ada di kartu sekitarnya. */
-[data-theme="dark"] .form select,
-[data-theme="dark"] .inline-form select,
-[data-theme="dark"] .filter-form select,
-[data-theme="dark"] .filter-field select,
-[data-theme="dark"] .bulk-actions select {
+/* Tanpa JS, <select> tetap asli: beri alas pekat supaya daftar pilihannya
+   tidak tampil putih dengan teks terang. Select yang sudah ditingkatkan
+   (data-gs) tidak terpengaruh karena UI-nya digambar sendiri. */
+[data-theme="dark"] select:not([data-gs]) {
     background: rgba(23, 22, 19, .94);
     border-color: rgba(255, 255, 255, .14);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
 }
+
 [data-theme="dark"] .form input:focus,
 [data-theme="dark"] .form select:focus,
 [data-theme="dark"] .form textarea:focus,
@@ -536,8 +543,8 @@
     border-color: rgba(17, 17, 17, .10);
 }
 [data-theme="dark"] .filter-form select {
-    background: rgba(23, 22, 19, .94);
-    border-color: rgba(255, 255, 255, .14);
+    background: rgba(255, 255, 255, .05);
+    border-color: rgba(255, 255, 255, .12);
 }
 
 /* ============================================================
@@ -673,6 +680,27 @@
     background: var(--g-sheen), var(--g-panel);
     border-color: rgba(255, 255, 255, .10);
 }
+
+/* Daftar pilihan <select>: kaca buram hangat. Alpha sengaja tinggi
+   supaya teks pilihan tetap tajam, bukan bercampur konten di belakang. */
+.gs-panel {
+    background: var(--g-sheen), rgba(255, 253, 248, .92);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    backdrop-filter: blur(26px) saturate(180%);
+    border-color: var(--g-border);
+    box-shadow: 0 26px 60px -24px rgba(120, 84, 0, .40), inset 0 1px 0 var(--g-edge);
+}
+[data-theme="dark"] .gs-panel {
+    background: var(--g-sheen), rgba(24, 23, 20, .92);
+    border-color: rgba(255, 255, 255, .12);
+    box-shadow: 0 26px 60px -24px rgba(0, 0, 0, .80), inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+.gs-opt[aria-selected="true"] { background: rgba(250, 204, 21, .12); }
+.gs-opt[aria-selected="true"].is-active { background: rgba(250, 204, 21, .22); }
+[data-theme="dark"] .gs-opt[aria-selected="true"] { background: rgba(250, 204, 21, .10); }
+[data-theme="dark"] .gs-opt[aria-selected="true"].is-active { background: rgba(250, 204, 21, .18); }
+.gs-opt-check { color: var(--primary-dark); }
+[data-theme="dark"] .gs-opt-check { color: var(--primary); }
 
 /* Toast konfirmasi = keputusan, bukan info. Pakai panel netral
    supaya seragam dengan palet kuning–hitam dan tidak bentrok
@@ -889,6 +917,7 @@
     .notif-card,
     .team-card,
     .stat-card,
+    .chart-card,
     .modal-box,
     .prompt-modal-box,
     .auth-modal-box,
@@ -908,6 +937,7 @@
     [data-theme="dark"] .notif-card,
     [data-theme="dark"] .team-card,
     [data-theme="dark"] .stat-card,
+    [data-theme="dark"] .chart-card,
     [data-theme="dark"] .modal-box,
     [data-theme="dark"] .prompt-modal-box,
     [data-theme="dark"] .auth-modal-box,
@@ -930,6 +960,7 @@
     .notif-card,
     .team-card,
     .stat-card,
+    .chart-card,
     .modal-box,
     .auth-modal-box,
     .dropdown-menu,
@@ -951,6 +982,7 @@
     [data-theme="dark"] .notif-card,
     [data-theme="dark"] .team-card,
     [data-theme="dark"] .stat-card,
+    [data-theme="dark"] .chart-card,
     [data-theme="dark"] .modal-box,
     [data-theme="dark"] .auth-modal-box,
     [data-theme="dark"] .dropdown-menu,
