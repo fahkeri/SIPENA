@@ -10,42 +10,42 @@ $tim = [
     [
         'nama'   => 'Muhammad Fahkri Pulungan',
         'panggil'=> 'Fahkri',
-        'peran'  => 'Project Lead & Developer',
+        'peran'  => 'Project Lead & Backend Developer',
         'foto'   => 'fahkri.jpg',
-        'bio'    => 'Memimpin pengembangan SAPA: menyusun struktur aplikasi dan database, membangun fitur utama, serta mengelola repository GitHub. Bekerja bersama tim menerjemahkan ide dan masukan menjadi fitur yang berjalan, lalu melakukan pengujian dan perbaikan.',
-        'tools'  => ['PHP', 'MySQL', 'HTML/CSS/JS', 'Git'],
+        'bio'    => 'Merancang arsitektur aplikasi dan enam tabel database, membangun alur status dari validasi sampai selesai, serta menjaga keamanan dasar: CSRF, hash password, dan validasi upload. Mengelola repository GitHub dan memimpin pengujian sebelum rilis.',
+        'tools'  => ['PHP', 'MySQL', 'Git', 'Keamanan dasar'],
     ],
     [
         'nama'   => 'Aulya Riskia',
         'panggil'=> 'Aulya',
-        'peran'  => 'UI/UX Designer & Front-End Contributor',
+        'peran'  => 'UI/UX Designer & Front-End Developer',
         'foto'   => 'aulya.jpg',
-        'bio'    => 'Merancang tampilan dan tata letak halaman, menyiapkan presentasi proyek di Canva, serta membantu penyesuaian kode PHP agar desain bisa tampil di web.',
-        'tools'  => ['Canva', 'UI Design', 'HTML/CSS', 'PHP'],
+        'bio'    => 'Menyusun arah visual SAPA: palet kuning-hitam-putih, tipografi, dan tata letak tiap halaman. Mengubah rancangan itu menjadi CSS dan komponen antarmuka, termasuk efek kaca yang dipakai di seluruh situs.',
+        'tools'  => ['UI Design', 'HTML/CSS', 'Layout', 'Canva'],
     ],
     [
         'nama'   => 'Syabila Munawadri',
         'panggil'=> 'Syabila',
-        'peran'  => 'UI/UX Designer & Front-End Contributor',
+        'peran'  => 'Visual Designer & Presentation',
         'foto'   => 'syabila.jpg',
-        'bio'    => 'Membantu desain antarmuka dan menjaga konsistensi tata letak, menyiapkan presentasi Canva, serta ikut menyesuaikan kode PHP agar tampilan sesuai rancangan.',
-        'tools'  => ['Canva', 'UI Design', 'Layout', 'PHP'],
+        'bio'    => 'Menjaga konsistensi tampilan antar halaman: jarak, ikon, badge status, dan tampilan di layar ponsel. Menyiapkan aset visual serta materi presentasi Canva agar cerita proyek mudah diikuti.',
+        'tools'  => ['Visual design', 'Ikon & aset', 'Canva', 'Mobile'],
     ],
     [
         'nama'   => 'Fatu Rizki Gabnesia',
         'panggil'=> 'Fatu',
-        'peran'  => 'Feature Ideator, Tester & PHP Contributor',
+        'peran'  => 'Feature Analyst & Tester',
         'foto'   => null,
-        'bio'    => 'Menyumbang ide fitur dan masukan alur penggunaan, ikut menulis dan menyesuaikan sebagian kode PHP, lalu membantu menguji tampilan serta alur dari sudut pandang pengguna.',
-        'tools'  => ['Ide fitur', 'PHP', 'Pengujian'],
+        'bio'    => 'Mengusulkan fitur dari keluhan siswa sehari-hari, lalu menyusun alur pemakaian untuk siswa, validator, petugas proses, dan admin. Menguji tiap status laporan, mencatat temuan, dan menyesuaikan sebagian kode PHP.',
+        'tools'  => ['Analisis fitur', 'Pengujian', 'PHP'],
     ],
     [
         'nama'   => 'Rifqi Naufal Fadillah',
         'panggil'=> 'Fadil',
-        'peran'  => 'Feature Ideator, Tester & PHP Contributor',
+        'peran'  => 'Product Researcher & PHP Contributor',
         'foto'   => 'fadil.jpg',
-        'bio'    => 'Memberi saran fitur dan kritik membangun pada tahap konsep, ikut mengerjakan sebagian kode PHP, serta membantu memprioritaskan kebutuhan pengguna.',
-        'tools'  => ['Ide fitur', 'PHP', 'Kritik produk'],
+        'bio'    => 'Mengumpulkan contoh keluhan nyata di sekolah sebagai bahan kebutuhan produk, memberi kritik pada tahap konsep, dan membantu memprioritaskan fitur. Ikut menulis sebagian kode PHP dan menyiapkan data awal untuk pengujian.',
+        'tools'  => ['Riset kebutuhan', 'Prioritas fitur', 'PHP'],
     ],
 ];
 ?>
@@ -107,18 +107,18 @@ $tim = [
 <div class="steps about-steps">
     <div class="step-card">
         <div class="step-num">1</div>
-        <h3>Ide &amp; masukan</h3>
-        <p>Fatu dan Fadil mengumpulkan ide fitur serta kebutuhan pengguna, memberi kritik membangun, lalu ikut menulis kode PHP untuk mewujudkannya.</p>
+        <h3>Riset &amp; prioritas</h3>
+        <p>Fatu dan Fadil mengumpulkan keluhan nyata siswa, menyusun alur pemakaian tiap peran, lalu mengurutkan fitur mana yang dikerjakan lebih dulu.</p>
     </div>
     <div class="step-card">
         <div class="step-num">2</div>
-        <h3>Desain &amp; tata letak</h3>
-        <p>Aulya dan Syabila merancang tampilan, tata letak, dan presentasi proyek di Canva, lalu menyesuaikan kode PHP agar desain tampil di web.</p>
+        <h3>Desain &amp; tampilan</h3>
+        <p>Aulya menyusun arah visual dan tata letak halaman, Syabila menjaga konsistensi antar halaman dan menyiapkan materi presentasi Canva.</p>
     </div>
     <div class="step-card">
         <div class="step-num">3</div>
-        <h3>Bangun &amp; uji</h3>
-        <p>Fahkri memimpin pembangunan aplikasi, dibantu seluruh tim. Semuanya ikut menguji alur dan memperbaiki temuan.</p>
+        <h3>Bangun, uji, perbaiki</h3>
+        <p>Fahkri membangun aplikasi dan database, dibantu seluruh tim. Semuanya ikut menguji tiap status laporan sampai alurnya benar.</p>
     </div>
 </div>
 
