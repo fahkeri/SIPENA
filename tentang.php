@@ -1,11 +1,35 @@
 <?php
+/* ============================================================
+   tentang.php — Halaman "Tentang Kami"
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Menampilkan profil tim pengembang SAPA, alasan proyek dibuat,
+   cara tim bekerja, dan kredit sekolah/guru pembimbing.
+
+   ISI UTAMA
+   1) $tim          = daftar anggota tim (array).
+   2) Bagian "Kenapa SAPA dibuat?"  = latar belakang proyek.
+   3) Perulangan $tim               = cetak kartu tiap anggota.
+   4) Bagian "Cara Kami Bekerja"    = tiga langkah kerja tim.
+
+   STRUKTUR SATU ANGGOTA TIM ($tim)
+   - nama    : nama lengkap
+   - panggil : nama panggilan di kartu
+   - peran   : jabatan di tim (Project Lead, UI/UX, dll.)
+   - foto    : nama file di assets/img/team/, atau null kalau belum ada
+   - bio     : penjelasan singkat kontribusi
+   - tools   : daftar keahlian/tools yang dipakai
+
+   Catatan foto: kalau 'foto' null, kartu menampilkan inisial nama
+   dan tulisan "Foto menyusul" (tidak ada gambar rusak).
+   ============================================================ */
 require __DIR__ . '/config/koneksi.php';
 
 $PAGE_TITLE  = 'Tentang Kami';
 $ACTIVE_MENU = '';
 require __DIR__ . '/includes/header.php';
 
-// Foto: simpan di assets/img/team/. Jika 'foto' kosong, tampil inisial + "Foto menyusul".
+// Data tim. Foto disimpan di assets/img/team/.
 $tim = [
     [
         'nama'   => 'Muhammad Fahkri Pulungan',
@@ -76,25 +100,25 @@ $tim = [
 
 <h2 class="section-title">Tim Kami</h2>
 <div class="team-grid">
-    <?php foreach ($tim as $t): ?>
+    <?php foreach ($tim as $anggota): ?>
         <article class="team-card">
-            <?php if (!empty($t['foto'])): ?>
+            <?php if (!empty($anggota['foto'])): ?>
                 <div class="team-photo">
-                    <img src="<?= BASE_URL ?>/assets/img/team/<?= e($t['foto']) ?>"
-                         alt="Foto <?= e($t['nama']) ?>" decoding="async">
+                    <img src="<?= BASE_URL ?>/assets/img/team/<?= e($anggota['foto']) ?>"
+                         alt="Foto <?= e($anggota['nama']) ?>" decoding="async">
                 </div>
             <?php else: ?>
-                <div class="team-photo is-empty" role="img" aria-label="Foto <?= e($t['nama']) ?> menyusul">
-                    <span class="team-initial"><?= e(avatar_huruf($t['nama'])) ?></span>
+                <div class="team-photo is-empty" role="img" aria-label="Foto <?= e($anggota['nama']) ?> menyusul">
+                    <span class="team-initial"><?= e(avatar_huruf($anggota['nama'])) ?></span>
                     <small>Foto menyusul</small>
                 </div>
             <?php endif; ?>
             <div class="team-body">
-                <h3 class="team-name"><?= e($t['nama']) ?></h3>
-                <span class="team-role"><?= e($t['peran']) ?></span>
-                <p class="team-bio"><?= e($t['bio']) ?></p>
+                <h3 class="team-name"><?= e($anggota['nama']) ?></h3>
+                <span class="team-role"><?= e($anggota['peran']) ?></span>
+                <p class="team-bio"><?= e($anggota['bio']) ?></p>
                 <div class="team-tools">
-                    <?php foreach ($t['tools'] as $tool): ?>
+                    <?php foreach ($anggota['tools'] as $tool): ?>
                         <span class="chip"><?= e($tool) ?></span>
                     <?php endforeach; ?>
                 </div>
