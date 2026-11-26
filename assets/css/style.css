@@ -1,6 +1,56 @@
 /* ============================================================
-   SAPA - Saluran Aspirasi & Penyampaian Aduan SMKN 7 Batam
-   Tema: kuning-hitam-putih (menyesuaikan logo SKAJU)
+   SAPA — assets/css/style.css
+   FONDASI TAMPILAN (dimuat SEBELUM glass.css)
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Mengatur warna dasar, tipografi, tata letak, dan komponen
+   standar seluruh halaman: navbar, kartu, tombol, form, tabel,
+   badge, diagram, halaman auth, detail laporan, dan responsif.
+
+   glass.css dimuat setelah file ini untuk menambah efek kaca.
+   main.js mengatur interaksi (tema, toast, dropdown, animasi).
+
+   PETA ISI (urutan besar)
+   01. Token warna & ukuran ......... :root
+   02. Reset & dasar halaman ........ *, body, container, judul
+   03. Navbar & dropdown ............ .navbar, .nav-menu, .dropdown
+   04. Modal & dialog ............... .modal-*, .prompt-modal-*
+   05. Tombol, alert, badge, chip ... .btn-*, .alert, .badge, .chip
+   06. Hero & statistik ............. .hero-*, .stat-*
+   07. Diagram laporan .............. .chart-*, .donut-*, .bar-*
+   08. Section, langkah, Tentang .... .section-*, .step-*, .about-*
+   09. Card, tabel, form ............ .card, .table, .form
+   10. Dropdown <select> kaca ....... .gs-* (dipakai main.js)
+   11. Halaman auth ................. .auth-*
+   12. Detail laporan & tanggapan ... .progress-*, .timeline-*, .chat-*
+   13. Lacak, filter, profil, FAQ ... .track-*, .filter-*, .profile-*
+   14. Footer & responsif ........... .footer, @media
+   15. Ikon, password, pagination ... .icon, .pw-*, .pagination
+   16. Toast, modal auth, tema ...... .toast-*, .auth-modal-*, [data-theme]
+   17. Animasi & mikro-interaksi .... .reveal, .ripple, .rows-in
+   18. Reduced motion ............... @media (prefers-reduced-motion)
+
+   KAMUS TOKEN UTAMA
+   --primary        kuning utama (aksen, tombol, garis aktif)
+   --primary-dark   kuning tua untuk teks di latar terang
+   --primary-soft   kuning sangat muda untuk latar chip
+   --ink            warna teks utama (hampir hitam)
+   --muted          teks sekunder (abu hangat)
+   --line           garis pemisah / border tipis
+   --bg             latar halaman
+   --card           latar kartu
+   --success        hijau status berhasil
+   --warning        oranye status menunggu
+   --info           biru status informasi
+   --danger         merah status error / hapus
+   --konfirmasi     ungu status menunggu konfirmasi
+   --radius         radius sudut standar
+   --shadow         bayangan kartu
+   --shadow-lg      bayangan kartu yang lebih besar
+
+   Token gelap ditulis di blok [data-theme="dark"] pada bagian
+   "TEMA GELAP". Komponen tidak ditulis ulang; hanya nilainya
+   yang diganti.
    ============================================================ */
 
 :root {

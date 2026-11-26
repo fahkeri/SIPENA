@@ -1,20 +1,76 @@
 /* ============================================================
-   SAPA — LAPISAN GLASSMORPHISM
+   SAPA — assets/css/glass.css
+   LAPISAN TAMPILAN KACA (GLASSMORPHISM)
    ------------------------------------------------------------
-   Dimuat SETELAH style.css, jadi semua aturan di sini menimpa
-   tampilan dasar tanpa mengubah struktur HTML atau warna brand.
+   FILE INI UNTUK APA?
+   Memberi efek "kaca buram" pada permukaan website: kartu, navbar,
+   form, tombol, tabel, modal, toast, dan dropdown.
 
-   Palet tetap: kuning #facc15, hitam #111111, putih/ krem.
-   Yang berubah hanya "bahan" permukaannya: kaca buram
-   (translucent + blur), sudut lebih membulat, garis tepi tipis
-   yang memantulkan cahaya, dan bayangan hangat yang lembut.
+   URUTAN PEMUATAN (penting):
+   1. style.css  = fondasi: warna, ukuran, tata letak tiap halaman.
+   2. glass.css  = lapisan kaca (file ini), dimuat SETELAH style.css.
+   3. main.js    = interaksi: tema, dropdown, toast, live search.
+   Karena dimuat belakangan, file ini boleh menimpa aturan style.css
+   tanpa mengubah HTML dan tanpa mengubah palet kuning–hitam–putih.
 
-   File ini bisa dihapus + tautannya dicabut dari includes/header.php
-   untuk kembali 100% ke tampilan lama (ada juga backup ZIP).
+   Palet tetap: kuning #facc15, hitam #111111, putih/krem.
+   Yang diubah hanya "bahan" permukaannya: tembus pandang + blur,
+   sudut lebih membulat, garis tepi tipis, bayangan hangat.
+
+   CARA MEMBATALKAN
+   Hapus <link> ke file ini di includes/header.php, dan tampilan
+   kembali 100% ke versi lama. Backup ZIP juga sudah dibuat.
+
+   PETA ISI FILE
+   00. Token kaca --g-* ...................... :root & [data-theme="dark"]
+   01. Latar dekoratif ......................... .glass-bg
+   02. Navbar .................................. .navbar
+   03. Permukaan kaca .......................... .card, .hero-card, dll.
+   04. Tombol .................................. .btn-primary, .btn-outline
+   05. Form .................................... .form input, .search-form
+   06. Tabel ................................... .table
+   07. Tab, paginasi, filter ................... .tab, .page-num
+   08. Chip, badge, trust ...................... .chip, .badge
+   09. Alert ................................... .alert
+   10. Toast & dialog konfirmasi ............... .toast, .toast-confirm
+   11. Modal & dropdown ........................ .modal-box, .dropdown-menu
+   12. Modal login/daftar ...................... .auth-modal-box
+   13. Timeline, progress, notifikasi .......... .timeline-*, .notif-item
+   14. Kartu privasi ........................... .privasi-card
+   15. Footer .................................. .footer
+   16. Penyesuaian layar kecil ................. @media (max-width: 720px)
+   17. Fallback ................................ @supports & reduced-transparency
+
+   KAMUS TOKEN KACA (--g-*)
+   Token adalah "variabel warna/bentuk" yang dipakai berulang.
+   Mengubah token di satu tempat = mengubah semua komponen sekaligus.
+
+   --g-surface         permukaan kaca tipis (kartu biasa)
+   --g-surface-strong  permukaan kaca lebih pekat (di atas konten ramai)
+   --g-surface-soft    permukaan kaca paling tipis (latar lembut)
+   --g-panel           panel mengambang (dropdown/toast/modal) — sengaja
+                       pekat supaya teks di dalamnya tidak tembus konten
+   --g-tint            lapisan warna kuning hangat untuk kartu hero
+   --g-sheen           kilau diagonal di atas permukaan kaca
+   --g-border          garis tepi terang (pantulan cahaya)
+   --g-border-soft     garis tepi tipis untuk pemisah halus
+   --g-edge            garis paling atas, meniru ketebalan kaca
+   --g-hairline        garis sangat tipis sebagai pengunci bentuk
+   --g-shadow          bayangan lembut berwarna hangat (kuning-cokelat)
+   --g-shadow-hover    bayangan saat kartu di-hover (sedikit lebih dalam)
+   --g-blur            besar blur kaca (dibuat lebih kecil di HP)
+   --g-radius          radius sudut kartu kaca
+   --g-radius-sm       radius sudut untuk elemen kecil di dalam kartu
+
+   Catatan: nilai warna di tiap bagian (mis. rgba(...)) adalah
+   variasi dari token di atas. Token dipakai untuk bagian yang
+   berulang; warna satu-kali-pakai ditulis langsung pada aturannya
+   agar mudah dibaca per komponen.
    ============================================================ */
 
+/* Token tema TERANG. Semua komponen di bawah memakai nilai ini. */
 :root {
-    /* Permukaan kaca */
+    /* Permukaan kaca: makin besar alpha, makin pekat. */
     --g-surface:        rgba(255, 253, 248, .32);
     --g-surface-strong: rgba(255, 253, 248, .60);
     --g-surface-soft:   rgba(255, 253, 248, .20);
@@ -42,6 +98,8 @@
     --g-radius-sm:      14px;
 }
 
+/* Token tema GELAP. Hanya nilai token yang ditimpa; aturan komponen
+   tidak ditulis ulang. Jadi satu komponen otomatis cocok di dua tema. */
 [data-theme="dark"] {
     --g-surface:        rgba(31, 29, 25, .52);
     --g-surface-strong: rgba(31, 29, 25, .76);
@@ -59,6 +117,8 @@
 
 /* ============================================================
    1. LATAR — gradasi hangat + pita cahaya (dekoratif, statis)
+   Dipakai di: includes/header.php (elemen .glass-bg).
+   Elemen ini pointer-events: none, jadi tidak menghalangi klik.
    ============================================================ */
 .glass-bg {
     position: fixed;
@@ -251,6 +311,8 @@
 
 /* ============================================================
    2. NAVBAR — kaca tipis yang menempel di atas
+   Dipakai di: includes/header.php (.navbar).
+   Kelas .is-scrolled ditambahkan oleh main.js saat halaman digulir.
    ============================================================ */
 .navbar {
     background: rgba(255, 253, 245, .52);
@@ -275,6 +337,8 @@
 
 /* ============================================================
    3. PERMUKAAN KACA — kartu, panel, langkah, kategori
+   Dipakai di: hampir semua halaman (.card, .hero-card, .stat-card,
+   .team-card, .faq-item, .notif-card, .user-card, dan sejenisnya).
    ============================================================ */
 .card,
 .chart-card,
@@ -396,6 +460,8 @@
 
 /* ============================================================
    4. TOMBOL
+   Dipakai di: semua halaman (.btn-primary, .btn-outline, .btn-danger).
+   Efek kaca hanya pada tombol; fungsi klik tetap sama.
    ============================================================ */
 .btn-primary {
     background: linear-gradient(135deg, #fde047 0%, #facc15 55%, #eab308 100%);
@@ -434,6 +500,8 @@
 
 /* ============================================================
    5. FORM — kolom isian semi-transparan
+   Dipakai di: buat_laporan.php, profil.php, pengaturan.php,
+   auth modal (includes/auth_modal.php), dan kolom pencarian.
    ============================================================ */
 .form input[type="text"],
 .form input[type="email"],
@@ -488,6 +556,8 @@
 
 /* ============================================================
    6. TABEL
+   Dipakai di: riwayat_publik.php, dashboard.php, panel admin
+   (index, validasi, proses, pengguna), dan superadmin.
    ============================================================ */
 .table th {
     background: rgba(255, 255, 255, .34);
@@ -512,6 +582,7 @@
 
 /* ============================================================
    7. TAB, PAGINASI, FILTER
+   Dipakai di: dashboard, riwayat_publik, panel admin.
    ============================================================ */
 .tab,
 .page-num {
@@ -549,6 +620,8 @@
 
 /* ============================================================
    8. CHIP, BADGE, TRUST
+   Dipakai di: kartu laporan (.chip kategori), badge status,
+   hero (.hero-tag, .trust-badge).
    ============================================================ */
 .hero-tag,
 .chip {
@@ -583,6 +656,8 @@
 
 /* ============================================================
    9. ALERT — tetap informatif, tidak boleh pudar
+   Dipakai di: pesan error/sukses form, alasan penolakan laporan.
+   Catatan: .alert SELALU tampil (tidak auto-hide) — lihat main.js.
    ============================================================ */
 .alert {
     -webkit-backdrop-filter: blur(12px);
@@ -608,6 +683,8 @@
 
 /* ============================================================
    10. TOAST & DIALOG KONFIRMASI
+   Dipakai di: semua halaman, lewat showToast() / showConfirm()
+   di main.js. Panel memakai --g-panel (pekat) supaya teks terbaca.
    ============================================================ */
 .toast {
     background: var(--g-sheen), var(--g-panel);
@@ -653,6 +730,9 @@
 
 /* ============================================================
    11. MODAL & DROPDOWN
+   Dipakai di: dropdown lonceng/avatar (includes/header.php),
+   modal ban/hapus/reset (panel admin), form ubah kategori.
+   Bagian .gs-* adalah dropdown kaca untuk <select> (main.js).
    ============================================================ */
 .modal-backdrop {
     background: rgba(17, 17, 17, .42);
@@ -748,6 +828,7 @@
 
 /* ============================================================
    12. MODAL LOGIN / DAFTAR
+   Dipakai di: includes/auth_modal.php (modal di index.php).
    ============================================================ */
 .auth-modal-backdrop {
     background: rgba(17, 17, 17, .45);
@@ -785,6 +866,8 @@
 
 /* ============================================================
    13. TIMELINE, PROGRESS, NOTIFIKASI
+   Dipakai di: detail_laporan.php, detail_publik.php, notifikasi.php,
+   dan bagian status pada dashboard.
    ============================================================ */
 .timeline-dot {
     background: rgba(255, 255, 255, .7);
@@ -823,6 +906,7 @@
 
 /* ============================================================
    14. KARTU PRIVASI (blok hitam) — kaca gelap beraksen kuning
+   Dipakai di: index.php (penjelasan kerahasiaan laporan).
    ============================================================ */
 .privasi-card {
     background: linear-gradient(135deg, rgba(17, 17, 17, .94) 0%, rgba(42, 34, 0, .92) 100%);
@@ -834,6 +918,7 @@
 
 /* ============================================================
    15. FOOTER — tetap hitam, diberi pendar kuning tipis
+   Dipakai di: includes/footer.php (semua halaman).
    ============================================================ */
 .footer {
     background:
@@ -844,6 +929,9 @@
 
 /* ============================================================
    16. PENYESUAIAN LAYAR KECIL
+   Dipakai di: semua halaman saat lebar layar <= 720px (HP).
+   Blur dikurangi supaya hemat tenaga; menu turun dibuat pekat
+   supaya teks menu tidak bercampur dengan konten di belakangnya.
    ============================================================ */
 @media (max-width: 720px) {
     :root {
@@ -905,6 +993,9 @@
 
 /* ============================================================
    17. FALLBACK — perangkat tanpa backdrop-filter / minta kurang transparan
+   Dipakai di: browser lama yang tidak mendukung backdrop-filter,
+   dan pengguna yang mengaktifkan "prefers-reduced-transparency".
+   Di kondisi ini, kaca diganti warna pekat agar teks tetap terbaca.
    ============================================================ */
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
     .card,
