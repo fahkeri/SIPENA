@@ -1,12 +1,32 @@
 <?php
-// Header bersama. Set $PAGE_TITLE dan $ACTIVE_MENU sebelum include file ini.
+/* ============================================================
+   FILE: includes/header.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Bagian atas semua halaman: <head>, CSS, latar dekoratif,
+   navbar, menu sesuai role, notifikasi lonceng, avatar, dan
+   penampil pesan flash (toast).
+
+   CARA PAKAI
+   Sebelum require file ini, halaman boleh mengisi:
+   - $PAGE_TITLE  = judul tab browser
+   - $ACTIVE_MENU = menu yang sedang aktif (home, dashboard, lapor, ...)
+
+   VARIABEL PENTING
+   $PAGE_TITLE   : judul halaman
+   $ACTIVE_MENU  : penanda menu aktif untuk class "active"
+   $auth_intent  : 'login'/'register' kalau modal auth harus langsung terbuka
+   $nav_unread   : jumlah notifikasi belum dibaca
+   $nav_notif    : 8 notifikasi terbaru untuk dropdown lonceng
+   $msg          : pesan flash yang diubah menjadi toast oleh main.js
+   ============================================================ */
 $PAGE_TITLE  = $PAGE_TITLE  ?? 'Sarana Pengaduan SMKN 7 Batam';
 $ACTIVE_MENU = $ACTIVE_MENU ?? '';
 
 // ?auth=login|register -> modal auth dibuka langsung (dipakai redirect & bookmark).
 $auth_intent = in_array($_GET['auth'] ?? '', ['login', 'register'], true) ? $_GET['auth'] : '';
 
-// Data navbar untuk user yang login (bell + avatar)
+// Data navbar untuk user yang login (lonceng + avatar).
 $nav_unread = 0;
 $nav_notif  = [];
 if (sudah_login()) {
@@ -14,6 +34,9 @@ if (sudah_login()) {
     $nav_notif  = ambil_notifikasi($koneksi, (int)$_SESSION['user_id'], 8);
 }
 ?>
+<!-- ============================================================
+     01. HEAD — meta, judul, tema awal, dan file CSS
+     ============================================================ -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -51,6 +74,9 @@ if (sudah_login()) {
     <span class="gb-ribbon"></span>
     <span class="gb-ring-1"></span>
 </div>
+<!-- ============================================================
+     04. NAVBAR — logo, menu sesuai role, tema, notifikasi, avatar
+     ============================================================ -->
 <nav class="navbar">
     <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
     <div class="container nav-inner">
@@ -63,6 +89,8 @@ if (sudah_login()) {
         </a>
         <button class="nav-toggle" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="nav-menu" onclick="document.querySelector('.nav-menu').classList.toggle('open')"><?= icon('menu', 22) ?></button>
         <ul class="nav-menu" id="nav-menu">
+            <?php /* Menu berbeda untuk tiap role. Tujuannya supaya tugas
+                     yang paling sering dipakai langsung terlihat. */ ?>
             <?php if (sudah_login() && is_admin()): ?>
                 <!-- Admin/Superadmin: menu diringkas, fitur staf masuk dropdown -->
                 <li><a class="<?= in_array($ACTIVE_MENU, ['admin','pengguna','kategori'], true) ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/index.php">Panel Admin</a></li>
@@ -80,17 +108,17 @@ if (sudah_login()) {
                 </li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
-            <?php elseif (sudah_login() && is_validator()): ?>
+            <?php elseif (sudah_login() && is_validator()): /* Petugas Validasi */ ?>
                 <li><a class="<?= $ACTIVE_MENU === 'validasi' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/validasi.php">Validasi Laporan</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
-            <?php elseif (sudah_login() && is_processor()): ?>
+            <?php elseif (sudah_login() && is_processor()): /* Petugas Proses */ ?>
                 <li><a class="<?= $ACTIVE_MENU === 'proses' ? 'active' : '' ?>" href="<?= BASE_URL ?>/admin/proses.php">Proses Laporan</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'publik' ? 'active' : '' ?>" href="<?= BASE_URL ?>/riwayat_publik.php">Riwayat Laporan</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lacak' ? 'active' : '' ?>" href="<?= BASE_URL ?>/lacak.php">Lacak Tiket</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'faq' ? 'active' : '' ?>" href="<?= BASE_URL ?>/faq.php">FAQ</a></li>
-            <?php elseif (sudah_login()): ?>
+            <?php elseif (sudah_login()): /* Siswa */ ?>
                 <!-- Siswa: dashboard → aksi utama → transparansi → bantuan -->
                 <li><a class="<?= $ACTIVE_MENU === 'dashboard' ? 'active' : '' ?>" href="<?= BASE_URL ?>/dashboard.php">Dashboard</a></li>
                 <li><a class="<?= $ACTIVE_MENU === 'lapor' ? 'active' : '' ?>" href="<?= BASE_URL ?>/buat_laporan.php">Buat Laporan</a></li>
@@ -133,15 +161,15 @@ if (sudah_login()) {
                             <p class="meta dropdown-empty">Belum ada notifikasi. Kabar terbaru soal laporanmu muncul di sini.</p>
                         <?php else: ?>
                             <div class="notif-list-scroll">
-                            <?php foreach ($nav_notif as $n): ?>
-                                <a href="<?= BASE_URL ?>/notifikasi.php?baca=<?= (int)$n['id'] ?>" class="notif-item<?= $n['dibaca'] ? '' : ' unread' ?>">
+                            <?php foreach ($nav_notif as $notif): ?>
+                                <a href="<?= BASE_URL ?>/notifikasi.php?baca=<?= (int)$notif['id'] ?>" class="notif-item<?= $notif['dibaca'] ? '' : ' unread' ?>">
                                     <span class="notif-dot" aria-hidden="true"></span>
                                     <span class="notif-text">
-                                        <strong><?= e($n['judul']) ?></strong>
-                                        <?php if ($n['isi'] !== '' && $n['isi'] !== null): ?>
-                                            <small><?= e($n['isi']) ?></small>
+                                        <strong><?= e($notif['judul']) ?></strong>
+                                        <?php if ($notif['isi'] !== '' && $notif['isi'] !== null): ?>
+                                            <small><?= e($notif['isi']) ?></small>
                                         <?php endif; ?>
-                                        <small class="meta"><?= e(waktu_lalu($n['dibuat'])) ?></small>
+                                        <small class="meta"><?= e(waktu_lalu($notif['dibuat'])) ?></small>
                                     </span>
                                 </a>
                             <?php endforeach; ?>
@@ -199,6 +227,10 @@ if (sudah_login()) {
     </div>
 </nav>
 <main class="container main-content">
+    <!-- ============================================================
+         05. FLASH MESSAGE — pesan sekali tampil dari session.
+         main.js mengubahnya menjadi toast (bukan alert browser).
+         ============================================================ -->
     <?php if ($msg = get_flash('success')): ?>
         <script>document.addEventListener('DOMContentLoaded',function(){showToast(<?= json_encode($msg) ?>,'success');});</script>
     <?php endif; ?>

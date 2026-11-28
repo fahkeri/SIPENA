@@ -1,14 +1,43 @@
 <?php
-/**
- * Diagram ringkasan laporan SAPA.
- * Dipakai di landing page (index.php) dan Riwayat Laporan (riwayat_publik.php).
- * Tanpa library luar — SVG & CSS murni supaya ringan dan ikut tema.
- */
+/* ============================================================
+   FILE: includes/charts.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Membuat diagram ringkasan laporan SAPA tanpa library luar.
+   Semua diagram digambar dengan SVG + CSS, jadi ringan dan
+   otomatis mengikuti tema terang/gelap.
+
+   DIPAKAI DI
+   - index.php (landing page)
+   - riwayat_publik.php (halaman Riwayat Laporan)
+
+   ALUR
+   1. sapa_data_diagram()     -> ambil angka dari database.
+   2. sapa_status_items()     -> ubah angka status jadi daftar item.
+   3. sapa_jenis_items()      -> ubah angka jenis jadi daftar item.
+   4. render_donut_chart()    -> diagram donut status.
+   5. render_bar_chart()      -> diagram batang jenis.
+   6. render_column_chart()   -> tren 6 bulan.
+   7. render_diagram_laporan()-> gabungkan semuanya.
+
+   ISTILAH DI FILE INI
+   $status  = jumlah laporan per status
+   $jenis   = jumlah laporan per jenis
+   $bulan   = data tren 6 bulan (key: YYYY-MM)
+   $items   = daftar item diagram: label, value, color
+   $r       = jari-jari lingkaran donut
+   $circ    = keliling lingkaran (2 x pi x r)
+   $len     = panjang potongan donut untuk satu item
+   $offset  = posisi mulai potongan donut
+   data-chart-tip = atribut yang dibaca main.js untuk tooltip
+   ============================================================ */
 
 /**
  * Ambil ringkasan laporan: status, jenis, dan tren 6 bulan terakhir.
  */
 function sapa_data_diagram($koneksi) {
+    // 1) Hitung laporan per status. Semua status diisi 0 dulu,
+    //    supaya status yang belum ada tetap tampil di diagram.
     $status_order = ['Menunggu Validasi', 'Diproses', 'Menunggu Konfirmasi', 'Selesai', 'Ditolak'];
     $status = array_fill_keys($status_order, 0);
     if ($res = $koneksi->query("SELECT status, COUNT(*) AS n FROM laporan GROUP BY status")) {
@@ -19,6 +48,7 @@ function sapa_data_diagram($koneksi) {
         }
     }
 
+    // 2) Hitung laporan per jenis (Pengaduan/Kritik/Saran).
     $jenis_order = ['Pengaduan', 'Kritik', 'Saran'];
     $jenis = array_fill_keys($jenis_order, 0);
     if ($res = $koneksi->query("SELECT jenis, COUNT(*) AS n FROM laporan GROUP BY jenis")) {
@@ -29,6 +59,8 @@ function sapa_data_diagram($koneksi) {
         }
     }
 
+    // 3) Siapkan 6 bulan terakhir (termasuk bulan ini).
+    //    Setiap bulan mulai dari nilai 0; nanti diisi dari query di bawah.
     $nama_bulan = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     $bulan_ini = new DateTimeImmutable('first day of this month');
     $bulan = [];
@@ -87,15 +119,16 @@ function sapa_jenis_items($jenis) {
  */
 function render_donut_chart($items, $total, $caption = 'laporan') {
     $total = max(0, (int)$total);
-    $r = 52;
-    $circ = 2 * M_PI * $r;
-    $offset = 0;
-    $segments = '';
-    $i = 0;
+    $r = 52;                    // jari-jari donut
+    $circ = 2 * M_PI * $r;      // keliling lingkaran
+    $offset = 0;                // posisi mulai potongan berikutnya
+    $segments = '';             // kumpulan <circle> untuk tiap status
+    $i = 0;                     // nomor urut untuk animasi CSS
 
     foreach ($items as $item) {
         $value = max(0, (int)$item['value']);
         if ($value === 0 || $total === 0) continue;
+        // Panjang busur = porsi nilai terhadap total.
         $len = ($value / $total) * $circ;
         $pct = (int)round($value / $total * 100);
         $segments .= '<circle cx="70" cy="70" r="' . $r . '" fill="none" stroke-width="16"'
@@ -141,6 +174,7 @@ function render_donut_chart($items, $total, $caption = 'laporan') {
  * Bar chart horizontal untuk jenis laporan.
  */
 function render_bar_chart($items, $total = null) {
+    // Cari nilai terbesar untuk menentukan skala panjang batang.
     $max = 1;
     foreach ($items as $item) {
         $max = max($max, (int)$item['value']);
@@ -150,6 +184,7 @@ function render_bar_chart($items, $total = null) {
     $i = 0;
     foreach ($items as $item) {
         $value = max(0, (int)$item['value']);
+        // Lebar batang: 4% minimum supaya batang kecil tetap terlihat.
         $width = $value > 0 ? max(4, (int)round($value / $max * 100)) : 0;
         $pct = $total > 0 ? (int)round($value / $total * 100) : 0;
         $html .= '<div class="bar-row" tabindex="0" role="button" aria-pressed="false"'
@@ -174,11 +209,13 @@ function render_bar_chart($items, $total = null) {
  * Column chart tren 6 bulan terakhir.
  */
 function render_column_chart($bulan) {
+    // Skala tinggi kolom mengikuti nilai tertinggi dalam 6 bulan.
     $max = 1;
     foreach ($bulan as $b) {
         $max = max($max, (int)$b['value']);
     }
 
+    // Total semua bulan, dipakai untuk menghitung persentase.
     $total_bulan = 0;
     foreach ($bulan as $b) {
         $total_bulan += (int)$b['value'];
@@ -188,6 +225,7 @@ function render_column_chart($bulan) {
     $i = 0;
     foreach ($bulan as $b) {
         $value = (int)$b['value'];
+        // Tinggi kolom: 8% minimum supaya bulan yang sedikit tetap terlihat.
         $height = $value > 0 ? max(8, (int)round($value / $max * 100)) : 0;
         $pct = $total_bulan > 0 ? (int)round($value / $total_bulan * 100) : 0;
         $html .= '<div class="chart-col" tabindex="0" role="button" aria-pressed="false"'

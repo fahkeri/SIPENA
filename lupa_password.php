@@ -1,4 +1,24 @@
 <?php
+/* ============================================================
+   FILE: lupa_password.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Alur reset password mandiri dalam DUA tahap:
+   Tahap 1 = verifikasi identitas (NIS + email terdaftar).
+   Tahap 2 = buat password baru.
+   Verifikasi tahap 1 hanya berlaku 10 menit.
+
+   KEAMANAN
+   - Wajib CSRF token di tiap form.
+   - Password baru di-hash sebelum disimpan.
+   - Setelah berhasil -> session reset dihapus -> pindah ke login.
+
+   VARIABEL PENTING
+   $tahap                : 1 = verifikasi, 2 = buat password baru
+   $user_terverifikasi   : data pengguna yang identitasnya cocok
+   $_SESSION['reset_uid']: id pengguna yang boleh reset password
+   $_SESSION['reset_exp']: batas waktu sesi reset (10 menit)
+   ============================================================ */
 require __DIR__ . '/config/koneksi.php';
 
 // Batal verifikasi
@@ -14,10 +34,10 @@ if (sudah_login()) {
 }
 
 $error = '';
-$step = 1; // 1 = verifikasi identitas, 2 = reset password
-$verified_user = null;
+$tahap = 1; // 1 = verifikasi identitas, 2 = reset password
+$user_terverifikasi = null;
 
-// Step 1: verifikasi NIS + email
+// TAHAP 1: verifikasi identitas (NIS + email harus cocok di database).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['step'] ?? '') === '1') {
     csrf_check_or_die();
     $nis = trim($_POST['nis'] ?? '');
@@ -37,37 +57,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['step'] ?? '') === '1') {
             $_SESSION['reset_uid'] = $user['id'];
             $_SESSION['reset_nama'] = $user['nama'];
             $_SESSION['reset_exp'] = time() + 600;
-            $step = 2;
-            $verified_user = $user;
+            $tahap = 2;
+            $user_terverifikasi = $user;
         }
     }
 }
 
-// Step 2: reset password
+// TAHAP 2: buat password baru (hanya kalau sesi verifikasi masih berlaku).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['step'] ?? '') === '2') {
     csrf_check_or_die();
-    $uid = $_SESSION['reset_uid'] ?? null;
-    $exp = $_SESSION['reset_exp'] ?? 0;
-    if (!$uid || time() > $exp) {
+    $id_user_reset = $_SESSION['reset_uid'] ?? null;
+    $waktu_kadaluarsa = $_SESSION['reset_exp'] ?? 0;
+    if (!$id_user_reset || time() > $waktu_kadaluarsa) {
         $error = 'Sesi reset kadaluarsa. Silakan verifikasi ulang.';
         unset($_SESSION['reset_uid'], $_SESSION['reset_nama'], $_SESSION['reset_exp']);
-        $step = 1;
+        $tahap = 1;
     } else {
-        $baru = $_POST['password_baru'] ?? '';
-        $ulang = $_POST['password_ulang'] ?? '';
-        if (strlen($baru) < 8) {
+        $password_baru = $_POST['password_baru'] ?? '';
+        $password_ulang = $_POST['password_ulang'] ?? '';
+        if (strlen($password_baru) < 8) {
             $error = 'Password baru minimal 8 karakter.';
-            $step = 2;
-        } elseif (!preg_match('/[A-Za-z]/', $baru) || !preg_match('/[0-9]/', $baru)) {
+            $tahap = 2;
+        } elseif (!preg_match('/[A-Za-z]/', $password_baru) || !preg_match('/[0-9]/', $password_baru)) {
             $error = 'Password harus mengandung huruf dan angka.';
-            $step = 2;
-        } elseif ($baru !== $ulang) {
+            $tahap = 2;
+        } elseif ($password_baru !== $password_ulang) {
             $error = 'Konfirmasi password tidak cocok.';
-            $step = 2;
+            $tahap = 2;
         } else {
-            $hash = password_hash($baru, PASSWORD_DEFAULT);
+            $hash = password_hash($password_baru, PASSWORD_DEFAULT);
             $stmt = $koneksi->prepare('UPDATE users SET password = ? WHERE id = ?');
-            $stmt->bind_param('si', $hash, $uid);
+            $stmt->bind_param('si', $hash, $id_user_reset);
             $stmt->execute();
             $stmt->close();
             unset($_SESSION['reset_uid'], $_SESSION['reset_nama'], $_SESSION['reset_exp']);
@@ -76,16 +96,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['step'] ?? '') === '2') {
             exit;
         }
         // agar nama tetap tampil
-        if ($step === 2) {
-            $verified_user = ['nama' => $_SESSION['reset_nama'] ?? ''];
+        if ($tahap === 2) {
+            $user_terverifikasi = ['nama' => $_SESSION['reset_nama'] ?? ''];
         }
     }
 }
 
 // Jika sudah ada sesi reset aktif (habis error di step 2), tetap di step 2
-if ($step === 1 && isset($_SESSION['reset_uid']) && time() < ($_SESSION['reset_exp'] ?? 0)) {
-    $step = 2;
-    $verified_user = ['nama' => $_SESSION['reset_nama'] ?? ''];
+if ($tahap === 1 && isset($_SESSION['reset_uid']) && time() < ($_SESSION['reset_exp'] ?? 0)) {
+    $tahap = 2;
+    $user_terverifikasi = ['nama' => $_SESSION['reset_nama'] ?? ''];
 }
 
 $PAGE_TITLE = 'Lupa Password';
@@ -100,10 +120,10 @@ require __DIR__ . '/includes/header.php';
         <div class="auth-header">
             <span class="auth-icon"><?= icon('key', 24) ?></span>
             <h1>Lupa Password</h1>
-            <?php if ($step === 1): ?>
+            <?php if ($tahap === 1): ?>
                 <p>Masukkan NIS & email terdaftar untuk verifikasi.</p>
             <?php else: ?>
-                <p>Halo, <strong><?= e($verified_user['nama'] ?? '') ?></strong> — buat password baru.</p>
+                <p>Halo, <strong><?= e($user_terverifikasi['nama'] ?? '') ?></strong> — buat password baru.</p>
             <?php endif; ?>
         </div>
 
@@ -111,7 +131,8 @@ require __DIR__ . '/includes/header.php';
             <div class="alert alert-error"><?= icon('alert-triangle') ?> <?= e($error) ?></div>
         <?php endif; ?>
 
-        <?php if ($step === 1): ?>
+        <?php if ($tahap === 1): ?>
+            <!-- Form TAHAP 1: cocokkan NIS + email. -->
             <form method="POST" class="form">
                 <?= csrf_field() ?>
                 <input type="hidden" name="step" value="1">
@@ -130,6 +151,7 @@ require __DIR__ . '/includes/header.php';
             <p class="auth-switch"><a href="<?= e(url_auth('login')) ?>"><?= icon('arrow-left',14) ?> Kembali ke Login</a></p>
             <p class="meta" style="text-align:center;margin-top:10px;font-size:.82rem">Tidak ingat email? Hubungi admin sekolah untuk reset manual.</p>
         <?php else: ?>
+            <!-- Form TAHAP 2: buat & konfirmasi password baru. -->
             <div class="alert alert-success" style="margin-bottom:16px"><?= icon('check-circle') ?> Identitas terverifikasi. Silakan buat password baru (berlaku 10 menit).</div>
             <form method="POST" class="form">
                 <?= csrf_field() ?>

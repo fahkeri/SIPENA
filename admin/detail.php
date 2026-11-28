@@ -1,4 +1,36 @@
 <?php
+/* ============================================================
+   FILE: admin/detail.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Halaman kerja staf untuk SATU laporan. Di sini alur status
+   dijalankan: validasi -> proses -> konfirmasi -> selesai.
+
+   ALUR STATUS (state machine)
+   Menunggu Validasi --validasi--> Diproses
+   Menunggu Validasi --tolak-----> Ditolak
+   Diproses ----------ajukan_selesai--> Menunggu Konfirmasi
+   Menunggu Konfirmasi --finalisasi--> Selesai
+   Menunggu Konfirmasi --kembalikan--> Diproses
+   (Admin juga bisa hapus laporan.)
+
+   HAK AKSES / FLAG
+   $boleh_validasi : petugas_validasi, admin, superadmin
+   $boleh_proses   : petugas_proses, admin, superadmin
+   $boleh_final    : admin, superadmin
+   $lihat_internal : admin, superadmin, petugas_proses (alur internal)
+   $boleh_lihat_identitas : admin, superadmin, petugas_validasi
+
+   AKSI POST (name="_aksi")
+   hapus, validasi, tolak, alur, ajukan_selesai, finalisasi,
+   kembalikan, tanggapan.
+
+   VARIABEL PENTING
+   $id            : id laporan yang dibuka
+   $laporan       : data laporan
+   $tanggapan     : daftar tanggapan untuk pelapor
+   $alur_list     : catatan alur internal (validasi/proses/dll.)
+   ============================================================ */
 require __DIR__ . '/../config/koneksi.php';
 wajib_staf_laporan();
 
@@ -30,7 +62,8 @@ $nama_tampil = ((int)$laporan['anonim'] === 1 && !$boleh_lihat_identitas) ? 'Ano
 $kembali_url = BASE_URL . halaman_utama_role();
 
 // ============================================================
-// Aksi POST
+// AKSI POST — setiap cabang mengubah status + mencatat alur +
+// mengirim notifikasi. $aksi menentukan cabang yang dijalankan.
 // ============================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check_or_die();
@@ -286,6 +319,8 @@ require __DIR__ . '/../includes/header.php';
         <?= progress_status_html($laporan['status'], waktu_tahap_laporan($koneksi, (int)$laporan['id'], $laporan['created_at'])) ?>
 
         <?php if ($lihat_internal): ?>
+            <!-- Timeline internal: validasi, proses, penolakan, dll.
+                 Hanya admin/superadmin/petugas proses yang melihat. -->
             <div class="timeline-wrap" style="margin-top:26px">
                 <h2 style="font-size:1.05rem;margin-bottom:14px"><?= icon('shield', 18) ?> Alur Proses Internal <span class="badge badge-secondary"><?= count($alur_list) ?></span></h2>
                 <?php if (!$alur_list): ?>
@@ -302,21 +337,22 @@ require __DIR__ . '/../includes/header.php';
                             'selesai'        => ['check-circle', 'Selesai', 'timeline-selesai'],
                             'catatan'        => ['pen', 'Catatan', 'timeline-catatan'],
                         ];
-                        foreach ($alur_list as $a):
-                            $m = $map_tipe[$a['tipe']] ?? ['pen', ucfirst($a['tipe']), 'timeline-catatan'];
+                        foreach ($alur_list as $catatan):
+                            // Info tampilan per tipe alur: [ikon, label, class warna].
+                            $info_tipe = $map_tipe[$catatan['tipe']] ?? ['pen', ucfirst($catatan['tipe']), 'timeline-catatan'];
                         ?>
                             <div class="timeline-item">
-                                <span class="timeline-dot <?= $m[2] ?>"><?= icon($m[0], 15) ?></span>
+                                <span class="timeline-dot <?= $info_tipe[2] ?>"><?= icon($info_tipe[0], 15) ?></span>
                                 <div class="timeline-body">
                                     <div class="timeline-head">
-                                        <strong><?= e($a['nama']) ?></strong>
-                                        <span class="badge badge-info"><?= e(label_role($a['role'])) ?></span>
-                                        <span class="badge badge-secondary"><?= e($m[1]) ?></span>
-                                        <small class="meta"><?= date('d M Y, H:i', strtotime($a['created_at'])) ?></small>
+                                        <strong><?= e($catatan['nama']) ?></strong>
+                                        <span class="badge badge-info"><?= e(label_role($catatan['role'])) ?></span>
+                                        <span class="badge badge-secondary"><?= e($info_tipe[1]) ?></span>
+                                        <small class="meta"><?= date('d M Y, H:i', strtotime($catatan['created_at'])) ?></small>
                                     </div>
-                                    <?php if (!empty($a['isi'])): ?><p><?= nl2br(e($a['isi'])) ?></p><?php endif; ?>
-                                    <?php if (!empty($a['foto'])): ?>
-                                        <a href="<?= BASE_URL ?>/uploads/<?= e($a['foto']) ?>" target="_blank"><img src="<?= BASE_URL ?>/uploads/<?= e($a['foto']) ?>" alt="Foto proses" class="timeline-foto" loading="lazy"></a>
+                                    <?php if (!empty($catatan['isi'])): ?><p><?= nl2br(e($catatan['isi'])) ?></p><?php endif; ?>
+                                    <?php if (!empty($catatan['foto'])): ?>
+                                        <a href="<?= BASE_URL ?>/uploads/<?= e($catatan['foto']) ?>" target="_blank"><img src="<?= BASE_URL ?>/uploads/<?= e($catatan['foto']) ?>" alt="Foto proses" class="timeline-foto" loading="lazy"></a>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -327,8 +363,10 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </div>
 
+    <!-- Kolom kanan: aksi sesuai status & role, lalu tanggapan. -->
     <div>
         <?php if ($laporan['status'] === 'Menunggu Validasi' && $boleh_validasi): ?>
+            <!-- Aksi untuk Petugas Validasi: terima atau tolak. -->
             <div class="card">
                 <h2><?= icon('check-circle', 20) ?> Validasi Laporan</h2>
                 <p class="meta">Cek kebenaran laporan. Valid = lanjut ke Petugas Proses. Tidak valid = tolak + beri alasan.</p>
@@ -359,6 +397,7 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
 
         <?php if ($laporan['status'] === 'Diproses' && $boleh_proses): ?>
+            <!-- Aksi untuk Petugas Proses: catat alur + ajukan selesai. -->
             <div class="card">
                 <h2><?= icon('tool', 20) ?> Tambah Alur Proses</h2>
                 <p class="meta">Catatan ini internal — hanya admin, superadmin, dan petugas proses yang melihat.</p>
@@ -393,6 +432,7 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
 
         <?php if ($laporan['status'] === 'Menunggu Konfirmasi' && $boleh_final): ?>
+            <!-- Aksi untuk Admin: finalisasi selesai atau kembalikan. -->
             <div class="card">
                 <h2><?= icon('shield', 20) ?> Konfirmasi Akhir</h2>
                 <p class="meta">Petugas proses sudah mengajukan selesai. Cek alur proses sebelum memutuskan.</p>
@@ -429,20 +469,21 @@ require __DIR__ . '/../includes/header.php';
             </div>
         <?php endif; ?>
 
+        <!-- Tanggapan untuk pelapor (bukan catatan internal). -->
         <div class="card">
             <h2><?= icon('message-circle', 20) ?> Tanggapan Sekolah (<?= $tanggapan->num_rows ?>)</h2>
             <?php if ($tanggapan->num_rows === 0): ?>
                 <p class="meta">Belum ada tanggapan untuk pelapor.</p>
             <?php else: ?>
                 <div class="chat-list">
-                    <?php while ($t = $tanggapan->fetch_assoc()): ?>
+                    <?php while ($balasan = $tanggapan->fetch_assoc()): ?>
                         <div class="chat-item">
                             <div class="chat-head">
-                                <strong><?= e($t['nama_admin']) ?></strong>
-                                <span class="badge badge-info"><?= e(label_role($t['role_admin'])) ?></span>
+                                <strong><?= e($balasan['nama_admin']) ?></strong>
+                                <span class="badge badge-info"><?= e(label_role($balasan['role_admin'])) ?></span>
                             </div>
-                            <p><?= nl2br(e($t['isi'])) ?></p>
-                            <small class="meta"><?= date('d M Y, H:i', strtotime($t['created_at'])) ?> · <?= e(waktu_lalu($t['created_at'])) ?></small>
+                            <p><?= nl2br(e($balasan['isi'])) ?></p>
+                            <small class="meta"><?= date('d M Y, H:i', strtotime($balasan['created_at'])) ?> · <?= e(waktu_lalu($balasan['created_at'])) ?></small>
                         </div>
                     <?php endwhile; ?>
                 </div>

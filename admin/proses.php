@@ -1,7 +1,24 @@
 <?php
+/* ============================================================
+   FILE: admin/proses.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Antrean laporan untuk Petugas Proses. Menampilkan laporan
+   berstatus Diproses / Menunggu Konfirmasi / Selesai.
+   Tindak lanjut (catat alur + foto) dilakukan di admin/detail.php.
+
+   HAK AKSES
+   Petugas Proses, admin, dan superadmin (wajib_proses).
+
+   VARIABEL PENTING
+   $filter          : status yang sedang dilihat (default Diproses)
+   $ringkasan_status: jumlah laporan per status
+   $daftar_laporan  : 5 laporan pada halaman aktif
+   ============================================================ */
 require __DIR__ . '/../config/koneksi.php';
 wajib_proses();
 
+// Status yang boleh dilihat di halaman ini.
 $filter = $_GET['status'] ?? 'Diproses';
 $daftar_status = ['Diproses', 'Menunggu Konfirmasi', 'Selesai'];
 if (!in_array($filter, $daftar_status, true)) $filter = 'Diproses';
@@ -10,25 +27,29 @@ $cari = trim($_GET['q'] ?? '');
 $page = max(1, (int)($_GET['page'] ?? 1));
 $per_page = 5;
 
-$stat = $koneksi->query("SELECT
+$ringkasan_status = $koneksi->query("SELECT
     SUM(status='Diproses') AS diproses,
     SUM(status='Menunggu Konfirmasi') AS menunggu_konfirmasi,
     SUM(status='Selesai') AS selesai
     FROM laporan")->fetch_assoc();
 
+// Query pertama: hitung total laporan sesuai status & pencarian.
 $count_sql = "SELECT COUNT(*) AS n FROM laporan l JOIN users u ON u.id=l.user_id WHERE l.status=?";
 $count_params = [$filter]; $count_types = 's';
 if ($cari !== '') {
     $count_sql .= " AND (l.judul LIKE ? OR l.no_tiket LIKE ? OR u.nama LIKE ?)";
     $like = "%$cari%"; $count_params[] = $like; $count_params[] = $like; $count_params[] = $like; $count_types .= 'sss';
 }
-$cs = $koneksi->prepare($count_sql);
-$cs->bind_param($count_types, ...$count_params);
-$cs->execute(); $total_rows = (int)$cs->get_result()->fetch_assoc()['n']; $cs->close();
+$stmt_hitung = $koneksi->prepare($count_sql);
+$stmt_hitung->bind_param($count_types, ...$count_params);
+$stmt_hitung->execute();
+$total_rows = (int)$stmt_hitung->get_result()->fetch_assoc()['n'];
+$stmt_hitung->close();
 $total_pages = max(1, (int)ceil($total_rows / $per_page));
 if ($page > $total_pages) $page = $total_pages;
 $offset = ($page - 1) * $per_page;
 
+// Query kedua: ambil 5 laporan untuk ditampilkan.
 $sql = "SELECT l.*, k.nama AS kategori, u.nama AS pelapor, u.nis
         FROM laporan l JOIN kategori k ON k.id=l.kategori_id JOIN users u ON u.id=l.user_id
         WHERE l.status=?";
@@ -42,9 +63,14 @@ $params[] = $per_page; $params[] = $offset; $types .= 'ii';
 $stmt = $koneksi->prepare($sql);
 $stmt->bind_param($types, ...$params);
 $stmt->execute();
-$daftar = $stmt->get_result();
+$daftar_laporan = $stmt->get_result();
 
-function ppage($p) { $qs = $_GET; $qs['page'] = $p; return '?' . http_build_query($qs); }
+// Bentuk URL halaman tertentu sambil mempertahankan filter & pencarian.
+function ppage($nomor_halaman) {
+    $parameter_url = $_GET;
+    $parameter_url['page'] = $nomor_halaman;
+    return '?' . http_build_query($parameter_url);
+}
 
 $PAGE_TITLE = 'Proses Laporan';
 $ACTIVE_MENU = 'proses';
@@ -61,10 +87,11 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 </div>
 
+<!-- Ringkasan jumlah laporan di tiap tahap proses. -->
 <div class="stat-grid dashboard-stats">
-    <div class="stat-card stat-diproses"><span class="stat-icon"><?= icon('tool', 22) ?></span><span class="stat-num"><?= (int)$stat['diproses'] ?></span><span class="stat-label">Perlu Ditindak</span></div>
-    <div class="stat-card stat-konfirmasi"><span class="stat-icon"><?= icon('shield', 22) ?></span><span class="stat-num"><?= (int)$stat['menunggu_konfirmasi'] ?></span><span class="stat-label">Menunggu Konfirmasi</span></div>
-    <div class="stat-card stat-selesai"><span class="stat-icon"><?= icon('check-circle', 22) ?></span><span class="stat-num"><?= (int)$stat['selesai'] ?></span><span class="stat-label">Selesai</span></div>
+    <div class="stat-card stat-diproses"><span class="stat-icon"><?= icon('tool', 22) ?></span><span class="stat-num"><?= (int)$ringkasan_status['diproses'] ?></span><span class="stat-label">Perlu Ditindak</span></div>
+    <div class="stat-card stat-konfirmasi"><span class="stat-icon"><?= icon('shield', 22) ?></span><span class="stat-num"><?= (int)$ringkasan_status['menunggu_konfirmasi'] ?></span><span class="stat-label">Menunggu Konfirmasi</span></div>
+    <div class="stat-card stat-selesai"><span class="stat-icon"><?= icon('check-circle', 22) ?></span><span class="stat-num"><?= (int)$ringkasan_status['selesai'] ?></span><span class="stat-label">Selesai</span></div>
 </div>
 
 <div class="alert alert-info" style="margin-bottom:16px">
@@ -94,36 +121,37 @@ require __DIR__ . '/../includes/header.php';
         </form>
     </div>
 
-    <?php if ($daftar->num_rows === 0): ?>
+    <?php if ($daftar_laporan->num_rows === 0): ?>
         <div class="empty-state">
             <span><?= icon('inbox', 44) ?></span>
             <p>Tidak ada laporan di antrean <strong><?= e($filter) ?></strong>.</p>
         </div>
     <?php else: ?>
+        <!-- Tabel antrean proses. Tombol menuju detail untuk tindak lanjut. -->
         <div class="table-wrap">
             <table class="table">
                 <thead><tr><th>No. Tiket</th><th>Judul / Lokasi</th><th>Pelapor</th><th>Kategori</th><th>Status</th><th>Masuk</th><th>Aksi</th></tr></thead>
                 <tbody>
-                    <?php while ($row = $daftar->fetch_assoc()): ?>
+                    <?php while ($baris = $daftar_laporan->fetch_assoc()): ?>
                     <tr>
-                        <td><code><?= e($row['no_tiket']) ?></code><br><small class="meta"><?= e(waktu_lalu($row['created_at'])) ?></small></td>
+                        <td><code><?= e($baris['no_tiket']) ?></code><br><small class="meta"><?= e(waktu_lalu($baris['created_at'])) ?></small></td>
                         <td>
-                            <strong><?= e(mb_strimwidth($row['judul'], 0, 40, '…')) ?></strong><br>
-                            <?= badge_jenis($row['jenis']) ?>
+                            <strong><?= e(mb_strimwidth($baris['judul'], 0, 40, '…')) ?></strong><br>
+                            <?= badge_jenis($baris['jenis']) ?>
                         </td>
                         <td>
-                            <?php if ((int)$row['anonim'] === 1): ?>
+                            <?php if ((int)$baris['anonim'] === 1): ?>
                                 <span class="badge badge-secondary"><?= icon('eye-off', 11) ?> Anonim</span>
                             <?php else: ?>
-                                <?= e($row['pelapor']) ?><br><small class="meta"><?= e($row['nis']) ?></small>
+                                <?= e($baris['pelapor']) ?><br><small class="meta"><?= e($baris['nis']) ?></small>
                             <?php endif; ?>
                         </td>
-                        <td><span class="chip" style="font-size:.78rem"><?= e($row['kategori']) ?></span></td>
-                        <td><?= badge_status($row['status']) ?></td>
-                        <td><?= date('d M Y', strtotime($row['created_at'])) ?></td>
+                        <td><span class="chip" style="font-size:.78rem"><?= e($baris['kategori']) ?></span></td>
+                        <td><?= badge_status($baris['status']) ?></td>
+                        <td><?= date('d M Y', strtotime($baris['created_at'])) ?></td>
                         <td>
-                            <a class="btn btn-sm <?= $row['status'] === 'Diproses' ? 'btn-primary' : 'btn-outline' ?>" href="<?= BASE_URL ?>/admin/detail.php?id=<?= (int)$row['id'] ?>">
-                                <?= $row['status'] === 'Diproses' ? icon('tool', 14) . ' Tindak Lanjuti' : icon('eye', 14) . ' Lihat' ?>
+                            <a class="btn btn-sm <?= $baris['status'] === 'Diproses' ? 'btn-primary' : 'btn-outline' ?>" href="<?= BASE_URL ?>/admin/detail.php?id=<?= (int)$baris['id'] ?>">
+                                <?= $baris['status'] === 'Diproses' ? icon('tool', 14) . ' Tindak Lanjuti' : icon('eye', 14) . ' Lihat' ?>
                             </a>
                         </td>
                     </tr>

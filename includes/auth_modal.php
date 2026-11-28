@@ -1,4 +1,22 @@
 <?php
+/* ============================================================
+   FILE: includes/auth_modal.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Modal login & daftar yang muncul di atas halaman (bukan
+   halaman terpisah). Dipakai di semua halaman lewat footer.php.
+
+   ISI
+   1. Bagian PHP: menentukan mode awal (login/daftar) dan
+      menyiapkan soal verifikasi manusia (bot check).
+   2. HTML: panel kiri (branding) + panel kanan (form login/daftar).
+   3. JavaScript: menggeser panel, memuat soal bot, mengunci
+      fokus di dalam modal, dan menutup dengan Esc.
+
+   CATATAN
+   Form login dikirim ke login.php, form daftar ke register.php.
+   Keduanya memakai CSRF token.
+   ============================================================ */
 if (!sudah_login()):
 // Modal auth dibuka otomatis kalau halaman diakses dengan ?auth=login|register
 // (mis. setelah redirect wajib_login, setelah error, atau dari tautan lama).
@@ -7,10 +25,10 @@ $auth_awal = in_array($_GET['auth'] ?? '', ['login', 'register'], true) ? $_GET[
 // Cadangan tanpa JavaScript: siapkan soal verifikasi di server supaya form
 // tetap bisa dikirim walau fetch() tidak jalan.
 if ($auth_awal !== '' && (empty($_SESSION['botcheck_login_tanya']) || empty($_SESSION['botcheck_login_jawab']))) {
-    $a = random_int(1, 9);
-    $b = random_int(2, 9);
-    $_SESSION['botcheck_login_jawab'] = (string)($a + $b);
-    $_SESSION['botcheck_login_tanya'] = "$a + $b = ?";
+    $angka1 = random_int(1, 9);
+    $angka2 = random_int(2, 9);
+    $_SESSION['botcheck_login_jawab'] = (string)($angka1 + $angka2);
+    $_SESSION['botcheck_login_tanya'] = "$angka1 + $angka2 = ?";
     $_SESSION['botcheck_login_time'] = time();
 }
 $botcheck_tanya = (string)($_SESSION['botcheck_login_tanya'] ?? '');
@@ -50,6 +68,8 @@ $is_register = $auth_awal === 'register';
                         <h1>Masuk ke SAPA</h1>
                         <p>Login dengan NIS dan password untuk melanjutkan.</p>
                     </div>
+                    <!-- Form login: NIS + password + verifikasi manusia.
+                         Dikirim ke login.php (bukan diproses di file ini). -->
                     <form method="POST" action="<?= BASE_URL ?>/login.php" class="form" id="authLoginForm" autocomplete="on">
                         <?= csrf_field() ?>
                         <input type="hidden" name="next" id="authNext" value="/buat_laporan.php">
@@ -86,6 +106,8 @@ $is_register = $auth_awal === 'register';
                         <h1>Buat Akun Baru</h1>
                         <p>Daftar untuk mulai menyampaikan aspirasi — gratis &amp; cepat.</p>
                     </div>
+                    <!-- Form daftar: akun baru masuk status pending (harus di-approve admin).
+                         Dikirim ke register.php. -->
                     <form method="POST" action="<?= BASE_URL ?>/register.php" class="form" id="authRegisterForm">
                         <?= csrf_field() ?>
                         <input type="hidden" name="next" value="/dashboard.php">
@@ -126,7 +148,19 @@ $is_register = $auth_awal === 'register';
 
 <script>
 window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
+/* ============================================================
+   JS MODAL AUTH
+   ------------------------------------------------------------
+   Tugas script ini:
+   1. Menyimpan elemen penting (modal, slider, panel, tab).
+   2. Mengganti mode login <-> daftar (slider bergeser).
+   3. Memuat soal verifikasi manusia dari api/botcheck.php.
+   4. Mengunci fokus di dalam modal + inert latar belakang.
+   5. Membuka/menutup modal dari tombol mana pun yang punya
+      atribut data-auth-open / data-auth-close.
+   ============================================================ */
 (function () {
+    // Elemen utama modal.
     var modal = document.getElementById('authModal');
     if (!modal) return;
     var box = modal.querySelector('.auth-modal-box');
@@ -151,6 +185,7 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
         if (qn) { NEXT_DEFAULT = qn; if (nextInput) nextInput.value = qn; }
     } catch (e) {}
 
+    // Samakan status tab (aria-selected + urutan Tab) dengan mode aktif.
     function sinkronTab() {
         if (tabBar) tabBar.classList.toggle('is-register', current === 'register');
         Array.prototype.forEach.call(tabButtons, function (btn) {
@@ -160,6 +195,7 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
         });
     }
 
+    // Ambil soal verifikasi manusia terbaru dari server (tanpa reload).
     function muatBotcheck() {
         var chip = document.getElementById('authBotQuestion');
         if (!chip) return;
@@ -169,6 +205,7 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
             .catch(function () { /* biarkan soal dari server tetap tampil */ });
     }
 
+    // Ganti panel: 'login' atau 'register'. Slider ikut bergeser.
     function setMode(mode) {
         current = mode === 'register' ? 'register' : 'login';
         slider.classList.toggle('is-register', current === 'register');
@@ -202,6 +239,7 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
         });
     }
 
+    // Buka modal, simpan fokus asal, dan kunci latar belakang.
     function openAuthModal(mode) {
         if (modal.hidden) fokusSebelumnya = document.activeElement;
         modal.hidden = false;
@@ -210,6 +248,7 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
         setMode(mode || 'login');
         if (box) { try { box.focus({ preventScroll: true }); } catch (e) { box.focus(); } }
     }
+    // Tutup modal dan kembalikan fokus ke tombol yang tadi diklik.
     function closeAuthModal() {
         modal.hidden = true;
         document.body.classList.remove('auth-modal-open');

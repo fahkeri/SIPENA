@@ -1,10 +1,22 @@
 <?php
+/* ============================================================
+   FILE: faq.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Halaman FAQ (pertanyaan yang sering diajukan). Berisi daftar
+   tanya-jawab statis tentang cara pakai SAPA, lalu ditampilkan
+   sebagai accordion <details>.
+
+   VARIABEL PENTING
+   $faqs : array pasangan [pertanyaan, jawaban]
+   ============================================================ */
 require __DIR__ . '/config/koneksi.php';
 
 $PAGE_TITLE  = 'FAQ';
 $ACTIVE_MENU = 'faq';
 require __DIR__ . '/includes/header.php';
 
+// Daftar tanya-jawab. Tinggal tambah baris baru kalau ada pertanyaan lain.
 $faqs = [
     ['Apa itu SAPA?',
      'SAPA (Saluran Aspirasi & Penyampaian Aduan) adalah wadah resmi SMK Negeri 7 Batam untuk menyampaikan pengaduan, kritik, dan saran. Setiap laporan mendapat nomor tiket yang bisa dilacak sampai selesai.'],
@@ -34,15 +46,17 @@ $faqs = [
     </div>
 </div>
 
+<!-- Daftar FAQ. Item pertama dibuka otomatis. -->
 <div class="faq-list">
-    <?php foreach ($faqs as $i => [$tanya, $jawab]): ?>
-        <details class="faq-item" <?= $i === 0 ? 'open' : '' ?>>
-            <summary><?= e($tanya) ?></summary>
-            <p><?= e($jawab) ?></p>
+    <?php foreach ($faqs as $indeks_faq => [$pertanyaan, $jawaban]): ?>
+        <details class="faq-item" <?= $indeks_faq === 0 ? 'open' : '' ?>>
+            <summary><?= e($pertanyaan) ?></summary>
+            <p><?= e($jawaban) ?></p>
         </details>
     <?php endforeach; ?>
 </div>
 
+<!-- Ajakan kalau pertanyaan belum terjawab. -->
 <div class="card cta-card">
     <h2>Masih ada pertanyaan?</h2>
     <p>Kirimkan langsung melalui laporan — kami siap membantu.</p>

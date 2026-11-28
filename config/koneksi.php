@@ -1,16 +1,55 @@
 <?php
+/* ============================================================
+   FILE: config/koneksi.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Ini "pusat" aplikasi. Semua halaman meng-require file ini
+   pertama kali. Isinya:
+   - menyalakan session yang aman,
+   - menghubungkan PHP ke database MySQL,
+   - menyediakan fungsi bantu yang dipakai banyak halaman.
+
+   PETA ISI FILE
+   01. Session & koneksi database ......... baris paling atas
+   02. CSRF (token anti form palsu) ....... csrf_token(), csrf_field()
+   03. Keamanan output (anti-XSS) ......... e(), waktu_lalu()
+   04. Autentikasi & hak akses ............ wajib_login(), is_admin(), dll.
+   05. Flash message ...................... set_flash(), get_flash()
+   06. Badge status/jenis/anonim .......... badge_status(), dll.
+   07. Progress & waktu tahap laporan ..... progress_status_html()
+   08. Nomor tiket ........................ generate_no_tiket()
+   09. Ikon SVG ........................... icon()
+   10. Helper form ........................ password_field(), field_help()
+   11. Logo sekolah ....................... logo_smkn7()
+   12. Notifikasi dalam aplikasi .......... kirim_notifikasi(), dll.
+   13. Alur proses laporan ................ catat_alur(), ambil_alur()
+   14. Upload foto bukti .................. simpan_foto_bukti()
+   15. Ikon kategori ...................... kategori_icon()
+
+   KONVENSI VARIABEL YANG SERING MUNCUL
+   $koneksi  = koneksi MySQL (objek mysqli)
+   $stmt/$s  = prepared statement (query yang aman dari SQL injection)
+   $res      = hasil query (result set)
+   $row/$r   = satu baris hasil query (array asosiatif)
+   $id       = primary key / id data yang diproses
+   $html     = potongan HTML yang nanti di-echo
+   $tipe     = jenis aksi/notifikasi (mis. success, error, validasi)
+   ============================================================ */
+
 // ============================================================
-// Konfigurasi koneksi database + helper umum
+// 01. SESSION & KONEKSI DATABASE
 // ============================================================
-// --- Session hardening ---
+
+// --- Session hardening: cookie session tidak bisa dibaca JavaScript,
+//     tidak dikirim dari situs lain, dan memakai HTTPS kalau tersedia. ---
 if (session_status() === PHP_SESSION_NONE) {
-    $is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    $pakai_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
     session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'secure' => $is_https,
-        'httponly' => true,
-        'samesite' => 'Lax'
+        'lifetime' => 0,          // cookie hilang saat browser ditutup
+        'path'     => '/',        // berlaku untuk seluruh situs
+        'secure'   => $pakai_https, // hanya lewat HTTPS kalau ada
+        'httponly' => true,       // tidak bisa dibaca JavaScript
+        'samesite' => 'Lax'       // batasi cookie dari situs lain
     ]);
     session_start();
 }
@@ -18,61 +57,82 @@ if (session_status() === PHP_SESSION_NONE) {
 if (!isset($_SESSION['last_regen'])) $_SESSION['last_regen'] = time();
 if (time() - $_SESSION['last_regen'] > 1800) { session_regenerate_id(true); $_SESSION['last_regen'] = time(); }
 
-$DB_HOST = 'localhost';
-$DB_USER = 'root';
-$DB_PASS = '';
-$DB_NAME = 'db_pengaduan_smkn7';
+// Pengaturan database XAMPP. Ganti nilainya kalau di-hosting.
+$DB_HOST = 'localhost';              // server MySQL
+$DB_USER = 'root';                   // user MySQL XAMPP
+$DB_PASS = '';                       // password MySQL (XAMPP default kosong)
+$DB_NAME = 'db_pengaduan_smkn7';     // nama database SAPA
 
 $koneksi = new mysqli($DB_HOST, $DB_USER, $DB_PASS, $DB_NAME);
 if ($koneksi->connect_error) {
     die('Koneksi database gagal: ' . $koneksi->connect_error .
         '<br><br>Pastikan MySQL XAMPP sudah aktif dan database sudah di-import (lihat database.sql).');
 }
-$koneksi->set_charset('utf8mb4');
+$koneksi->set_charset('utf8mb4'); // dukung huruf/emoji Indonesia dengan benar
 
-// URL dasar website (sesuaikan jika folder diganti)
+// URL dasar website. Dipakai untuk semua link & aset.
+// Sesuaikan kalau nama folder proyek berubah.
 define('BASE_URL', '/BELAJARPHP-Fahkri/pengaduan-saran');
 
-// ------------------------------------------------------------
-// CSRF helper
-// ------------------------------------------------------------
+// ============================================================
+// 02. CSRF — mencegah form palsu dari situs lain
+// ============================================================
+
+// Buat/ambil token acak yang disimpan di session.
 function csrf_token() {
     if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     return $_SESSION['csrf_token'];
 }
+
+// Cetak input hidden untuk ditempel di dalam <form>.
+// Semua form POST WAJIB memakai ini.
 function csrf_field() {
     return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
 }
+
+// Bandingkan token kiriman dengan token session (hash_equals = aman dari timing attack).
 function csrf_verify($token) {
     return isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], (string)$token);
 }
+
+// Dipanggil di awal proses POST. Kalau token salah, hentikan request.
 function csrf_check_or_die() {
     if (!csrf_verify($_POST['csrf_token'] ?? '')) {
         http_response_code(419);
         die('CSRF token tidak valid. Silakan refresh halaman.');
     }
 }
+
+// Pindah halaman dengan BASE_URL otomatis.
 function redirect($path) { header('Location: ' . BASE_URL . $path); exit; }
 
-// ------------------------------------------------------------
-// Helper keamanan output (anti XSS)
-// ------------------------------------------------------------
+// ============================================================
+// 03. KEAMANAN OUTPUT & WAKTU
+// ============================================================
+
+// e() = escape. WAJIB dipakai saat menampilkan data dari user/database
+// ke HTML. Mengubah < > & " ' menjadi entitas supaya tidak jadi kode HTML.
 function e($str) {
     return htmlspecialchars((string)$str, ENT_QUOTES, 'UTF-8');
 }
-// Ringkas waktu: "2 jam lalu", "3 hari lalu"
+
+// Ubah timestamp database menjadi teks singkat: "2 jam lalu", "3 hari lalu".
 function waktu_lalu($datetime) {
-    $t = strtotime($datetime); $diff = time() - $t;
-    if ($diff < 60) return 'baru saja';
-    if ($diff < 3600) return floor($diff/60) . ' menit lalu';
-    if ($diff < 86400) return floor($diff/3600) . ' jam lalu';
-    if ($diff < 2592000) return floor($diff/86400) . ' hari lalu';
-    return date('d M Y', $t);
+    $waktu_data = strtotime($datetime);
+    $selisih = time() - $waktu_data;
+
+    if ($selisih < 60) return 'baru saja';
+    if ($selisih < 3600) return floor($selisih / 60) . ' menit lalu';
+    if ($selisih < 86400) return floor($selisih / 3600) . ' jam lalu';
+    if ($selisih < 2592000) return floor($selisih / 86400) . ' hari lalu';
+    return date('d M Y', $waktu_data);
 }
 
-// ------------------------------------------------------------
-// Helper autentikasi
-// ------------------------------------------------------------
+// ============================================================
+// 04. AUTENTIKASI & HAK AKSES
+// ============================================================
+
+// Apakah pengguna sudah login? (session user_id ada)
 function sudah_login() {
     return isset($_SESSION['user_id']);
 }
@@ -94,13 +154,17 @@ function tendang_jika_dibanned() {
 // Login & daftar kini lewat MODAL (halaman berdiri sendiri sudah dihapus).
 // Helper di bawah menyusun URL agar modal terbuka otomatis.
 // ------------------------------------------------------------
+// Pastikan tujuan redirect hanya path internal (mis. /dashboard.php).
+// Mencegah open redirect ke situs lain lewat ?next=https://jahat...
 function tujuan_aman($next) {
     $next = trim((string)$next);
-    if ($next === '' || $next[0] !== '/' || str_starts_with($next, '//')) return '';
+    if ($next === '' || $next[0] !== '/') return '';
+    if (str_starts_with($next, '//')) return ''; // //situs-lain = alamat luar
     if (!preg_match('~^/[A-Za-z0-9_\-./?=&%]*$~', $next)) return '';
     return $next;
 }
 
+// Susun URL untuk membuka modal login/daftar di index.php.
 function url_auth($mode, $next = '') {
     $mode = $mode === 'register' ? 'register' : 'login';
     $next = tujuan_aman($next);
@@ -175,9 +239,10 @@ function wajib_approved() {
     }
 }
 
-// ------------------------------------------------------------
-// Role bertingkat: siswa, petugas_validasi, petugas_proses, admin, superadmin
-// ------------------------------------------------------------
+// ============================================================
+// Role bertingkat: siswa, petugas_validasi, petugas_proses,
+// admin, superadmin. Helper di bawah menentukan siapa boleh apa.
+// ============================================================
 function role_saat_ini() { return $_SESSION['role'] ?? 'siswa'; }
 function is_superadmin() { return role_saat_ini() === 'superadmin'; }
 function is_admin() { return in_array(role_saat_ini(), ['admin', 'superadmin'], true); }
@@ -255,13 +320,17 @@ function wajib_proses() {
     }
 }
 
-// ------------------------------------------------------------
-// Helper flash message (notifikasi sekali tampil)
-// ------------------------------------------------------------
+// ============================================================
+// 05. FLASH MESSAGE — pesan sekali tampil setelah redirect
+// Contoh: setelah login berhasil, muncul toast "Selamat datang".
+// ============================================================
+
+// Simpan pesan ke session. $tipe = success | error.
 function set_flash($tipe, $pesan) {
     $_SESSION['flash_' . $tipe] = $pesan;
 }
 
+// Ambil pesan lalu hapus dari session (supaya tidak muncul lagi).
 function get_flash($tipe) {
     if (isset($_SESSION['flash_' . $tipe])) {
         $pesan = $_SESSION['flash_' . $tipe];
@@ -271,9 +340,11 @@ function get_flash($tipe) {
     return null;
 }
 
-// ------------------------------------------------------------
-// Helper badge status laporan (alur SAPA)
-// ------------------------------------------------------------
+// ============================================================
+// 06. BADGE — label kecil berwarna untuk status/jenis/anonim
+// ============================================================
+
+// Badge status laporan sesuai alur SAPA.
 function badge_status($status) {
     $class = [
         'Menunggu Validasi'   => 'badge-warning',
@@ -286,9 +357,7 @@ function badge_status($status) {
     return '<span class="badge ' . $cls . '">' . e($status) . '</span>';
 }
 
-// ------------------------------------------------------------
-// Helper badge jenis laporan (Pengaduan / Kritik / Saran)
-// ------------------------------------------------------------
+// Badge jenis laporan (Pengaduan / Kritik / Saran).
 function badge_jenis($jenis) {
     $jenis = in_array($jenis, ['Pengaduan', 'Kritik', 'Saran'], true) ? $jenis : 'Pengaduan';
     $class = [
@@ -299,18 +368,18 @@ function badge_jenis($jenis) {
     return '<span class="badge ' . $class[$jenis] . '">' . e($jenis) . '</span>';
 }
 
-// ------------------------------------------------------------
-// Helper badge anonim / nama tampil
-// ------------------------------------------------------------
+// Badge identitas pelapor: Anonim atau Nama Tampil.
 function badge_anonim($anonim) {
     $anon = (int)$anonim === 1;
     return '<span class="badge ' . ($anon ? 'badge-secondary' : 'badge-success') . '">'
         . ($anon ? 'Anonim' : 'Nama Tampil') . '</span>';
 }
 
-// ------------------------------------------------------------
-// Lama waktu: "1 hari 3 jam", "45 menit", "kurang dari 1 menit"
-// ------------------------------------------------------------
+// ============================================================
+// 07. DURASI & PROGRESS STATUS
+// ============================================================
+
+// Lama waktu: "1 hari 3 jam", "45 menit", "kurang dari 1 menit".
 function durasi_singkat($dari, $ke) {
     $a = strtotime((string)$dari);
     $b = strtotime((string)$ke);
@@ -364,16 +433,18 @@ function waktu_tahap_laporan($koneksi, $laporan_id, $created_at) {
 // $waktu opsional: hasil waktu_tahap_laporan(). Kalau kosong, hanya tahapannya.
 // ------------------------------------------------------------
 function progress_status_html($status, $waktu = []) {
+    // Urutan tahap normal. Status "Ditolak" tidak masuk urutan ini.
     $urutan  = ['Menunggu Validasi', 'Diproses', 'Menunggu Konfirmasi', 'Selesai'];
     $ditolak = ($status === 'Ditolak');
-    // Laporan yang ditolak berhenti di tahap validasi — hanya langkah itu yang ditandai selesai.
+
+    // Cari posisi status sekarang. Laporan ditolak berhenti di tahap validasi.
     $aktif   = $ditolak ? 0 : array_search($status, $urutan, true);
     if ($aktif === false) $aktif = 0;
 
     $html = '<div class="progress-status">';
     foreach ($urutan as $i => $s) {
-        $done = $i <= $aktif;
-        $w    = (string)($waktu[$s] ?? '');
+        $done = $i <= $aktif; // tahap ini sudah dilewati?
+        $w    = (string)($waktu[$s] ?? ''); // waktu tahap ini tercapai
         $prev = $i > 0 ? (string)($waktu[$urutan[$i - 1]] ?? '') : '';
 
         $html .= '<div class="progress-step ' . ($done ? 'done' : '') . '">'
@@ -422,9 +493,12 @@ function progress_status_html($status, $waktu = []) {
     return $html . '</p>';
 }
 
-// ------------------------------------------------------------
-// Generate nomor tiket unik, contoh: TKT-260924-5832
-// ------------------------------------------------------------
+// ============================================================
+// 08. NOMOR TIKET
+// ============================================================
+
+// Buat nomor tiket unik, contoh: TKT-260924-5832.
+// Format: TKT + tanggal (yymmdd) + 4 angka acak.
 function generate_no_tiket($koneksi) {
     do {
         $tiket = 'TKT-' . date('ymd') . '-' . random_int(1000, 9999);
@@ -437,10 +511,11 @@ function generate_no_tiket($koneksi) {
     return $tiket;
 }
 
-// ------------------------------------------------------------
-// Helper ikon SVG modern (gaya line-icon, tanpa library eksternal)
-// Pemakaian di HTML: tulis icon('search') atau icon('user', 24) di dalam tag PHP echo.
-// ------------------------------------------------------------
+// ============================================================
+// 09. IKON SVG
+// Gaya line-icon, tanpa library eksternal.
+// Pemakaian: echo icon('search'); atau echo icon('user', 24);
+// ============================================================
 function icon($nama, $size = 18) {
     static $icons = [
         'menu'           => '<line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>',
@@ -498,10 +573,12 @@ function icon($nama, $size = 18) {
            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
 }
 
-// ------------------------------------------------------------
-// Helper input password + tombol mata (lihat/sembunyi password)
+// ============================================================
+// 10. HELPER FORM
+// ============================================================
+
+// Input password + tombol mata (lihat/sembunyi password).
 // Pemakaian: password_field('password', 'password', 'Masukkan password', 'required')
-// ------------------------------------------------------------
 function password_field($id, $name, $placeholder = '', $extra = '') {
     return '<div class="pass-wrap">'
         . '<input type="password" id="' . e($id) . '" name="' . e($name) . '"'
@@ -514,11 +591,9 @@ function password_field($id, $name, $placeholder = '', $extra = '') {
         . '</div>';
 }
 
-// ------------------------------------------------------------
-// Helper teks bantuan di bawah input (biar pengguna tahu aturan
-// sebelum mengisi, bukan setelah error).
+// Teks bantuan di bawah input, supaya pengguna tahu aturan
+// sebelum mengisi (bukan setelah error).
 // Pemakaian: field_help('Minimal 8 karakter, wajib huruf + angka.', 'pw-help')
-// ------------------------------------------------------------
 function field_help($text, $id = '') {
     return '<small class="field-help"' . ($id !== '' ? ' id="' . e($id) . '"' : '') . '>'
         . icon('help-circle', 14)
@@ -526,12 +601,11 @@ function field_help($text, $id = '') {
         . '</small>';
 }
 
-// ------------------------------------------------------------
-// Helper logo SMK Negeri 7 Batam
-// Simpan file logo TRANSPARAN (background sudah dihapus) di:
-//   assets/img/logo-smkn7.png
-// Jika file belum ada, otomatis pakai ikon fallback.
-// ------------------------------------------------------------
+// ============================================================
+// 11. LOGO SEKOLAH
+// Simpan file logo transparan di assets/img/logo-smkn7.png.
+// Kalau file belum ada, otomatis pakai ikon fallback.
+// ============================================================
 function logo_smkn7($icon_fallback = 'school', $size = 30, $class = 'brand-img') {
     if (is_file(__DIR__ . '/../assets/img/logo-smkn7.png')) {
         return '<img src="' . BASE_URL . '/assets/img/logo-smkn7.png" alt="Logo SMK Negeri 7 Batam" class="' . e($class) . '" width="' . (int)$size . '" height="' . (int)$size . '">';
@@ -539,11 +613,10 @@ function logo_smkn7($icon_fallback = 'school', $size = 30, $class = 'brand-img')
     return icon($icon_fallback, $size);
 }
 
-// ------------------------------------------------------------
-// Notifikasi dalam aplikasi (ikon bell di navbar)
-// Tabel dibuat otomatis saat pertama dipakai, jadi tidak perlu
-// import ulang database.
-// ------------------------------------------------------------
+// ============================================================
+// 12. NOTIFIKASI DALAM APLIKASI (ikon lonceng di navbar)
+// Tabel dibuat otomatis saat pertama dipakai.
+// ============================================================
 function pastikan_tabel_notifikasi($koneksi) {
     $koneksi->query("CREATE TABLE IF NOT EXISTS notifikasi (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -631,9 +704,12 @@ function kirim_notifikasi_role($koneksi, array $roles, $judul, $isi = '', $link 
     }
 }
 
-// ------------------------------------------------------------
-// Alur proses internal laporan (hanya admin/superadmin/petugas proses)
-// ------------------------------------------------------------
+// ============================================================
+// 13. ALUR PROSES LAPORAN
+// Catatan aktivitas internal: validasi, penolakan, proses,
+// pengajuan selesai, catatan, foto bukti.
+// Hanya staf yang boleh melihat isi alur ini.
+// ============================================================
 function pastikan_tabel_alur($koneksi) {
     $koneksi->query("CREATE TABLE IF NOT EXISTS alur_proses (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -669,32 +745,47 @@ function ambil_alur($koneksi, $laporan_id) {
     return $rows;
 }
 
-// ------------------------------------------------------------
-// Upload foto bukti (dipakai buat_laporan & alur proses)
+// ============================================================
+// 14. UPLOAD FOTO BUKTI
+// Dipakai di buat_laporan.php dan alur proses admin.
 // Return: [nama_file|null, error|null]
-// ------------------------------------------------------------
+// - nama_file = nama file yang disimpan di folder uploads/
+// - error     = pesan kalau upload gagal
+// ============================================================
 function simpan_foto_bukti(array $file, $prefix = 'bukti') {
+    // Tidak ada file dipilih = bukan error; foto memang opsional.
     if (empty($file['name'])) return [null, null];
-    $maks = 5 * 1024 * 1024;
+
+    $maks = 5 * 1024 * 1024; // 5 MB
+
+    // 1) Cek error bawaan PHP saat upload.
     if ($file['error'] !== UPLOAD_ERR_OK) {
         if ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE) {
             return [null, 'Foto terlalu besar (melebihi limit server 5 MB). Kompres dulu atau pilih foto lain.'];
         }
         return [null, 'Gagal mengunggah foto (kode error ' . (int)$file['error'] . ').'];
     }
+
+    // 2) Cek ukuran file.
     if ($file['size'] > $maks) {
         return [null, 'Ukuran foto maksimal 5 MB. Foto kamu ' . round($file['size'] / 1024 / 1024, 1) . ' MB — kompres dulu.'];
     }
+
+    // 3) Cek ekstensi yang diizinkan.
     $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
     if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
         return [null, 'Foto harus berformat JPG, JPEG, PNG, atau WEBP.'];
     }
+
+    // 4) Cek isi file benar-benar gambar (bukan file .php yang diganti nama).
     $finfo = finfo_open(FILEINFO_MIME_TYPE);
     $mime = $finfo ? finfo_file($finfo, $file['tmp_name']) : mime_content_type($file['tmp_name']);
     if ($finfo) finfo_close($finfo);
     if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true) || getimagesize($file['tmp_name']) === false) {
         return [null, 'File bukan gambar yang valid. Upload foto JPG/PNG/WebP asli.'];
     }
+
+    // 5) Buat nama file acak supaya tidak bentrok & tidak bisa ditebak.
     $nama = $prefix . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
     $dir = __DIR__ . '/../uploads';
     if (!is_dir($dir)) mkdir($dir, 0755, true);
@@ -704,9 +795,10 @@ function simpan_foto_bukti(array $file, $prefix = 'bukti') {
     return [$nama, null];
 }
 
-// ------------------------------------------------------------
-// Ikon otomatis untuk nama kategori (dipakai di kartu kategori)
-// ------------------------------------------------------------
+// ============================================================
+// 15. IKON KATEGORI
+// Menentukan ikon berdasarkan kata kunci di nama kategori.
+// ============================================================
 function kategori_icon($nama) {
     $n = strtolower((string)$nama);
     if (str_contains($n, 'akademik') || str_contains($n, 'pembelajaran')) return 'graduation-cap';

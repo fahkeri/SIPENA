@@ -1,4 +1,28 @@
 <?php
+/* ============================================================
+   FILE: detail_laporan.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Halaman detail laporan DARI SISI PELAPOR (siswa). Pemilik
+   laporan bisa melihat isi, status, tanggapan, dan mengubah
+   pilihan anonim <-> tampil nama.
+
+   HAK AKSES
+   Hanya pemilik laporan. Staf diarahkan ke admin/detail.php.
+
+   ALUR
+   1. Ambil laporan berdasarkan ?id=.
+   2. Pastikan laporan milik user yang login.
+   3. Kalau POST: ubah kolom anonim (kecuali laporan Ditolak).
+   4. Ambil semua tanggapan sekolah.
+   5. Tampilkan detail + progress + tanggapan.
+
+   VARIABEL PENTING
+   $id_laporan    : id laporan dari URL
+   $id_pengguna   : id user yang sedang login
+   $laporan       : data laporan
+   $tanggapan     : daftar tanggapan sekolah
+   ============================================================ */
 require __DIR__ . '/config/koneksi.php';
 wajib_login();
 wajib_approved();
@@ -10,48 +34,53 @@ if (is_staff()) {
     exit;
 }
 
-$id  = (int)($_GET['id'] ?? 0);
-$uid = (int)$_SESSION['user_id'];
+$id_laporan  = (int)($_GET['id'] ?? 0);
+$id_pengguna = (int)$_SESSION['user_id'];
 
+// Ambil laporan + kategori + nama pelapor.
 $stmt = $koneksi->prepare("SELECT l.*, k.nama AS kategori, u.nama AS pelapor FROM laporan l JOIN kategori k ON k.id=l.kategori_id JOIN users u ON u.id=l.user_id WHERE l.id=?");
-$stmt->bind_param('i', $id);
+$stmt->bind_param('i', $id_laporan);
 $stmt->execute();
 $laporan = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
-// Hanya pemilik laporan yang boleh membuka halaman ini
-if (!$laporan || (int)$laporan['user_id'] !== $uid) {
+// Hanya pemilik laporan yang boleh membuka halaman ini.
+if (!$laporan || (int)$laporan['user_id'] !== $id_pengguna) {
     set_flash('error', 'Laporan tidak ditemukan atau bukan milikmu.');
     header('Location: ' . BASE_URL . '/dashboard.php');
     exit;
 }
 
-$is_owner = true;
-
-// Pemilik boleh ubah status anonim kapan saja (selama belum Ditolak)
+// ============================================================
+// UBAH IDENTITAS (anonim <-> tampil nama)
+// Hanya boleh selama laporan belum Ditolak.
+// ============================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check_or_die();
+
     if (!isset($_POST['anonim'])) {
         // Jangan diam-diam tidak melakukan apa-apa kalau nilainya tidak terkirim.
         set_flash('error', 'Pengaturan identitas tidak terkirim. Coba klik tombolnya lagi.');
     } elseif ($laporan['status'] === 'Ditolak') {
         set_flash('error', 'Laporan yang sudah ditolak tidak bisa diubah lagi.');
     } else {
-        $anonim_baru = ((int)$_POST['anonim'] === 1) ? 1 : 0;
-        $u = $koneksi->prepare('UPDATE laporan SET anonim = ? WHERE id = ? AND user_id = ?');
-        $u->bind_param('iii', $anonim_baru, $id, $uid);
-        $u->execute();
-        $u->close();
-        set_flash('success', $anonim_baru === 1
+        $nilai_anonim_baru = ((int)$_POST['anonim'] === 1) ? 1 : 0;
+        $stmt_update_anonim = $koneksi->prepare('UPDATE laporan SET anonim = ? WHERE id = ? AND user_id = ?');
+        $stmt_update_anonim->bind_param('iii', $nilai_anonim_baru, $id_laporan, $id_pengguna);
+        $stmt_update_anonim->execute();
+        $stmt_update_anonim->close();
+
+        set_flash('success', $nilai_anonim_baru === 1
             ? 'Laporan kini anonim — namamu tidak ditampilkan di Riwayat Laporan.'
             : 'Laporan kini menampilkan namamu di Riwayat Laporan.');
     }
-    header('Location: ' . BASE_URL . '/detail_laporan.php?id=' . $id);
+    header('Location: ' . BASE_URL . '/detail_laporan.php?id=' . $id_laporan);
     exit;
 }
 
+// Ambil semua tanggapan sekolah (urut lama -> baru).
 $stmt = $koneksi->prepare("SELECT t.*, u.nama AS nama_admin, u.role AS role_admin FROM tanggapan t JOIN users u ON u.id=t.admin_id WHERE t.laporan_id=? ORDER BY t.created_at ASC");
-$stmt->bind_param('i', $id);
+$stmt->bind_param('i', $id_laporan);
 $stmt->execute();
 $tanggapan = $stmt->get_result();
 
@@ -70,6 +99,7 @@ require __DIR__ . '/includes/header.php';
 </div>
 
 <div class="detail-grid">
+    <!-- Kartu kiri: isi laporan + pengaturan identitas + progress. -->
     <div class="card">
         <div class="detail-header">
             <span class="chip"><?= e($laporan['kategori']) ?></span>
@@ -79,6 +109,8 @@ require __DIR__ . '/includes/header.php';
         </div>
 
         <?php if ($laporan['status'] !== 'Ditolak'): ?>
+            <!-- Dua tombol submit: value 0 = tampil nama, 1 = anonim.
+                 main.js mengubah confirm() menjadi toast konfirmasi. -->
             <form method="POST" class="inline-form" style="margin-bottom:12px"
                   onsubmit="return confirm('Ubah pengaturan identitas laporan ini?')">
                 <?= csrf_field() ?>
@@ -116,6 +148,7 @@ require __DIR__ . '/includes/header.php';
         </p>
     </div>
 
+    <!-- Kartu kanan: tanggapan sekolah (chat). -->
     <div class="card">
         <h2><?= icon('message-circle', 20) ?> Tanggapan Sekolah (<?= $tanggapan->num_rows ?>)</h2>
         <?php if ($tanggapan->num_rows === 0): ?>
@@ -126,14 +159,14 @@ require __DIR__ . '/includes/header.php';
             </div>
         <?php else: ?>
             <div class="chat-list">
-                <?php while ($t = $tanggapan->fetch_assoc()): ?>
+                <?php while ($balasan = $tanggapan->fetch_assoc()): ?>
                     <div class="chat-item">
                         <div class="chat-head">
-                            <strong><?= e($t['nama_admin']) ?></strong>
-                            <span class="badge badge-info"><?= e(label_role($t['role_admin'])) ?></span>
+                            <strong><?= e($balasan['nama_admin']) ?></strong>
+                            <span class="badge badge-info"><?= e(label_role($balasan['role_admin'])) ?></span>
                         </div>
-                        <p><?= nl2br(e($t['isi'])) ?></p>
-                        <small class="meta"><?= date('d M Y, H:i', strtotime($t['created_at'])) ?> · <?= e(waktu_lalu($t['created_at'])) ?></small>
+                        <p><?= nl2br(e($balasan['isi'])) ?></p>
+                        <small class="meta"><?= date('d M Y, H:i', strtotime($balasan['created_at'])) ?> · <?= e(waktu_lalu($balasan['created_at'])) ?></small>
                     </div>
                 <?php endwhile; ?>
             </div>

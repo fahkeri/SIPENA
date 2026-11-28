@@ -1,22 +1,47 @@
 <?php
+/* ============================================================
+   FILE: superadmin/index.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Panel Superadmin: membuat & mengelola AKUN STAF
+   (petugas validasi, petugas proses, admin, superadmin).
+
+   AKSI POST (name="_aksi")
+   tambah          -> buat akun staf baru (langsung approved)
+   ubah_role       -> ganti role staf
+   reset_password  -> set password baru
+   ban / unban     -> nonaktifkan / aktifkan akun staf
+   hapus           -> hapus akun staf (harus ketik NIS)
+
+   ATURAN PENTING
+   - Superadmin tidak bisa mengubah/menghapus/memban dirinya sendiri.
+   - Superadmin terakhir tidak boleh diturunkan/dihapus.
+
+   VARIABEL PENTING
+   $daftar_role_staf : role yang boleh dikelola di sini
+   $id_target        : id staf yang sedang diproses
+   $staf_target      : data staf target
+   $daftar_staf      : 5 staf pada halaman aktif
+   ============================================================ */
 require __DIR__ . '/../config/koneksi.php';
 wajib_superadmin();
 
-$staff_roles = ['petugas_validasi', 'petugas_proses', 'admin', 'superadmin'];
+$daftar_role_staf = ['petugas_validasi', 'petugas_proses', 'admin', 'superadmin'];
 
+// Hitung berapa superadmin yang masih ada (untuk mencegah superadmin terakhir hilang).
 function jumlah_superadmin($koneksi) {
-    $r = $koneksi->query("SELECT COUNT(*) AS n FROM users WHERE role='superadmin'")->fetch_assoc();
-    return (int)($r['n'] ?? 0);
+    $hasil_hitung = $koneksi->query("SELECT COUNT(*) AS n FROM users WHERE role='superadmin'")->fetch_assoc();
+    return (int)($hasil_hitung['n'] ?? 0);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check_or_die();
-    $aksi = $_POST['_aksi'] ?? '';
-    $uid  = (int)($_POST['user_id'] ?? 0);
-    $self = (int)$_SESSION['user_id'];
+    $jenis_aksi = $_POST['_aksi'] ?? '';
+    $id_target  = (int)($_POST['user_id'] ?? 0);
+    $id_sendiri = (int)$_SESSION['user_id'];
 
     // ---------- Tambah staf ----------
-    if ($aksi === 'tambah') {
+    if ($jenis_aksi === 'tambah') {
         $nis      = trim($_POST['nis'] ?? '');
         $nama     = trim($_POST['nama'] ?? '');
         $email    = trim($_POST['email'] ?? '');
@@ -31,7 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_flash('error', 'Email tidak valid.');
         } elseif (mb_strlen($password) < 8) {
             set_flash('error', 'Password minimal 8 karakter.');
-        } elseif (!in_array($role, $staff_roles, true)) {
+        } elseif (!in_array($role, $daftar_role_staf, true)) {
             set_flash('error', 'Role staf tidak valid.');
         } else {
             $cek = $koneksi->prepare("SELECT id FROM users WHERE nis=? OR email=? LIMIT 1");
@@ -51,97 +76,102 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: ' . BASE_URL . '/superadmin/index.php'); exit;
     }
 
-    // Ambil target untuk aksi yang butuh user_id
-    $t = $koneksi->prepare('SELECT id, nis, nama, role, status_ban FROM users WHERE id=? LIMIT 1');
-    $t->bind_param('i', $uid); $t->execute();
-    $target = $t->get_result()->fetch_assoc(); $t->close();
+    // Ambil data staf target untuk aksi yang butuh user_id.
+    $stmt_target = $koneksi->prepare('SELECT id, nis, nama, role, status_ban FROM users WHERE id=? LIMIT 1');
+    $stmt_target->bind_param('i', $id_target);
+    $stmt_target->execute();
+    $staf_target = $stmt_target->get_result()->fetch_assoc();
+    $stmt_target->close();
 
-    if (!$target) {
+    if (!$staf_target) {
         set_flash('error', 'Akun staf tidak ditemukan.');
         header('Location: ' . BASE_URL . '/superadmin/index.php'); exit;
     }
 
     // ---------- Ubah role ----------
-    if ($aksi === 'ubah_role') {
+    if ($jenis_aksi === 'ubah_role') {
         $role_baru = $_POST['role'] ?? '';
-        if ($uid === $self) {
+        if ($id_target === $id_sendiri) {
             set_flash('error', 'Kamu tidak bisa mengubah role akunmu sendiri.');
-        } elseif (!in_array($role_baru, $staff_roles, true)) {
+        } elseif (!in_array($role_baru, $daftar_role_staf, true)) {
             set_flash('error', 'Role baru tidak valid.');
-        } elseif ($target['role'] === 'superadmin' && $role_baru !== 'superadmin' && jumlah_superadmin($koneksi) <= 1) {
+        } elseif ($staf_target['role'] === 'superadmin' && $role_baru !== 'superadmin' && jumlah_superadmin($koneksi) <= 1) {
             set_flash('error', 'Tidak bisa menurunkan superadmin terakhir.');
         } else {
-            $up = $koneksi->prepare('UPDATE users SET role=? WHERE id=?');
-            $up->bind_param('si', $role_baru, $uid); $up->execute(); $up->close();
-            kirim_notifikasi($koneksi, $uid, 'Role akun kamu diubah',
+            $stmt_update = $koneksi->prepare('UPDATE users SET role=? WHERE id=?');
+            $stmt_update->bind_param('si', $role_baru, $id_target); $stmt_update->execute(); $stmt_update->close();
+            kirim_notifikasi($koneksi, $id_target, 'Role akun kamu diubah',
                 'Role baru: ' . label_role($role_baru) . '.', BASE_URL . halaman_utama_role($role_baru));
-            set_flash('success', 'Role ' . $target['nama'] . ' diubah menjadi ' . label_role($role_baru) . '.');
+            set_flash('success', 'Role ' . $staf_target['nama'] . ' diubah menjadi ' . label_role($role_baru) . '.');
         }
         header('Location: ' . BASE_URL . '/superadmin/index.php'); exit;
     }
 
     // ---------- Reset password ----------
-    if ($aksi === 'reset_password') {
-        $baru = (string)($_POST['password_baru'] ?? '');
-        if (mb_strlen($baru) < 8) {
+    if ($jenis_aksi === 'reset_password') {
+        $password_baru = (string)($_POST['password_baru'] ?? '');
+        if (mb_strlen($password_baru) < 8) {
             set_flash('error', 'Password baru minimal 8 karakter.');
         } else {
-            $hash = password_hash($baru, PASSWORD_DEFAULT);
-            $up = $koneksi->prepare('UPDATE users SET password=? WHERE id=?');
-            $up->bind_param('si', $hash, $uid); $up->execute(); $up->close();
-            kirim_notifikasi($koneksi, $uid, 'Password akun kamu direset',
+            $hash = password_hash($password_baru, PASSWORD_DEFAULT);
+            $stmt_update = $koneksi->prepare('UPDATE users SET password=? WHERE id=?');
+            $stmt_update->bind_param('si', $hash, $id_target); $stmt_update->execute(); $stmt_update->close();
+            kirim_notifikasi($koneksi, $id_target, 'Password akun kamu direset',
                 'Superadmin mereset password akunmu. Segera login dan ganti password.', url_auth('login'));
-            set_flash('success', 'Password ' . $target['nama'] . ' berhasil direset.');
+            set_flash('success', 'Password ' . $staf_target['nama'] . ' berhasil direset.');
         }
         header('Location: ' . BASE_URL . '/superadmin/index.php'); exit;
     }
 
     // ---------- Ban / unban ----------
-    if ($aksi === 'ban') {
+    if ($jenis_aksi === 'ban') {
         $alasan = trim((string)($_POST['alasan'] ?? ''));
         if (mb_strlen($alasan) > 200) $alasan = mb_substr($alasan, 0, 200);
-        if ($uid === $self) {
+        if ($id_target === $id_sendiri) {
             set_flash('error', 'Kamu tidak bisa memban akunmu sendiri.');
-        } elseif ($target['role'] === 'superadmin') {
+        } elseif ($staf_target['role'] === 'superadmin') {
             set_flash('error', 'Akun superadmin tidak bisa dibanned. Turunkan role-nya dulu.');
         } else {
-            $up = $koneksi->prepare("UPDATE users SET status_ban='banned', banned_at=NOW(), banned_reason=? WHERE id=?");
-            $up->bind_param('si', $alasan, $uid); $up->execute(); $up->close();
-            kirim_notifikasi($koneksi, $uid, 'Akun staf kamu dibanned',
+            $stmt_update = $koneksi->prepare("UPDATE users SET status_ban='banned', banned_at=NOW(), banned_reason=? WHERE id=?");
+            $stmt_update->bind_param('si', $alasan, $id_target); $stmt_update->execute(); $stmt_update->close();
+            kirim_notifikasi($koneksi, $id_target, 'Akun staf kamu dibanned',
                 $alasan !== '' ? $alasan : 'Hubungi superadmin untuk banding.', url_auth('login'));
-            set_flash('success', 'Akun ' . $target['nama'] . ' dibanned.');
+            set_flash('success', 'Akun ' . $staf_target['nama'] . ' dibanned.');
         }
         header('Location: ' . BASE_URL . '/superadmin/index.php'); exit;
     }
 
-    if ($aksi === 'unban') {
-        $up = $koneksi->prepare("UPDATE users SET status_ban='aktif', banned_at=NULL, banned_reason=NULL WHERE id=?");
-        $up->bind_param('i', $uid); $up->execute(); $up->close();
-        kirim_notifikasi($koneksi, $uid, 'Ban dicabut — akun aktif lagi', 'Kamu sudah bisa login kembali.', url_auth('login'));
-        set_flash('success', 'Ban ' . $target['nama'] . ' dicabut.');
+    if ($jenis_aksi === 'unban') {
+        $stmt_update = $koneksi->prepare("UPDATE users SET status_ban='aktif', banned_at=NULL, banned_reason=NULL WHERE id=?");
+        $stmt_update->bind_param('i', $id_target); $stmt_update->execute(); $stmt_update->close();
+        kirim_notifikasi($koneksi, $id_target, 'Ban dicabut — akun aktif lagi', 'Kamu sudah bisa login kembali.', url_auth('login'));
+        set_flash('success', 'Ban ' . $staf_target['nama'] . ' dicabut.');
         header('Location: ' . BASE_URL . '/superadmin/index.php'); exit;
     }
 
     // ---------- Hapus akun staf ----------
-    if ($aksi === 'hapus') {
+    if ($jenis_aksi === 'hapus') {
         $konf = trim((string)($_POST['konfirmasi'] ?? ''));
-        if ($uid === $self) {
+        if ($id_target === $id_sendiri) {
             set_flash('error', 'Kamu tidak bisa menghapus akunmu sendiri.');
-        } elseif ($target['role'] === 'superadmin' && jumlah_superadmin($koneksi) <= 1) {
+        } elseif ($staf_target['role'] === 'superadmin' && jumlah_superadmin($koneksi) <= 1) {
             set_flash('error', 'Tidak bisa menghapus superadmin terakhir.');
-        } elseif ($konf !== $target['nis']) {
-            set_flash('error', 'Konfirmasi gagal: ketik NIS "' . $target['nis'] . '" dengan benar.');
+        } elseif ($konf !== $staf_target['nis']) {
+            set_flash('error', 'Konfirmasi gagal: ketik NIS "' . $staf_target['nis'] . '" dengan benar.');
         } else {
-            // Bersihkan jejak yang menghalangi FK (riwayat internal & tanggapan staf ini)
-            $d1 = $koneksi->prepare('DELETE FROM alur_proses WHERE user_id=?');
-            $d1->bind_param('i', $uid); $d1->execute(); $d1->close();
-            $d2 = $koneksi->prepare('DELETE FROM tanggapan WHERE admin_id=?');
-            $d2->bind_param('i', $uid); $d2->execute(); $d2->close();
-            $d3 = $koneksi->prepare('DELETE FROM notifikasi WHERE user_id=?');
-            $d3->bind_param('i', $uid); $d3->execute(); $d3->close();
-            $del = $koneksi->prepare('DELETE FROM users WHERE id=?');
-            $del->bind_param('i', $uid); $del->execute(); $del->close();
-            set_flash('success', 'Akun staf ' . $target['nama'] . ' (' . $target['nis'] . ') dihapus permanen.');
+            // Bersihkan data yang menghalangi foreign key sebelum hapus akun.
+            $stmt_hapus_alur = $koneksi->prepare('DELETE FROM alur_proses WHERE user_id=?');
+            $stmt_hapus_alur->bind_param('i', $id_target); $stmt_hapus_alur->execute(); $stmt_hapus_alur->close();
+
+            $stmt_hapus_tanggapan = $koneksi->prepare('DELETE FROM tanggapan WHERE admin_id=?');
+            $stmt_hapus_tanggapan->bind_param('i', $id_target); $stmt_hapus_tanggapan->execute(); $stmt_hapus_tanggapan->close();
+
+            $stmt_hapus_notif = $koneksi->prepare('DELETE FROM notifikasi WHERE user_id=?');
+            $stmt_hapus_notif->bind_param('i', $id_target); $stmt_hapus_notif->execute(); $stmt_hapus_notif->close();
+
+            $stmt_hapus_akun = $koneksi->prepare('DELETE FROM users WHERE id=?');
+            $stmt_hapus_akun->bind_param('i', $id_target); $stmt_hapus_akun->execute(); $stmt_hapus_akun->close();
+            set_flash('success', 'Akun staf ' . $staf_target['nama'] . ' (' . $staf_target['nis'] . ') dihapus permanen.');
         }
         header('Location: ' . BASE_URL . '/superadmin/index.php'); exit;
     }
@@ -159,12 +189,12 @@ if ($q !== '') {
     $where .= " AND (u.nis LIKE ? OR u.nama LIKE ? OR u.email LIKE ?)";
     $like = "%$q%"; $params = [$like, $like, $like]; $types = 'sss';
 }
-if (in_array($filter_role, $staff_roles, true)) {
+if (in_array($filter_role, $daftar_role_staf, true)) {
     $where .= " AND u.role=?";
     $params[] = $filter_role; $types .= 's';
 }
 
-// Pagination: 5 akun staf per halaman
+// Pagination daftar staf: 5 akun per halaman.
 $page = max(1, (int)($_GET['page'] ?? 1));
 $per_page = 5;
 $stmt = $koneksi->prepare("SELECT COUNT(*) AS n FROM users u" . $where);
@@ -176,13 +206,14 @@ $total_pages = max(1, (int)ceil($total_rows / $per_page));
 if ($page > $total_pages) $page = $total_pages;
 $offset = ($page - 1) * $per_page;
 
+// Ambil data staf sesuai filter, urut role lalu nama.
 $sql = "SELECT u.* FROM users u" . $where;
 $sql .= " ORDER BY FIELD(u.role,'superadmin','admin','petugas_validasi','petugas_proses'), u.nama ASC LIMIT ? OFFSET ?";
 $params[] = $per_page; $params[] = $offset; $types .= 'ii';
 $stmt = $koneksi->prepare($sql);
 $stmt->bind_param($types, ...$params);
 $stmt->execute();
-$staff = $stmt->get_result();
+$daftar_staf = $stmt->get_result();
 
 function spage($p) {
     $qs = $_GET; $qs['page'] = $p;
@@ -263,8 +294,8 @@ require __DIR__ . '/../includes/header.php';
                 <span>Role</span>
                 <select name="role" onchange="this.form.submit()">
                     <option value="">Semua staf</option>
-                    <?php foreach ($staff_roles as $r): ?>
-                        <option value="<?= e($r) ?>" <?= $filter_role === $r ? 'selected' : '' ?>><?= e(label_role($r)) ?></option>
+                    <?php foreach ($daftar_role_staf as $role_item): ?>
+                        <option value="<?= e($role_item) ?>" <?= $filter_role === $role_item ? 'selected' : '' ?>><?= e(label_role($role_item)) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
@@ -280,32 +311,35 @@ require __DIR__ . '/../includes/header.php';
 
     <p class="meta" style="margin-bottom:14px"><?= $total_rows ?> akun staf · <?= $total_superadmin ?> superadmin aktif · Halaman <?= $page ?>/<?= $total_pages ?></p>
 
-    <?php if ($staff->num_rows === 0): ?>
+    <?php if ($daftar_staf->num_rows === 0): ?>
         <div class="empty-state"><span><?= icon('users', 44) ?></span><p>Tidak ada akun staf yang cocok.</p></div>
     <?php else: ?>
         <div class="table-wrap">
             <table class="table">
                 <thead><tr><th>Staf</th><th>Role</th><th>Status</th><th>Dibuat</th><th>Aksi</th></tr></thead>
                 <tbody>
-                    <?php while ($u = $staff->fetch_assoc()): $isBanned = ($u['status_ban'] ?? 'aktif') === 'banned'; $isSelf = (int)$u['id'] === (int)$_SESSION['user_id']; ?>
+                    <?php while ($staf = $daftar_staf->fetch_assoc()):
+                    $isBanned = ($staf['status_ban'] ?? 'aktif') === 'banned';
+                    $isSelf = (int)$staf['id'] === (int)$_SESSION['user_id'];
+                ?>
                     <tr>
                         <td>
-                            <strong><?= e($u['nama']) ?></strong>
+                            <strong><?= e($staf['nama']) ?></strong>
                             <?php if ($isSelf): ?><span class="badge badge-info">Kamu</span><?php endif; ?>
-                            <br><small class="meta">NIS <code><?= e($u['nis']) ?></code> · <?= e($u['email']) ?></small>
+                            <br><small class="meta">NIS <code><?= e($staf['nis']) ?></code> · <?= e($staf['email']) ?></small>
                         </td>
                         <td>
                             <?php if ($isSelf): ?>
-                                <span class="badge badge-info"><?= e(label_role($u['role'])) ?></span>
+                                <span class="badge badge-info"><?= e(label_role($staf['role'])) ?></span>
                             <?php else: ?>
                                 <form method="POST" class="inline-form"
-                                      onsubmit="return confirm('Ubah role <?= e(addslashes($u['nama'])) ?>?')">
+                                      onsubmit="return confirm('Ubah role <?= e(addslashes($staf['nama'])) ?>?')">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="_aksi" value="ubah_role">
-                                    <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
+                                    <input type="hidden" name="user_id" value="<?= (int)$staf['id'] ?>">
                                     <select name="role" style="padding:6px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);font:inherit;font-size:.82rem">
-                                        <?php foreach ($staff_roles as $r): ?>
-                                            <option value="<?= $r ?>" <?= $u['role'] === $r ? 'selected' : '' ?>><?= e(label_role($r)) ?></option>
+                                        <?php foreach ($daftar_role_staf as $role_item): ?>
+                                            <option value="<?= $role_item ?>" <?= $staf['role'] === $role_item ? 'selected' : '' ?>><?= e(label_role($role_item)) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                     <button type="submit" class="btn btn-sm btn-outline"><?= icon('check-circle', 13) ?></button>
@@ -315,26 +349,26 @@ require __DIR__ . '/../includes/header.php';
                         <td>
                             <?php if ($isBanned): ?>
                                 <span class="badge badge-danger">Banned</span>
-                                <?php if (!empty($u['banned_reason'])): ?><br><small class="meta"><?= e($u['banned_reason']) ?></small><?php endif; ?>
+                                <?php if (!empty($staf['banned_reason'])): ?><br><small class="meta"><?= e($staf['banned_reason']) ?></small><?php endif; ?>
                             <?php else: ?>
                                 <span class="badge badge-success">Aktif</span>
                             <?php endif; ?>
                         </td>
-                        <td><?= date('d M Y', strtotime($u['created_at'])) ?></td>
+                        <td><?= date('d M Y', strtotime($staf['created_at'])) ?></td>
                         <td>
                             <div class="aksi-row">
-                                <button type="button" class="btn btn-sm btn-outline" onclick="openResetModal(<?= (int)$u['id'] ?>, '<?= e(addslashes($u['nama'])) ?>')"><?= icon('lock', 13) ?> Reset</button>
+                                <button type="button" class="btn btn-sm btn-outline" onclick="openResetModal(<?= (int)$staf['id'] ?>, '<?= e(addslashes($staf['nama'])) ?>')"><?= icon('lock', 13) ?> Reset</button>
                                 <?php if (!$isSelf): ?>
                                     <?php if ($isBanned): ?>
-                                        <form method="POST" class="inline-form" onsubmit="return confirm('Cabut ban <?= e(addslashes($u['nama'])) ?>?')">
-                                            <?= csrf_field() ?><input type="hidden" name="_aksi" value="unban"><input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
+                                        <form method="POST" class="inline-form" onsubmit="return confirm('Cabut ban <?= e(addslashes($staf['nama'])) ?>?')">
+                                            <?= csrf_field() ?><input type="hidden" name="_aksi" value="unban"><input type="hidden" name="user_id" value="<?= (int)$staf['id'] ?>">
                                             <button class="btn btn-sm btn-primary"><?= icon('check-circle', 13) ?> Unban</button>
                                         </form>
-                                    <?php elseif ($u['role'] !== 'superadmin'): ?>
-                                        <button type="button" class="btn btn-sm btn-danger" onclick="openBanModal(<?= (int)$u['id'] ?>, '<?= e(addslashes($u['nama'])) ?>', '<?= e(addslashes($u['nis'])) ?>')"><?= icon('shield', 13) ?> Ban</button>
+                                    <?php elseif ($staf['role'] !== 'superadmin'): ?>
+                                        <button type="button" class="btn btn-sm btn-danger" onclick="openBanModal(<?= (int)$staf['id'] ?>, '<?= e(addslashes($staf['nama'])) ?>', '<?= e(addslashes($staf['nis'])) ?>')"><?= icon('shield', 13) ?> Ban</button>
                                     <?php endif; ?>
-                                    <?php if ($u['role'] !== 'superadmin' || $total_superadmin > 1): ?>
-                                        <button type="button" class="btn btn-sm btn-outline" style="color:var(--danger);border-color:#fecaca" onclick="openHapusModal(<?= (int)$u['id'] ?>, '<?= e(addslashes($u['nama'])) ?>', '<?= e(addslashes($u['nis'])) ?>')"><?= icon('trash', 13) ?></button>
+                                    <?php if ($staf['role'] !== 'superadmin' || $total_superadmin > 1): ?>
+                                        <button type="button" class="btn btn-sm btn-outline" style="color:var(--danger);border-color:#fecaca" onclick="openHapusModal(<?= (int)$staf['id'] ?>, '<?= e(addslashes($staf['nama'])) ?>', '<?= e(addslashes($staf['nis'])) ?>')"><?= icon('trash', 13) ?></button>
                                     <?php endif; ?>
                                 <?php endif; ?>
                             </div>
@@ -430,6 +464,12 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <script>
+/* ============================================================
+   JS MODAL STAF
+   openResetModal() -> reset password
+   openBanModal()   -> ban + alasan
+   openHapusModal() -> hapus akun (wajib ketik NIS)
+   ============================================================ */
 function openResetModal(uid, nama) {
     document.getElementById('resetUid').value = uid;
     document.getElementById('resetModalInfo').textContent = 'Reset password untuk ' + nama + '.';
@@ -459,10 +499,14 @@ function closeHapusModal() { document.getElementById('hapusModal').hidden = true
 document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeResetModal(); closeBanModal(); closeHapusModal(); }
 });
+// Cek ulang NIS sebelum form hapus akun staf dikirim.
 document.getElementById('hapusForm').addEventListener('submit', function (e) {
-    var nis = document.getElementById('hapusHint').textContent.replace('Ketik persis: ', '').trim();
-    var val = document.getElementById('hapusKonfirmasi').value.trim();
-    if (val !== nis) { e.preventDefault(); showToast('NIS tidak cocok. Ketik persis: ' + nis, 'error'); }
+    var nisTarget = document.getElementById('hapusHint').textContent.replace('Ketik persis: ', '').trim();
+    var nisDiketik = document.getElementById('hapusKonfirmasi').value.trim();
+    if (nisDiketik !== nisTarget) {
+        e.preventDefault();
+        showToast('NIS tidak cocok. Ketik persis: ' + nisTarget, 'error');
+    }
 });
 </script>
 

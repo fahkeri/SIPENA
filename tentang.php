@@ -83,6 +83,7 @@ $tim = [
 </div>
 
 <div class="about-page">
+<!-- 1. Kenapa SAPA dibuat? (latar belakang proyek). -->
 <section class="card about-hero">
     <div class="about-hero-text">
         <h2>Kenapa SAPA dibuat?</h2>
@@ -98,6 +99,7 @@ $tim = [
     </div>
 </section>
 
+<!-- 2. Kartu anggota tim. Data diambil dari array $tim di atas. -->
 <h2 class="section-title">Tim Kami</h2>
 <div class="team-grid">
     <?php foreach ($tim as $anggota): ?>
@@ -127,6 +129,7 @@ $tim = [
     <?php endforeach; ?>
 </div>
 
+<!-- 3. Tiga langkah kerja tim: riset -> desain -> bangun/uji. -->
 <h2 class="section-title">Cara Kami Bekerja</h2>
 <div class="steps about-steps">
     <div class="step-card">
@@ -146,6 +149,7 @@ $tim = [
     </div>
 </div>
 
+<!-- 4. Kredit sekolah & guru pembimbing. -->
 <section class="card about-credit">
     <?= logo_smkn7('school', 56, 'about-credit-logo') ?>
     <div>

@@ -1,18 +1,44 @@
 <?php
+/* ============================================================
+   FILE: index.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Halaman depan (landing page) SAPA. Menjelaskan produk,
+   menampilkan statistik & diagram, dan menyediakan form
+   "Kirim Laporan" cepat untuk pengunjung.
+
+   ALUR
+   1. Ambil angka statistik + data diagram dari database.
+   2. Tampilkan hero, form cepat, cara kerja, diagram, kategori.
+   3. Form cepat menyimpan draft ke sessionStorage lalu:
+      - kalau sudah login  -> pindah ke buat_laporan.php
+      - kalau belum login  -> buka modal login.
+
+   DIPANGGUNAKAN BERSAMA
+   - includes/header.php & footer.php (kerangka halaman)
+   - includes/charts.php (diagram)
+   - assets/js/main.js (interaksi)
+   ============================================================ */
 require __DIR__ . '/config/koneksi.php';
 require __DIR__ . '/includes/charts.php';
 
-$total_laporan = $koneksi->query("SELECT COUNT(*) AS n FROM laporan")->fetch_assoc()['n'];
+// --- Statistik ringkas untuk kartu di hero ---
+$total_laporan   = $koneksi->query("SELECT COUNT(*) AS n FROM laporan")->fetch_assoc()['n'];
 $laporan_selesai = $koneksi->query("SELECT COUNT(*) AS n FROM laporan WHERE status='Selesai'")->fetch_assoc()['n'];
-$total_user = $koneksi->query("SELECT COUNT(*) AS n FROM users WHERE role='siswa'")->fetch_assoc()['n'];
-$total_kategori = $koneksi->query("SELECT COUNT(*) AS n FROM kategori")->fetch_assoc()['n'];
-$diagram = sapa_data_diagram($koneksi);
+$total_user      = $koneksi->query("SELECT COUNT(*) AS n FROM users WHERE role='siswa'")->fetch_assoc()['n'];
+$total_kategori  = $koneksi->query("SELECT COUNT(*) AS n FROM kategori")->fetch_assoc()['n'];
+
+// Data diagram status/jenis/tren (fungsi ada di includes/charts.php).
+$data_diagram = sapa_data_diagram($koneksi);
 
 $PAGE_TITLE  = 'Beranda';
 $ACTIVE_MENU = 'home';
 require __DIR__ . '/includes/header.php';
 ?>
 
+<!-- ============================================================
+     01. HERO — penjelasan singkat + statistik + tombol aksi
+     ============================================================ -->
 <section class="hero">
     <div class="hero-text">
         <span class="hero-tag"><?= icon('graduation-cap', 15) ?> Suara Siswa, Didengar Sekolah</span>
@@ -62,6 +88,8 @@ require __DIR__ . '/includes/header.php';
 <section class="section">
     <h2 class="section-title">Kirim Laporan</h2>
     <p class="section-sub">Sampaikan laporanmu langsung dari sini. Pilih jenis, kategori, lalu tulis kejadiannya.</p>
+    <!-- Form cepat: data disimpan sebagai draft, lalu diteruskan ke
+         buat_laporan.php (kalau sudah login) atau modal login. -->
     <div class="card quick-report-card">
         <form id="quickReportForm" class="form" data-logged-in="<?= sudah_login() ? '1' : '0' ?>">
             <div class="form-group">
@@ -78,9 +106,9 @@ require __DIR__ . '/includes/header.php';
                     <label for="q-kategori">Kategori <span style="color:var(--danger)">*</span></label>
                     <select id="q-kategori" name="kategori_id" required aria-describedby="q-kategori-help">
                         <option value="">— Pilih kategori —</option>
-                        <?php $kats = $koneksi->query("SELECT id, nama FROM kategori ORDER BY nama");
-                        while ($k = $kats->fetch_assoc()): ?>
-                            <option value="<?= (int)$k['id'] ?>"><?= e($k['nama']) ?></option>
+                        <?php $daftar_kategori = $koneksi->query("SELECT id, nama FROM kategori ORDER BY nama");
+                        while ($kategori = $daftar_kategori->fetch_assoc()): ?>
+                            <option value="<?= (int)$kategori['id'] ?>"><?= e($kategori['nama']) ?></option>
                         <?php endwhile; ?>
                     </select>
                     <?= field_help('Pilih yang paling dekat dengan isi laporan.', 'q-kategori-help') ?>
@@ -107,6 +135,7 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <section class="section">
+    <!-- 02. Cara kerja: 4 tahap alur laporan SAPA. -->
     <h2 class="section-title">Cara Kerja SAPA</h2>
     <p class="section-sub">Setiap laporan melewati validasi dan proses sebelum dinyatakan selesai.</p>
     <div class="steps">
@@ -133,31 +162,36 @@ require __DIR__ . '/includes/header.php';
     </div>
 </section>
 
+<!-- 03. Transparansi: diagram status, jenis, dan tren 6 bulan.
+         Digambar oleh includes/charts.php. -->
 <section class="section">
     <h2 class="section-title">Transparansi Laporan</h2>
     <p class="section-sub">Lihat perkembangan laporan siswa — dari masuk, divalidasi, diproses, sampai selesai.</p>
-    <?= render_diagram_laporan($diagram) ?>
+    <?= render_diagram_laporan($data_diagram) ?>
 </section>
 
+<!-- 04. Kategori: tiap kartu menghitung jumlah laporan di kategori itu
+         dan mengarah ke form laporan dengan kategori terpilih. -->
 <section class="section">
     <h2 class="section-title">Kategori Laporan</h2>
     <p class="section-sub">Klik untuk langsung membuat laporan di kategori tersebut</p>
     <div class="kategori-grid">
         <?php
-        $kats = $koneksi->query("SELECT k.id, k.nama, COUNT(l.id) AS jml FROM kategori k LEFT JOIN laporan l ON l.kategori_id = k.id GROUP BY k.id, k.nama ORDER BY k.nama");
-        $tone = 0;
-        while ($k = $kats->fetch_assoc()):
-            $tone++;
+        $daftar_kategori = $koneksi->query("SELECT k.id, k.nama, COUNT(l.id) AS jml FROM kategori k LEFT JOIN laporan l ON l.kategori_id = k.id GROUP BY k.id, k.nama ORDER BY k.nama");
+        $nomor_warna = 0;
+        while ($kategori = $daftar_kategori->fetch_assoc()):
+            $nomor_warna++;
         ?>
-            <a class="kategori-card" href="<?= BASE_URL ?>/buat_laporan.php?kategori=<?= (int)$k['id'] ?>">
-                <span class="kategori-icon tone-<?= ($tone % 4) + 1 ?>"><?= icon(kategori_icon($k['nama']), 24) ?></span>
-                <span class="kategori-nama"><?= e($k['nama']) ?></span>
-                <span class="kategori-jml"><?= (int)$k['jml'] ?> laporan</span>
+            <a class="kategori-card" href="<?= BASE_URL ?>/buat_laporan.php?kategori=<?= (int)$kategori['id'] ?>">
+                <span class="kategori-icon tone-<?= ($nomor_warna % 4) + 1 ?>"><?= icon(kategori_icon($kategori['nama']), 24) ?></span>
+                <span class="kategori-nama"><?= e($kategori['nama']) ?></span>
+                <span class="kategori-jml"><?= (int)$kategori['jml'] ?> laporan</span>
             </a>
         <?php endwhile; ?>
     </div>
 </section>
 
+<!-- 05. Ajakan terakhir (CTA) sebelum footer. -->
 <section class="section">
     <div class="card cta-card">
         <h2>Siap menyuarakan perubahan?</h2>
@@ -174,8 +208,13 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <script>
+/* ============================================================
+   SCRIPT 1 — LABEL DINAMIS PADA FORM CEPAT
+   Kalau jenis = Pengaduan, label berubah jadi "Lokasi / Judul"
+   dan contoh di placeholder menunjuk tempat. Untuk Kritik/Saran
+   labelnya cukup "Judul".
+   ============================================================ */
 (function () {
-    // Label dinamis: Pengaduan biasanya menunjuk tempat, Kritik/Saran berupa judul
     var form = document.getElementById('quickReportForm');
     if (!form) return;
     var label = document.getElementById('q-label-judul');
@@ -183,39 +222,54 @@ require __DIR__ . '/includes/header.php';
     var help = document.getElementById('q-judul-help-text');
     if (!label || !input || !help) return;
 
-    function perbarui() {
-        var sel = form.querySelector('[name="jenis"]');
-        var pengaduan = !sel || sel.value === 'Pengaduan';
-        label.textContent = pengaduan ? 'Lokasi / Judul' : 'Judul';
-        input.placeholder = pengaduan
+    function perbaruiLabelJenis() {
+        var pilihJenis = form.querySelector('[name="jenis"]');
+        var modePengaduan = !pilihJenis || pilihJenis.value === 'Pengaduan';
+
+        label.textContent = modePengaduan ? 'Lokasi / Judul' : 'Judul';
+        input.placeholder = modePengaduan
             ? 'Contoh: Kantin lantai 1, dekat wastafel'
             : 'Contoh: Pelayanan kantin perlu lebih cepat';
-        help.textContent = pengaduan
+        help.textContent = modePengaduan
             ? 'Tulis lokasi kejadian — kalau bukan soal tempat, tulis pokok masalahnya. 10–150 karakter.'
             : 'Tulis judul singkat 10–150 karakter.';
     }
 
-    var pilihJenis = form.querySelector('[name="jenis"]');
-    if (pilihJenis) pilihJenis.addEventListener('change', perbarui);
-    perbarui();
+    var pilihJenisAwal = form.querySelector('[name="jenis"]');
+    if (pilihJenisAwal) pilihJenisAwal.addEventListener('change', perbaruiLabelJenis);
+    perbaruiLabelJenis();
 })();
 
+/* ============================================================
+   SCRIPT 2 — SIMPAN DRAFT & ARAHKAN KE FORM LENGKAP
+   Isi form cepat disimpan ke sessionStorage, lalu:
+   - sudah login  -> pindah ke buat_laporan.php (draft terisi otomatis).
+   - belum login  -> buka modal login.
+   ============================================================ */
 (function () {
     var form = document.getElementById('quickReportForm');
     if (!form) return;
+
     form.addEventListener('submit', function (e) {
         e.preventDefault();
-        var data = {
+
+        var draftLaporan = {
             jenis: (form.querySelector('[name="jenis"]') || {}).value || 'Pengaduan',
             kategori_id: form.kategori_id.value,
             judul: form.judul.value.trim(),
             isi: form.isi.value.trim()
         };
-        try { sessionStorage.setItem('sapa_draft', JSON.stringify(data)); } catch (err) {}
+
+        try {
+            sessionStorage.setItem('sapa_draft', JSON.stringify(draftLaporan));
+        } catch (kesalahan) {
+            // sessionStorage diblokir: lanjut tanpa draft.
+        }
+
         if (form.getAttribute('data-logged-in') === '1') {
             window.location.href = window.SAPA_BASE + '/buat_laporan.php';
-        } else {
-            if (typeof window.openAuthModal === 'function') window.openAuthModal('login');
+        } else if (typeof window.openAuthModal === 'function') {
+            window.openAuthModal('login');
         }
     });
 })();

@@ -1,15 +1,27 @@
 <?php
+/* ============================================================
+   FILE: pengaturan.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Halaman pengaturan pengguna: pilih tema (terang/otomatis/gelap),
+   atur badge notifikasi, dan akses cepat ke profil/keamanan.
+
+   CATATAN
+   Sebagian pengaturan disimpan di browser (localStorage) oleh
+   main.js: 'sapa-theme' dan 'sapa-show-badge'. Tidak masuk database.
+   ============================================================ */
 require __DIR__ . '/config/koneksi.php';
 wajib_login();
-$uid = (int)$_SESSION['user_id'];
+$id_pengguna = (int)$_SESSION['user_id'];
 
+// Data akun untuk kartu "Akun & Keamanan".
 $stmt = $koneksi->prepare('SELECT nis, nama, email, role FROM users WHERE id = ?');
-$stmt->bind_param('i', $uid);
+$stmt->bind_param('i', $id_pengguna);
 $stmt->execute();
-$user = $stmt->get_result()->fetch_assoc();
+$data_user = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
-$unread = jumlah_notif_belum_dibaca($koneksi, $uid);
+$jumlah_belum_dibaca = jumlah_notif_belum_dibaca($koneksi, $id_pengguna);
 
 $PAGE_TITLE = 'Pengaturan';
 require __DIR__ . '/includes/header.php';
@@ -27,6 +39,7 @@ require __DIR__ . '/includes/header.php';
     <div class="card">
         <h2><?= icon('sun', 20) ?> Tampilan</h2>
         <p class="meta">Pilih tampilan yang paling nyaman untukmu.</p>
+        <!-- data-theme-opt dibaca main.js; pilihan disimpan di localStorage. -->
         <div class="theme-opts">
             <button type="button" class="theme-opt" data-theme-opt="light">
                 <span class="theme-ic"><?= icon('sun', 20) ?></span>
@@ -48,13 +61,14 @@ require __DIR__ . '/includes/header.php';
 
     <!-- Notifikasi -->
     <div class="card">
-        <h2><?= icon('bell', 20) ?> Notifikasi <?= $unread > 0 ? '<span class="badge badge-warning">' . $unread . ' baru</span>' : '' ?></h2>
+        <h2><?= icon('bell', 20) ?> Notifikasi <?= $jumlah_belum_dibaca > 0 ? '<span class="badge badge-warning">' . $jumlah_belum_dibaca . ' baru</span>' : '' ?></h2>
         <p class="meta">Kabar soal laporanmu masuk lewat ikon bell di atas.</p>
         <div class="set-row">
             <div class="set-text">
                 <strong>Tampilkan angka di ikon bell</strong>
                 <small>Badge merah jumlah pesan belum dibaca.</small>
             </div>
+            <!-- toggleBadgePref() ada di main.js; simpan di localStorage. -->
             <label class="switch">
                 <input type="checkbox" id="pref-badge" onchange="toggleBadgePref(this)" checked>
                 <span class="track"></span>
@@ -87,10 +101,10 @@ require __DIR__ . '/includes/header.php';
     <div class="card" style="grid-column:1/-1">
         <h2><?= icon('user', 20) ?> Akun & Keamanan</h2>
         <div class="profile-head" style="margin:14px 0 18px">
-            <div class="avatar"><?= e(avatar_huruf($user['nama'])) ?></div>
+            <div class="avatar"><?= e(avatar_huruf($data_user['nama'])) ?></div>
             <div>
-                <h2 style="margin:0"><?= e($user['nama']) ?></h2>
-                <p class="meta">NIS: <code><?= e($user['nis']) ?></code> · <?= e($user['email']) ?> · <span class="badge badge-info"><?= e(label_role($user['role'])) ?></span></p>
+                <h2 style="margin:0"><?= e($data_user['nama']) ?></h2>
+                <p class="meta">NIS: <code><?= e($data_user['nis']) ?></code> · <?= e($data_user['email']) ?> · <span class="badge badge-info"><?= e(label_role($data_user['role'])) ?></span></p>
             </div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">

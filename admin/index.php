@@ -1,8 +1,28 @@
 <?php
+/* ============================================================
+   FILE: admin/index.php
+   ------------------------------------------------------------
+   FILE INI UNTUK APA?
+   Panel Admin: melihat SEMUA laporan, statistik, filter,
+   pencarian, hapus satuan, dan hapus massal.
+
+   HAK AKSES
+   Hanya admin & superadmin (wajib_admin).
+
+   ALUR
+   1. Proses hapus massal / hapus satuan (POST + CSRF).
+   2. Ambil statistik laporan per status.
+   3. Hitung total baris & ambil 5 laporan per halaman.
+   4. Tampilkan tabel + toolbar pilih massal.
+
+   CATATAN
+   Perubahan status TIDAK dilakukan di sini. Status berubah lewat
+   alur validasi -> proses -> konfirmasi di halaman masing-masing.
+   ============================================================ */
 require __DIR__ . '/../config/koneksi.php';
 wajib_admin();
 
-// Helper hapus fisik + baris laporan (dipakai hapus satuan & bulk)
+// Helper hapus laporan + foto fisiknya. Dipakai hapus satuan & massal.
 function hapus_laporan_ids($koneksi, array $ids) {
     $cnt = 0;
     foreach (array_unique(array_map('intval', $ids)) as $lap_id) {
@@ -22,7 +42,9 @@ function hapus_laporan_ids($koneksi, array $ids) {
     return $cnt;
 }
 
-// Aksi: hapus massal (satu-satunya aksi bulk — ubah status harus lewat alur validasi/proses)
+// ============================================================
+// AKSI 1: hapus massal (checkbox di tabel)
+// ============================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['_bulk_hapus'])) {
     csrf_check_or_die();
     $ids = array_map('intval', $_POST['bulk_ids'] ?? []);
@@ -37,7 +59,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['_bulk_hapus'])) {
     header('Location: ' . BASE_URL . '/admin/index.php' . ($qs ? '?' . http_build_query($qs) : '')); exit;
 }
 
-// Aksi: hapus laporan satuan
+// ============================================================
+// AKSI 2: hapus satu laporan (tombol tempat sampah di baris)
+// ============================================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['_hapus_laporan'], $_POST['laporan_id'])) {
     csrf_check_or_die();
     $lap_id = (int)$_POST['laporan_id'];
@@ -49,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['_hapus_laporan'], $_P
     exit;
 }
 
+// Statistik ringkas seluruh laporan (untuk kartu di atas tabel).
 $stat = $koneksi->query("SELECT COUNT(*) AS total,
     SUM(status='Menunggu Validasi') AS menunggu_validasi,
     SUM(status='Diproses') AS diproses,
@@ -64,11 +89,11 @@ $cari         = trim($_GET['q'] ?? '');
 $daftar_status = ['Menunggu Validasi', 'Diproses', 'Menunggu Konfirmasi', 'Selesai', 'Ditolak'];
 $daftar_jenis  = ['Pengaduan', 'Kritik', 'Saran'];
 
-// Pagination admin
+// Pagination admin: 5 laporan per halaman.
 $page = max(1, (int)($_GET['page'] ?? 1));
 $per_page = 5;
 
-// Hitung total untuk pagination
+// Query pertama: hitung total baris sesuai filter (untuk pagination).
 $cnt_sql = "SELECT COUNT(*) AS n FROM laporan l JOIN users u ON u.id=l.user_id WHERE 1=1";
 $cnt_params = []; $cnt_types = '';
 if (in_array($filter, $daftar_status, true)) { $cnt_sql .= " AND l.status=?"; $cnt_params[] = $filter; $cnt_types .= 's'; }
@@ -81,6 +106,7 @@ $total_pages = max(1, (int)ceil($total_rows / $per_page));
 if ($page > $total_pages) $page = $total_pages;
 $offset = ($page - 1) * $per_page;
 
+// Query kedua: ambil data laporan. Urutan status mengikuti alur kerja.
 $sql = "SELECT l.*, k.nama AS kategori, u.nama AS pelapor, u.nis FROM laporan l JOIN kategori k ON k.id=l.kategori_id JOIN users u ON u.id=l.user_id WHERE 1=1";
 $params = []; $types = '';
 if (in_array($filter, $daftar_status, true)) { $sql .= " AND l.status=?"; $params[] = $filter; $types .= 's'; }
@@ -112,6 +138,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
+<!-- Kartu statistik: jumlah laporan per status. -->
 <div class="stat-grid dashboard-stats">
     <div class="stat-card stat-menunggu"><span class="stat-icon"><?= icon('clock', 22) ?></span><span class="stat-num"><?= (int)$stat['menunggu_validasi'] ?></span><span class="stat-label">Menunggu Validasi</span></div>
     <div class="stat-card stat-diproses"><span class="stat-icon"><?= icon('refresh-cw', 22) ?></span><span class="stat-num"><?= (int)$stat['diproses'] ?></span><span class="stat-label">Diproses</span></div>
@@ -128,6 +155,7 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 </p>
 
+<!-- Tabel semua laporan + filter + pencarian + hapus massal. -->
 <div class="card">
     <div class="card-head wrap">
         <form method="GET" class="filter-form" aria-label="Filter laporan">
@@ -226,14 +254,21 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <script>
+/* ============================================================
+   JS PANEL ADMIN — PILIH MASSAL
+   Mengatur checkbox "pilih semua", menghitung jumlah dipilih,
+   menampilkan toolbar hapus, dan mengirim id terpilih ke form.
+   ============================================================ */
 (function () {
     function q(id) { return document.getElementById(id); }
     function checks() { return document.querySelectorAll('.bulk-check'); }
+    // Kumpulkan id laporan yang checkbox-nya dicentang.
     function selected() {
         var ids = [];
         checks().forEach(function (c) { if (c.checked) ids.push(c.value); });
         return ids;
     }
+    // Perbarui toolbar, jumlah "dipilih", dan status pilih-semua.
     function refresh() {
         var bar = q('bulkBar');
         var countEl = q('bulkCount');
@@ -262,7 +297,7 @@ require __DIR__ . '/../includes/header.php';
     document.addEventListener('change', function (e) {
         if (e.target && e.target.classList && e.target.classList.contains('bulk-check')) refresh();
     });
-    // Rebind elemen yang ikut tergantikan saat live search (isi kartu diganti)
+    // Pasang ulang listener setelah live search mengganti isi kartu.
     function bind() {
         var all = q('bulkAll');
         if (all && all.dataset.bulkBound !== '1') {
