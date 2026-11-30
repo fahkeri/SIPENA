@@ -1,0 +1,18 @@
+# ============================================================
+# FILE: uploads/.htaccess
+# ------------------------------------------------------------
+# FILE INI UNTUK APA?
+# Folder uploads/ hanya boleh berisi GAMBAR bukti laporan.
+# Aturan ini memastikan kalau ada orang yang menyelipkan file
+# .php (mis. shell) ke folder ini, file itu tidak bisa dijalankan.
+# ============================================================
+
+<FilesMatch "\.(php|phtml|phar|php[0-9]|cgi|pl|py|sh|exe|dll)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

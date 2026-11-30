@@ -1,0 +1,62 @@
+# ============================================================
+# FILE: .htaccess
+# ------------------------------------------------------------
+# FILE INI UNTUK APA?
+# Aturan keamanan dasar untuk website SAPA. Dibaca otomatis oleh
+# server Apache (XAMPP maupun hosting). Isinya:
+#   1. Halaman default yang dibuka.
+#   2. Blokir akses langsung ke folder internal (config, includes,
+#      backupsql) dan folder .git.
+#   3. Blokir file yang tidak boleh diunduh (.sql, .md, .log, dll).
+#   4. Header keamanan dasar untuk browser.
+#   5. Contoh paksa HTTPS (dipakai setelah SSL aktif).
+#
+# CATATAN
+# Semua aturan dibungkus <IfModule> supaya kalau modulnya tidak
+# tersedia di hosting, website tetap jalan (tidak error 500).
+# ============================================================
+
+# 1. Halaman yang dibuka kalau alamat hanya berisi folder.
+DirectoryIndex index.php index.html
+
+# 2. Blokir folder internal dari akses browser.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # config/  : isi koneksi database
+    # includes/: potongan halaman (header, footer, modal)
+    # backupsql/: file backup database
+    RewriteRule ^(?:config|includes|backupsql)(?:/|$) - [F,L]
+
+    # Folder .git (kalau tanpa sengaja ikut ter-upload).
+    RewriteRule (^|/)\.git - [F,L]
+</IfModule>
+
+# 3. Blokir file yang tidak boleh diunduh pengunjung.
+<FilesMatch "\.(sql|md|log|bak|old|ini|sh|yml|yaml|lock|dist|psd)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# 4. Header keamanan dasar.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# 5. Paksa HTTPS.
+# JANGAN diaktifkan sebelum sertifikat SSL berhasil dipasang,
+# kalau tidak website tidak bisa dibuka sama sekali.
+# Hapus tanda # di bawah ini setelah https://sapa.freepage.cc jalan.
+#
+# <IfModule mod_rewrite.c>
+#     RewriteEngine On
+#     RewriteCond %{HTTPS} !=on
+#     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+# </IfModule>

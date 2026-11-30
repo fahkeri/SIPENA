@@ -43,13 +43,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Simpan nama & email baru.
                 $stmt = $koneksi->prepare('UPDATE users SET nama=?, email=? WHERE id=?');
                 $stmt->bind_param('ssi', $nama, $email, $id_pengguna);
-                $stmt->execute();
-                $stmt->close();
 
-                $_SESSION['nama'] = $nama;
-                set_flash('success', 'Profil berhasil diperbarui.');
-                header('Location: ' . BASE_URL . '/profil.php');
-                exit;
+                if ($stmt->execute()) {
+                    $stmt->close();
+                    $_SESSION['nama'] = $nama;
+                    set_flash('success', 'Profil berhasil diperbarui.');
+                    header('Location: ' . BASE_URL . '/profil.php');
+                    exit;
+                }
+
+                // Gagal simpan: bedakan email bentrok (kode 1062) dengan error lain.
+                $error = ($koneksi->errno === 1062)
+                    ? 'Email sudah dipakai akun lain.'
+                    : 'Gagal menyimpan profil. Coba lagi.';
+                $stmt->close();
             }
             $stmt_cek_email->close();
         }

@@ -37,8 +37,13 @@
    ============================================================ */
 
 // ============================================================
-// 01. SESSION & KONEKSI DATABASE
+// 01. ZONA WAKTU, SESSION & KONEKSI DATABASE
 // ============================================================
+
+// Semua tanggal & jam di aplikasi memakai WIB.
+// Tanpa baris ini, server hosting (yang biasanya UTC) bisa
+// menampilkan jam yang beda 7 jam dari jam sekolah.
+date_default_timezone_set('Asia/Jakarta');
 
 // --- Session hardening: cookie session tidak bisa dibaca JavaScript,
 //     tidak dikirim dari situs lain, dan memakai HTTPS kalau tersedia. ---
@@ -57,22 +62,85 @@ if (session_status() === PHP_SESSION_NONE) {
 if (!isset($_SESSION['last_regen'])) $_SESSION['last_regen'] = time();
 if (time() - $_SESSION['last_regen'] > 1800) { session_regenerate_id(true); $_SESSION['last_regen'] = time(); }
 
-// Pengaturan database XAMPP. Ganti nilainya kalau di-hosting.
-$DB_HOST = 'localhost';              // server MySQL
-$DB_USER = 'root';                   // user MySQL XAMPP
-$DB_PASS = '';                       // password MySQL (XAMPP default kosong)
-$DB_NAME = 'db_pengaduan_smkn7';     // nama database SAPA
+// ============================================================
+// PENGATURAN DATABASE & ALAMAT WEBSITE
+// ------------------------------------------------------------
+// File ini OTOMATIS mendeteksi dua tempat:
+//   1. LOKAL (XAMPP)  -> dibuka lewat localhost / 127.0.0.1
+//   2. HOSTING        -> dibuka lewat domain (mis. sapa.freepage.cc)
+// Jadi file yang sama bisa dipakai di dua tempat tanpa diedit bolak-balik.
+//
+// SAAT PERTAMA KALI HOSTING:
+// isi 4 nilai di bagian "DATA HOSTING" di bawah. Datanya ada di
+// vPanel InfinityFree > menu "MySQL Databases".
+// ============================================================
 
-$koneksi = new mysqli($DB_HOST, $DB_USER, $DB_PASS, $DB_NAME);
-if ($koneksi->connect_error) {
-    die('Koneksi database gagal: ' . $koneksi->connect_error .
-        '<br><br>Pastikan MySQL XAMPP sudah aktif dan database sudah di-import (lihat database.sql).');
+$nama_host = $_SERVER['HTTP_HOST'] ?? '';
+$di_lokal  = ($nama_host === ''
+    || $nama_host === 'localhost'
+    || $nama_host === '127.0.0.1'
+    || str_starts_with($nama_host, 'localhost:')
+    || str_starts_with($nama_host, '127.0.0.1:'));
+
+if ($di_lokal) {
+    // ---------- DATA LOKAL (XAMPP) ----------
+    $DB_HOST = 'localhost';              // server MySQL XAMPP
+    $DB_USER = 'root';                   // user MySQL XAMPP
+    $DB_PASS = '';                       // password MySQL XAMPP (default kosong)
+    $DB_NAME = 'db_pengaduan_smkn7';     // nama database SAPA
+    $BASE_URL_WEB = '/BELAJARPHP-Fahkri/pengaduan-saran'; // alamat folder di htdocs
+} else {
+    // ---------- DATA HOSTING (ISI DI SINI) ----------
+    $DB_HOST = 'sqlXXX.infinityfree.com';    // contoh: sql123.infinityfree.com
+    $DB_USER = 'if0_XXXXXXXX';               // contoh: if0_37123456
+    $DB_PASS = 'PASSWORD_VPANEL_DI_SINI';    // password akun InfinityFree
+    $DB_NAME = 'if0_XXXXXXXX_sapa';          // nama database yang kamu buat
+    $BASE_URL_WEB = '';                      // domain root -> alamat kosong
 }
+
+// Sambungkan ke MySQL. Ditangani dua kemungkinan: PHP lama (connect_error)
+// dan PHP 8.1+ yang melempar exception saat koneksi gagal.
+//
+// Dua hal di bawah ini penting untuk hosting:
+// 1. mysqli_report(OFF) -> sejak PHP 8.1, MySQL error otomatis dilempar
+//    sebagai exception. Banyak kode SAPA memakai pola lama
+//    "if ($stmt->execute()) ... else ..." dan "errno === 1062".
+//    Mode OFF membuat pola itu tetap berjalan seperti seharusnya.
+// 2. tanda @ -> pesan warning bawaan PHP (mis. "getaddrinfo ... failed")
+//    tidak ikut tercetak di halaman. Pesan aslinya tetap kita ambil
+//    lewat connect_error / exception di bawah.
+mysqli_report(MYSQLI_REPORT_OFF);
+$error_db = '';
+$koneksi  = null;
+try {
+    $koneksi = @new mysqli($DB_HOST, $DB_USER, $DB_PASS, $DB_NAME);
+    if ($koneksi->connect_error) $error_db = $koneksi->connect_error;
+} catch (mysqli_sql_exception $e) {
+    $koneksi = null;
+    $error_db = $e->getMessage();
+}
+
+if ($error_db !== '') {
+    if ($di_lokal) {
+        // Di laptop: tampilkan detail supaya gampang diperbaiki.
+        die('Koneksi database gagal: ' . $error_db
+            . '<br><br>Pastikan MySQL XAMPP sudah aktif dan database sudah di-import.');
+    }
+    // Di hosting: jangan bocorkan info server ke pengunjung.
+    error_log('SAPA: koneksi database gagal - ' . $error_db);
+    http_response_code(500);
+    die('Website sedang tidak bisa terhubung ke database. Hubungi admin sekolah.');
+}
+
 $koneksi->set_charset('utf8mb4'); // dukung huruf/emoji Indonesia dengan benar
 
+// Samakan zona waktu MySQL dengan PHP (WIB) supaya jam laporan akurat.
+$koneksi->query("SET time_zone = '+07:00'");
+
 // URL dasar website. Dipakai untuk semua link & aset.
-// Sesuaikan kalau nama folder proyek berubah.
-define('BASE_URL', '/BELAJARPHP-Fahkri/pengaduan-saran');
+// Lokal  : /BELAJARPHP-Fahkri/pengaduan-saran
+// Hosting: kosong (''), karena website ada di domain root.
+define('BASE_URL', $BASE_URL_WEB);
 
 // ============================================================
 // 02. CSRF — mencegah form palsu dari situs lain

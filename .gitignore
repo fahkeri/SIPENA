@@ -1,1 +1,4 @@
+# Foto unggahan pengguna tidak ikut git, TAPI aturan keamanan folder
+# uploads/.htaccess harus ikut supaya tidak lupa ter-upload ke hosting.
 uploads/*
+!uploads/.htaccess
