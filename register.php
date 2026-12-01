@@ -48,8 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Validasi berurutan: isian kosong -> format NIS -> nama -> email -> password -> konfirmasi.
     if ($nis === '' || $nama === '' || $email === '' || $password === '') {
         $error = 'Semua field wajib diisi.';
-    } elseif (!preg_match('/^[A-Za-z0-9]{3,20}$/', $nis)) {
-        $error = 'NIS hanya boleh huruf/angka 3–20 karakter tanpa spasi.';
+    } elseif (!preg_match('/^[0-9]{3,20}$/', $nis)) {
+        $error = 'NIS hanya boleh angka, 3–20 digit tanpa spasi.';
     } elseif (mb_strlen($nama) < 3 || mb_strlen($nama) > 100) {
         $error = 'Nama harus 3–100 karakter.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {

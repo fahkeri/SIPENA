@@ -113,8 +113,8 @@ $is_register = $auth_awal === 'register';
                         <input type="hidden" name="next" value="/dashboard.php">
                         <div class="form-group">
                             <label for="m-rnis">NIS</label>
-                            <input type="text" id="m-rnis" name="nis" required maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="Contoh: 2024001" aria-describedby="m-rnis-help">
-                            <?= field_help('3–20 karakter, hanya huruf dan angka tanpa spasi.', 'm-rnis-help') ?>
+                            <input type="text" id="m-rnis" name="nis" required maxlength="20" inputmode="numeric" pattern="[0-9]{3,20}" placeholder="Contoh: 2024001" aria-describedby="m-rnis-help">
+                            <?= field_help('Hanya angka, 3–20 digit. NIS ini dipakai sebagai username saat login.', 'm-rnis-help') ?>
                         </div>
                         <div class="form-group">
                             <label for="m-rnama">Nama Lengkap</label>
@@ -323,6 +323,19 @@ window.SAPA_BASE = <?= json_encode(BASE_URL) ?>;
 
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && !modal.hidden) closeAuthModal();
+    });
+})();
+
+/* Field NIS di modal daftar hanya menerima angka.
+   Huruf/simbol langsung dibuang, termasuk saat paste.
+   Validasi utama tetap di register.php (server). */
+(function () {
+    var inputNis = document.getElementById('m-rnis');
+    if (!inputNis) return;
+
+    inputNis.addEventListener('input', function () {
+        var angkaSaja = this.value.replace(/[^0-9]/g, '').slice(0, 20);
+        if (this.value !== angkaSaja) this.value = angkaSaja;
     });
 })();
 </script>
