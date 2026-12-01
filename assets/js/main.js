@@ -2627,7 +2627,6 @@ jalankanSaatDOMSiap(function siapkanDiagramLaporan() {
         if (selectAsli.multiple || selectAsli.size > 1) return; // bukan dropdown biasa
 
         const gayaSelect = getComputedStyle(selectAsli);
-        const warnaTeksSelect = gayaSelect.color;
 
         // Bungkus <select> dengan .gs supaya posisi tombol & error rapi.
         const pembungkus = document.createElement('span');
@@ -2651,7 +2650,6 @@ jalankanSaatDOMSiap(function siapkanDiagramLaporan() {
         tombolWajah.style.letterSpacing = gayaSelect.letterSpacing;
         tombolWajah.style.padding = '0 ' + gayaSelect.paddingRight + ' 0 ' + gayaSelect.paddingLeft;
         tombolWajah.style.borderRadius = gayaSelect.borderRadius;
-        tombolWajah.style.setProperty('--gs-ink', warnaTeksSelect);
 
         pembungkus.appendChild(tombolWajah);
 

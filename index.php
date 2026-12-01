@@ -99,7 +99,7 @@ require __DIR__ . '/includes/header.php';
                     <option value="Kritik">Kritik — penilaian terhadap hal yang kurang pas</option>
                     <option value="Saran">Saran — usulan perbaikan atau ide baru</option>
                 </select>
-                <?= field_help('Pengaduan = ada masalah yang perlu ditangani. Kritik = penilaian terhadap hal yang kurang pas. Saran = usulan perbaikan atau ide baru. Bidang masalahnya — kebersihan, fasilitas, keamanan, kantin, akademik — dipilih di kolom <strong>Kategori</strong>.', 'q-jenis-help') ?>
+                <?= field_help('Pengaduan = masalah yang perlu ditangani · Kritik = hal yang kurang pas · Saran = usulan perbaikan.', 'q-jenis-help') ?>
             </div>
             <div class="form-row">
                 <div class="form-group">

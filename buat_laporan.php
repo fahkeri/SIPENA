@@ -183,7 +183,7 @@ require __DIR__ . '/includes/header.php';
                         <option value="Kritik" <?= $jenis_dipilih === 'Kritik' ? 'selected' : '' ?>>Kritik — penilaian terhadap hal yang kurang pas</option>
                         <option value="Saran" <?= $jenis_dipilih === 'Saran' ? 'selected' : '' ?>>Saran — usulan perbaikan atau ide baru</option>
                     </select>
-                    <?= field_help('Pengaduan = ada masalah yang perlu ditangani. Kritik = penilaian terhadap hal yang kurang pas. Saran = usulan perbaikan atau ide baru. Bidang masalahnya — kebersihan, fasilitas, keamanan, kantin, akademik — dipilih di kolom <strong>Kategori</strong> di bawah.', 'jenis-help') ?>
+                    <?= field_help('Pengaduan = masalah yang perlu ditangani · Kritik = hal yang kurang pas · Saran = usulan perbaikan.', 'jenis-help') ?>
                 </div>
 
                 <div class="form-group">
