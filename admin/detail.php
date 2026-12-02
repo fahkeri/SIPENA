@@ -232,14 +232,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         elseif (mb_strlen($isi) < 10) $error = 'Tanggapan terlalu pendek, minimal 10 karakter.';
         elseif (mb_strlen($isi) > 2000) $error = 'Tanggapan maksimal 2000 karakter.';
         else {
+            // bind_param() hanya menerima VARIABEL, bukan ekspresi.
+            // Menulis (int)$_SESSION['user_id'] langsung di dalam bind_param
+            // membuat PHP fatal: "Argument cannot be passed by reference".
+            $id_admin = (int)$_SESSION['user_id'];
             $stmt = $koneksi->prepare('INSERT INTO tanggapan (laporan_id, admin_id, isi) VALUES (?,?,?)');
-            $stmt->bind_param('iis', $id, (int)$_SESSION['user_id'], $isi);
-            $stmt->execute(); $stmt->close();
-            kirim_notifikasi($koneksi, (int)$laporan['user_id'],
-                'Tanggapan baru: ' . $laporan['no_tiket'],
-                mb_strimwidth($isi, 0, 80, '…'),
-                BASE_URL . '/detail_laporan.php?id=' . $id);
-            set_flash('success', 'Tanggapan berhasil dikirim ke pelapor.');
+
+            if (!$stmt) {
+                error_log('SAPA: prepare tanggapan gagal - ' . $koneksi->error);
+                set_flash('error', 'Tanggapan gagal disimpan karena masalah database. Hubungi admin sekolah.');
+            } else {
+                $stmt->bind_param('iis', $id, $id_admin, $isi);
+                $tersimpan = $stmt->execute();
+                $pesan_db  = $stmt->error;
+                $stmt->close();
+
+                if (!$tersimpan) {
+                    error_log('SAPA: insert tanggapan gagal - ' . $pesan_db);
+                    set_flash('error', 'Tanggapan gagal disimpan. Coba lagi, kalau tetap gagal hubungi admin sekolah.');
+                } else {
+                    kirim_notifikasi($koneksi, (int)$laporan['user_id'],
+                        'Tanggapan baru: ' . $laporan['no_tiket'],
+                        mb_strimwidth($isi, 0, 80, '…'),
+                        BASE_URL . '/detail_laporan.php?id=' . $id);
+                    set_flash('success', 'Tanggapan berhasil dikirim ke pelapor.');
+                }
+            }
+
             header('Location: ' . BASE_URL . '/admin/detail.php?id=' . $id); exit;
         }
     }

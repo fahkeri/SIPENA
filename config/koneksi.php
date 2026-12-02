@@ -703,6 +703,15 @@ function pastikan_tabel_notifikasi($koneksi) {
 function kirim_notifikasi($koneksi, $user_id, $judul, $isi = '', $link = '') {
     pastikan_tabel_notifikasi($koneksi);
     $stmt = $koneksi->prepare('INSERT INTO notifikasi (user_id, judul, isi, link) VALUES (?, ?, ?, ?)');
+
+    // Kalau tabel notifikasi di server beda struktur / tidak ada, prepare()
+    // mengembalikan false. Jangan sampai bind_param() dipanggil pada false
+    // karena itu fatal error (HTTP 500). Cukup catat di log dan lewati.
+    if (!$stmt) {
+        error_log('SAPA: prepare notifikasi gagal - ' . $koneksi->error);
+        return false;
+    }
+
     $stmt->bind_param('isss', $user_id, $judul, $isi, $link);
     $ok = $stmt->execute();
     $stmt->close();
@@ -795,6 +804,13 @@ function pastikan_tabel_alur($koneksi) {
 function catat_alur($koneksi, $laporan_id, $user_id, $tipe, $isi = '', $foto = null) {
     pastikan_tabel_alur($koneksi);
     $stmt = $koneksi->prepare('INSERT INTO alur_proses (laporan_id, user_id, tipe, isi, foto) VALUES (?, ?, ?, ?, ?)');
+
+    // Sama seperti kirim_notifikasi(): jangan bind_param() pada false.
+    if (!$stmt) {
+        error_log('SAPA: prepare alur_proses gagal - ' . $koneksi->error);
+        return false;
+    }
+
     $stmt->bind_param('iisss', $laporan_id, $user_id, $tipe, $isi, $foto);
     $ok = $stmt->execute();
     $stmt->close();
