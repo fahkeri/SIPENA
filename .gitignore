@@ -2,3 +2,7 @@
 # uploads/.htaccess harus ikut supaya tidak lupa ter-upload ke hosting.
 uploads/*
 !uploads/.htaccess
+
+# Dump database TIDAK ikut repo: isinya data asli (email, NIS,
+# hash password). Simpan di luar folder project.
+backupsql/
